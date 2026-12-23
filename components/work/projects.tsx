@@ -8,6 +8,9 @@ import { WelcomeBlossomPreview } from "./previews/WelcomeBlossomPreview";
 import { PurplHqPreview } from "./previews/PurplHqPreview";
 import { LunchDossierPreview } from "./previews/LunchDossierPreview";
 import { ConfiguratorPreview } from "./previews/ConfiguratorPreview";
+import { MaxePreview } from "./previews/MaxePreview";
+import { MaxeVisualiserPreview } from "./previews/MaxeVisualiserPreview";
+import { FramedPreview } from "./previews/FramedPreview";
 import { ImagePreview } from "./previews/ImagePreview";
 import { PhoneShowcase, VolleytubeThumb } from "../volleytube/PhoneShowcase";
 
@@ -97,6 +100,9 @@ const welcomeBlossomPreview = <WelcomeBlossomPreview />;
 const purplHqPreview = <PurplHqPreview />;
 const lunchDossierPreview = <LunchDossierPreview />;
 const configuratorPreview = <ConfiguratorPreview />;
+const maxePreview = <MaxePreview />;
+const maxeVisualiserPreview = <MaxeVisualiserPreview />;
+const framedPreview = <FramedPreview />;
 
 // Real VolleyTube app screens (device-framed PNGs), grouped into the gallery
 // in themed pairs/trios.
@@ -121,7 +127,25 @@ const volleytubePreview = (
 // terminl uses real captured app screenshots (dark editor theme) for every slot.
 const TERMINL_BG = "#0b0f14";
 // Ground behind the framed desktop and phone showcase shots of client sites.
+/**
+ * The MAXe naming switch. `false` keeps the client unnamed, exactly as the
+ * `3d-configurator` card has it. `true` retires that card and shows MAXe and
+ * the MAXe Visualiser under their own names. Nothing else needs touching:
+ * the cards, their `/<id>` pages and the sitemap all follow this one line.
+ */
+const MAXE_NAMED = true;
+
+/**
+ * Framed. It is public: maxe.com.au links to it from the homepage, so it is
+ * shown under its own name like the other two. The switch stays so it can be
+ * taken down again in one line if the client's page moves.
+ */
+const FRAMED_LIVE = true;
+
 const SHOWCASE_BG = "#ebebe8";
+const MAXE_PAGE_BG = "#ffffff";
+const MAXE_VISUALISER_BG = "#f4f2ee";
+const FRAMED_PAGE_BG = "#161614";
 // Inner West Volley pages sit on the site's pale blue-grey background.
 const INNERWEST_PAGE_BG = "#eef2f7";
 const terminlOverview = (
@@ -721,8 +745,221 @@ const projectsUnordered: Project[] = [
     ],
   },
   {
+    id: "maxe",
+    brand: "MAXe",
+    subtitle: "3D website for a modular shelving system",
+    category: "client work",
+    description:
+      "One modular shelving system for shop floors, stockrooms, garages and walk-in wardrobes, built around 40 mm slotted posts.",
+    detail: [
+      "Live at maxe.com.au.",
+      "Nine spaces fitted out in 3D, from fashion retail to a pharmacy.",
+    ],
+    archived: !MAXE_NAMED,
+    preview: maxePreview,
+    liveUrl: "https://maxe.com.au",
+    liveLabel: "maxe.com.au",
+    gallery: [
+      {
+        id: "01",
+        alt: "home page",
+        node: (
+          <ImagePreview
+            src="/projects/maxe/home.jpg"
+            alt="MAXe home page, an animated 3D hero with a stocked pharmacy island"
+            width={2560}
+            height={1600}
+            background={MAXE_PAGE_BG}
+          />
+        ),
+      },
+      {
+        id: "02",
+        alt: "fashion retail space",
+        node: (
+          <ImagePreview
+            src="/projects/maxe/fashion-retail.jpg"
+            alt="MAXe fashion retail page, a stocked wall of hanging rails and timber shelves in 3D"
+            width={2560}
+            height={1600}
+            background={MAXE_PAGE_BG}
+          />
+        ),
+      },
+      {
+        id: "03",
+        alt: "the system",
+        node: (
+          <ImagePreview
+            src="/projects/maxe/system.jpg"
+            alt="MAXe system page, an assembled bay with oak shelves on black panels"
+            width={2560}
+            height={1600}
+            background={MAXE_PAGE_BG}
+          />
+        ),
+      },
+      {
+        id: "04",
+        alt: "spaces",
+        node: (
+          <ImagePreview
+            src="/projects/maxe/spaces.jpg"
+            alt="MAXe spaces page, a grid of fitted rooms from fashion retail to pharmacy"
+            width={2560}
+            height={1600}
+            background={MAXE_PAGE_BG}
+          />
+        ),
+      },
+    ],
+  },
+  {
+    id: "maxe-visualiser",
+    brand: "MAXe Visualiser",
+    subtitle: "Browser planner for the same system",
+    category: "client work",
+    description:
+      "A 3D planner for MAXe shelving: start from an empty room, a starter bay or a ready-made layout, and change it in the browser.",
+    detail: [
+      "Live at visualiser.maxe.com.au.",
+      "Spaces on maxe.com.au open here as ready-made layouts you can change bay by bay.",
+    ],
+    archived: !MAXE_NAMED,
+    preview: maxeVisualiserPreview,
+    liveUrl: "https://visualiser.maxe.com.au",
+    liveLabel: "visualiser.maxe.com.au",
+    gallery: [
+      {
+        id: "01",
+        alt: "fixture menu",
+        node: (
+          <ImagePreview
+            src="/projects/maxe-visualiser/fashion-wall.jpg"
+            alt="MAXe Visualiser, the fixture menu open over a fashion boutique wall: freestanding, wall-mounted, floor to ceiling, corner and framed bay"
+            width={2560}
+            height={1600}
+            background={MAXE_VISUALISER_BG}
+          />
+        ),
+      },
+      {
+        id: "02",
+        alt: "fixture editor",
+        node: (
+          <ImagePreview
+            src="/projects/maxe-visualiser/edit-fixture.jpg"
+            alt="MAXe Visualiser fixture editor open beside the room: bays, frame, panels and accessories, with the run width, height and part count"
+            width={2560}
+            height={1600}
+            background={MAXE_VISUALISER_BG}
+          />
+        ),
+      },
+      {
+        id: "03",
+        alt: "walk-in wardrobe",
+        node: (
+          <ImagePreview
+            src="/projects/maxe-visualiser/home-wardrobe.jpg"
+            alt="MAXe Visualiser, the floor fixture menu open over a walk-in wardrobe in white frames with oak shelves"
+            width={2560}
+            height={1600}
+            background={MAXE_VISUALISER_BG}
+          />
+        ),
+      },
+      {
+        id: "04",
+        alt: "pharmacy aisle",
+        node: (
+          <ImagePreview
+            src="/projects/maxe-visualiser/pharmacy-aisle.jpg"
+            alt="MAXe Visualiser, a pharmacy aisle gondola in the 3D room with no menus open"
+            width={2560}
+            height={1600}
+            background={MAXE_VISUALISER_BG}
+          />
+        ),
+      },
+    ],
+  },
+  {
+    id: "framed",
+    brand: "Framed",
+    subtitle: "Rendered shop spaces, one page each",
+    category: "client work",
+    description:
+      "Modular metal shelving for design-led shops, drawn fine enough that the product is what people see.",
+    detail: [
+      "Live at maxe.com.au/framed.",
+      "Eight rendered shop spaces, from fashion to a cafe, each with its own page.",
+    ],
+    archived: !FRAMED_LIVE,
+    preview: framedPreview,
+    liveUrl: "https://maxe.com.au/framed",
+    liveLabel: "maxe.com.au/framed",
+    gallery: [
+      {
+        id: "01",
+        alt: "fashion space",
+        node: (
+          <ImagePreview
+            src="/projects/framed/fashion-space.jpg"
+            alt="Framed fashion space, an X junction with hangrails on two faces and shelves on the other two"
+            width={2560}
+            height={1600}
+            background={FRAMED_PAGE_BG}
+          />
+        ),
+      },
+      {
+        id: "02",
+        alt: "cafe space",
+        node: (
+          <ImagePreview
+            src="/projects/framed/cafe-space.jpg"
+            alt="Framed cafe space page, a retail wall of black frames and oak shelves in the corner behind the counter"
+            width={2560}
+            height={1600}
+            background={FRAMED_PAGE_BG}
+          />
+        ),
+      },
+      {
+        id: "03",
+        alt: "fashion plate",
+        node: (
+          <ImagePreview
+            src="/projects/framed/fashion-plate.jpg"
+            alt="Framed plate 02, fashion: Black Sand frames with oak shelves and a centre hangrail"
+            width={2560}
+            height={1600}
+            background={FRAMED_PAGE_BG}
+          />
+        ),
+      },
+      {
+        id: "04",
+        alt: "finishes",
+        node: (
+          <ImagePreview
+            src="/projects/framed/finishes.jpg"
+            alt="Framed finishes: Black Sand or White Sand metal, with oak, ply, white or black shelves"
+            width={2560}
+            height={1600}
+            background={FRAMED_PAGE_BG}
+          />
+        ),
+      },
+    ],
+  },
+  {
     // Client work under wraps: keep the client and product unnamed until launch.
     id: "3d-configurator",
+    // Retired by the naming switch: the same work now runs as the MAXe and
+    // MAXe Visualiser cards below. Kept whole so flipping back is one line.
+    archived: MAXE_NAMED,
     brand: "3D configurator + website",
     subtitle: "for modular retail fixtures",
     category: "client work",
@@ -792,11 +1029,16 @@ const projectsUnordered: Project[] = [
 // the literal definitions above can stay in any order.
 const WORK_ORDER = [
   // Featured: the first four become the big cards in the homepage folder.
+  // "maxe" and "3d-configurator" are the same job under two names. The naming
+  // switch keeps exactly one of them in the list, so the four hold either way.
+  "maxe",
   "3d-configurator",
   "prosporter",
   "provolley",
   "welcome-blossom",
   // More from the folder.
+  "maxe-visualiser",
+  "framed",
   "caat",
   "volleytube",
   "moup",

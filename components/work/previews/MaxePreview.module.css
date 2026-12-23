@@ -1,0 +1,143 @@
+/*
+ * MAXe: five spaces in one run, split by 40 mm slotted posts.
+ *
+ * Layout (cqw, tile is 100 x 62.5):
+ *   fixture  x 4.5 to 95.5, y 4.5 to 51.5 (47 tall)
+ *   in each bay the panel top sits at 6% and the bottom deck at 82%
+ *   shared floor: the bottom 5cqw of the fixture, feathered at its top
+ *   dimension rail under the run at y 56.5
+ */
+
+.fixture {
+  top: 4.5cqw;
+  left: 4.5cqw;
+  right: 4.5cqw;
+  bottom: 11cqw;
+  display: flex;
+  background: #121214;
+}
+
+.bay {
+  position: relative;
+  z-index: 0;
+  flex: 1 1 0;
+  overflow: hidden;
+}
+
+/* Hover layer: one continuous run, wiped in from the left. */
+.run {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  clip-path: inset(0 100% 0 0);
+}
+
+/* One floor in front of every bay and post, so the run stands on a single
+   surface and the posts end on it. */
+.floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5cqw;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(72, 72, 76, 0) 0,
+    rgba(72, 72, 76, 0.92) 1.2cqw,
+    #36363a 60%,
+    #26262a 100%
+  );
+}
+
+/* The 40 mm post: a narrow dark upright with a 1px highlight edge and a
+   column of narrow slots that fades out at both ends. */
+.post {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 0.8cqw;
+  background: linear-gradient(90deg, #0d0d0f 0%, #29292d 40%, #1a1a1d 72%, #0b0b0d 100%);
+  box-shadow:
+    inset 1px 0 0 rgba(255, 255, 255, 0.14),
+    0.2cqw 0 0.45cqw rgba(0, 0, 0, 0.35);
+}
+
+.post::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 5cqw;
+  width: 0.22cqw;
+  transform: translateX(-50%);
+  opacity: 0.55;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 0.8cqw,
+    #050506 0.8cqw 1.7cqw,
+    transparent 1.7cqw 2.5cqw
+  );
+  mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+}
+
+/* One light across the whole run, plus a faint inner edge. */
+.wash {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(255, 244, 230, 0.08) 0%, rgba(255, 244, 230, 0) 20%),
+    radial-gradient(75% 120% at 50% 35%, rgba(255, 255, 255, 0) 55%, rgba(20, 6, 36, 0.34) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.contact {
+  left: 9cqw;
+  right: 9cqw;
+  top: 49cqw;
+  height: 4.4cqw;
+}
+
+/* Run-length dimension line under the fixture. */
+.rail {
+  left: 4.5cqw;
+  right: 4.5cqw;
+  top: 56.5cqw;
+}
+
+/* Hover (and keyboard focus): the spaces become one run, the posts step out. */
+@media (hover: hover) {
+  :global(a):hover .run {
+    clip-path: inset(0 0 0 0);
+  }
+
+  :global(a):hover .post {
+    opacity: 0;
+  }
+}
+
+:global(a):focus-visible .run {
+  clip-path: inset(0 0 0 0);
+}
+
+:global(a):focus-visible .post {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .run {
+    transition: clip-path 600ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  .post {
+    transition: opacity 300ms ease;
+  }
+
+  :global(a):hover .post,
+  :global(a):focus-visible .post {
+    transition-delay: 250ms;
+  }
+}
