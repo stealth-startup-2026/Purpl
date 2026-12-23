@@ -887,13 +887,13 @@ const projectsUnordered: Project[] = [
   {
     id: "framed",
     brand: "Framed",
-    subtitle: "Rendered shop spaces",
+    subtitle: "Launch site for MAXe's new product line",
     category: "client work",
     description:
       "Modular metal shelving for design-led shops, drawn fine enough that the product is what people see.",
     detail: [
       "Live at maxe.com.au/framed.",
-      "Eight rendered shop spaces, from fashion to a cafe.",
+      "Framed is a new product line from MAXe. Eight rendered shop spaces, from fashion to a cafe.",
     ],
     archived: !FRAMED_LIVE,
     preview: framedPreview,
