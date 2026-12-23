@@ -262,6 +262,9 @@ export function ProjectModal({ project, onClose }: Props) {
                     poster={active.video.poster}
                     title={`${renderProject.brand} demo`}
                     fallbackYoutubeId={active.video.youtubeId}
+                    muted={active.muted}
+                    loop={active.loop}
+                    background={active.videoBackground}
                   />
                 ) : (
                   <YouTubeStage

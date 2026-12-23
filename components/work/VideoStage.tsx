@@ -21,11 +21,24 @@ export function VideoStage({
   poster,
   title,
   fallbackYoutubeId,
+  muted = false,
+  loop = false,
+  background = "#000000",
 }: {
   src: string;
   poster: string;
   title: string;
   fallbackYoutubeId?: string;
+  /** Play silently: for clips recorded without sound. */
+  muted?: boolean;
+  /** Run back round instead of stopping on the last frame. */
+  loop?: boolean;
+  /**
+   * Ground behind the picture. A portrait clip cannot fill a landscape stage,
+   * so the bars either side should be the slide's own ground rather than a
+   * black slab.
+   */
+  background?: string;
 }) {
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -51,8 +64,12 @@ export function VideoStage({
         controls
         autoPlay
         playsInline
+        muted={muted}
+        loop={loop}
+        preload="none"
         onError={() => setFailed(true)}
-        className="h-full w-full bg-black object-contain"
+        style={{ background }}
+        className="h-full w-full object-contain"
       />
     );
   }
@@ -62,7 +79,8 @@ export function VideoStage({
       type="button"
       onClick={() => setPlaying(true)}
       aria-label={`Play ${title}`}
-      className="group relative h-full w-full overflow-hidden bg-black outline-none"
+      style={{ background }}
+      className="group relative h-full w-full overflow-hidden outline-none"
     >
       <Image
         src={poster}

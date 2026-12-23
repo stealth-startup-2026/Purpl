@@ -28,6 +28,12 @@ export interface GalleryItem {
    * wins.
    */
   video?: { poster: string; youtubeId?: string; src?: string };
+  /** Play silently. Set on clips that carry no sound of their own. */
+  muted?: boolean;
+  /** Run the clip back round rather than stopping on the last frame. */
+  loop?: boolean;
+  /** Ground behind a clip that does not fill the stage, e.g. a portrait one. */
+  videoBackground?: string;
 }
 
 export interface Project {
@@ -141,6 +147,17 @@ const MAXE_NAMED = true;
  * taken down again in one line if the client's page moves.
  */
 const FRAMED_LIVE = true;
+
+/**
+ * The showroom clip on the Visualiser card. Filmed in the client's own
+ * showroom, so going live with it is the client's call, not ours: the slide
+ * is built and ready, and this one line decides whether anybody sees it.
+ *
+ * The file in /public is not the footage as filmed. Everything private was
+ * cut out of frame or painted over with solid panels before encoding, so the
+ * original pixels are not in the file and cannot be recovered from it.
+ */
+const VIS_CLIP = true;
 
 const SHOWCASE_BG = "#ebebe8";
 const MAXE_PAGE_BG = "#ffffff";
@@ -882,6 +899,30 @@ const projectsUnordered: Project[] = [
           />
         ),
       },
+      ...(VIS_CLIP
+        ? [
+            {
+              id: "05",
+              alt: "in showroom",
+              node: (
+                <ImagePreview
+                  src="/projects/maxe-visualiser/in-showroom-poster.jpg"
+                  alt="The MAXe Visualiser open on a monitor in a MAXe showroom, a shelving run on screen and MAXe wall bays behind it"
+                  width={720}
+                  height={1128}
+                  background={MAXE_VISUALISER_BG}
+                />
+              ),
+              video: {
+                src: "/projects/maxe-visualiser/in-showroom.mp4",
+                poster: "/projects/maxe-visualiser/in-showroom-poster.jpg",
+              },
+              muted: true,
+              loop: true,
+              videoBackground: MAXE_VISUALISER_BG,
+            },
+          ]
+        : []),
     ],
   },
   {
