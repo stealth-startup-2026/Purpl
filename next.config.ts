@@ -5,6 +5,15 @@ const nextConfig: NextConfig = {
   // Hide the Next.js dev-tools floating launcher in the bottom-left corner
   // so it doesn't appear in screenshots used as project previews.
   devIndicators: false,
+  async headers() {
+    return [
+      {
+        // build-history plates carry a content hash in their names
+        source: "/build-history/:slug/plates/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
+  },
   // The original /work page is archived in archive/legacy-site. Old links and
   // search results land on the homepage with the project folder already open.
   async redirects() {
