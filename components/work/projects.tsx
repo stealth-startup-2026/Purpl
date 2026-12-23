@@ -136,12 +136,11 @@ const TERMINL_BG = "#0b0f14";
 const MAXE_NAMED = true;
 
 /**
- * Framed, held 18 December 2026. maxe.com.au/framed still carries a
- * "Concept demo. All images are renders." banner, is noindex, and points its
- * canonical at another host, so purpl should not call it live yet. The card is
- * built and waiting; flip this when that banner comes off.
+ * Framed. It is public: maxe.com.au links to it from the homepage, so it is
+ * shown under its own name like the other two. The switch stays so it can be
+ * taken down again in one line if the client's page moves.
  */
-const FRAMED_LIVE = false;
+const FRAMED_LIVE = true;
 
 const SHOWCASE_BG = "#ebebe8";
 const MAXE_PAGE_BG = "#ffffff";
@@ -833,11 +832,11 @@ const projectsUnordered: Project[] = [
     gallery: [
       {
         id: "01",
-        alt: "fashion boutique wall",
+        alt: "fixture menu",
         node: (
           <ImagePreview
             src="/projects/maxe-visualiser/fashion-wall.jpg"
-            alt="MAXe Visualiser, a fashion boutique wall laid out in the 3D room"
+            alt="MAXe Visualiser, the fixture menu open over a fashion boutique wall: freestanding, wall-mounted, floor to ceiling, corner and framed bay"
             width={2560}
             height={1600}
             background={MAXE_VISUALISER_BG}
@@ -846,11 +845,11 @@ const projectsUnordered: Project[] = [
       },
       {
         id: "02",
-        alt: "ways to start",
+        alt: "fixture editor",
         node: (
           <ImagePreview
-            src="/projects/maxe-visualiser/start.jpg"
-            alt="MAXe Visualiser welcome screen: start with an empty room, a starter bay or a ready-made layout"
+            src="/projects/maxe-visualiser/edit-fixture.jpg"
+            alt="MAXe Visualiser fixture editor open beside the room: bays, frame, panels and accessories, with the run width, height and part count"
             width={2560}
             height={1600}
             background={MAXE_VISUALISER_BG}
@@ -863,7 +862,7 @@ const projectsUnordered: Project[] = [
         node: (
           <ImagePreview
             src="/projects/maxe-visualiser/home-wardrobe.jpg"
-            alt="MAXe Visualiser with the walk-in wardrobe layout, white frames with oak shelves and hangrails"
+            alt="MAXe Visualiser, the floor fixture menu open over a walk-in wardrobe in white frames with oak shelves"
             width={2560}
             height={1600}
             background={MAXE_VISUALISER_BG}
@@ -872,11 +871,11 @@ const projectsUnordered: Project[] = [
       },
       {
         id: "04",
-        alt: "fixture editor",
+        alt: "pharmacy aisle",
         node: (
           <ImagePreview
-            src="/projects/maxe-visualiser/edit-fixture.jpg"
-            alt="MAXe Visualiser fixture editor, a selected wall run with its bays, frame, panels and accessories steps"
+            src="/projects/maxe-visualiser/pharmacy-aisle.jpg"
+            alt="MAXe Visualiser, a pharmacy aisle gondola in the 3D room with no menus open"
             width={2560}
             height={1600}
             background={MAXE_VISUALISER_BG}
@@ -893,7 +892,7 @@ const projectsUnordered: Project[] = [
     description:
       "Modular metal shelving for design-led shops, drawn fine enough that the product is what people see.",
     detail: [
-      "At maxe.com.au/framed.",
+      "Live at maxe.com.au/framed.",
       "Eight rendered shop spaces, from fashion to a cafe, each with its own page.",
     ],
     archived: !FRAMED_LIVE,
