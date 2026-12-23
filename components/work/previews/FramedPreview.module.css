@@ -1,0 +1,165 @@
+/*
+ * Framed: the gallery wall of the MAXe family. Same plum ground, margins,
+ * shadow recipe and dimension rail; Framed's own concrete is screened softly
+ * into the ground behind the print.
+ *
+ * Layout (cqw, tile is 100 x 62.5), print and label centred as one unit:
+ *   print   x 23 to 60, y 7.6 to 52.15 (about 71% of the tile height)
+ *   mat bottom edge at y 51.35, which is also the finishes' baseline
+ *   dimension rail at x 63.4, finishes from x 66
+ */
+
+.tile {
+  --spot-x: 40%;
+  --spot-y: 42%;
+}
+
+/* Framed's spotlit concrete, screened onto the plum as soft texture. */
+.wall {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  mix-blend-mode: screen;
+  opacity: 0.45;
+  filter: blur(0.3cqw);
+}
+
+.tint {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 80% at 74% 70%, rgba(255, 228, 200, 0.07), rgba(255, 228, 200, 0) 70%),
+    #3a2252;
+  mix-blend-mode: color;
+  opacity: 0.3;
+}
+
+.contact {
+  z-index: 2;
+  left: 25cqw;
+  width: 33cqw;
+  top: 50.6cqw;
+  height: 4.2cqw;
+}
+
+/* Black frame, off-white mat, portrait 4:5 print. */
+.print {
+  position: absolute;
+  z-index: 3;
+  left: 23cqw;
+  top: 7.6cqw;
+  width: 37cqw;
+  padding: 2.6cqw;
+  background: #f1eee8;
+  border: 0.8cqw solid #121013;
+  border-radius: 0.35cqw;
+  box-shadow:
+    0 0.4cqw 0.8cqw rgba(10, 2, 20, 0.45),
+    0 4cqw 7cqw -1cqw rgba(8, 2, 18, 0.7);
+}
+
+.photo {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.alt {
+  opacity: 0;
+}
+
+/* The rail runs the height of the mat so the finishes read as its label. */
+.rail {
+  left: 63.4cqw;
+  top: 8.4cqw;
+  bottom: 11.15cqw;
+}
+
+.finishes {
+  position: absolute;
+  z-index: 3;
+  left: 66cqw;
+  bottom: 11.15cqw;
+  display: flex;
+  align-items: flex-end;
+  gap: 2cqw;
+}
+
+.posts {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.3cqw;
+}
+
+.post {
+  position: relative;
+  display: block;
+  width: 1.3cqw;
+  height: 21cqw;
+  box-shadow: 0.5cqw 0.8cqw 1cqw rgba(0, 0, 0, 0.55);
+}
+
+/* A 1px lit edge keeps the black post off the dark wall. */
+.postBlack::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.18);
+}
+
+.postWhite {
+  opacity: 0.75;
+}
+
+.chips {
+  display: grid;
+  grid-template-columns: repeat(2, 6cqw);
+  gap: 0.8cqw;
+}
+
+.chip {
+  position: relative;
+  display: block;
+  width: 6cqw;
+  height: 6cqw;
+  box-shadow: 0.5cqw 0.8cqw 1cqw rgba(0, 0, 0, 0.5);
+}
+
+/* Hover (and keyboard focus): the print swaps to White Sand and the White
+   Sand post comes forward. */
+@media (hover: hover) {
+  :global(a):hover .alt {
+    opacity: 1;
+  }
+
+  :global(a):hover .postBlack {
+    opacity: 0.5;
+  }
+
+  :global(a):hover .postWhite {
+    opacity: 1;
+  }
+}
+
+:global(a):focus-visible .alt {
+  opacity: 1;
+}
+
+:global(a):focus-visible .postBlack {
+  opacity: 0.5;
+}
+
+:global(a):focus-visible .postWhite {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .alt,
+  .post {
+    transition: opacity 650ms ease;
+  }
+}
