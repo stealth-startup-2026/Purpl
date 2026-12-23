@@ -1,0 +1,710 @@
+{
+ "client": "Welcome Blossom",
+ "slug": "welcome-blossom",
+ "liveUrl": "https://welcomeblossom.com.au",
+ "liveHost": "welcomeblossom.com.au",
+ "devHost": "localhost:3000",
+ "liveAvg": "rgb(221,214,204)",
+ "totals": {
+  "commits": 125,
+  "days": 69,
+  "first": "2026-07-02T13:08:54+10:00",
+  "last": "2026-09-09T15:22:31+10:00",
+  "plates": 8
+ },
+ "commits": [
+  {
+   "h": "956890f",
+   "t": 1782961734000
+  },
+  {
+   "h": "98dcd63",
+   "t": 1782962552000
+  },
+  {
+   "h": "aab4320",
+   "t": 1782963040000,
+   "plate": 0
+  },
+  {
+   "h": "318b142",
+   "t": 1782963183000
+  },
+  {
+   "h": "a0eeb25",
+   "t": 1782963329000
+  },
+  {
+   "h": "58fca79",
+   "t": 1782963372000
+  },
+  {
+   "h": "d6e0e40",
+   "t": 1782963389000
+  },
+  {
+   "h": "fc742c1",
+   "t": 1782963413000
+  },
+  {
+   "h": "778c7f5",
+   "t": 1782965928000
+  },
+  {
+   "h": "9aa35a6",
+   "t": 1782965928000
+  },
+  {
+   "h": "b5a7922",
+   "t": 1782965928000
+  },
+  {
+   "h": "04c02ab",
+   "t": 1782965998000
+  },
+  {
+   "h": "ff93a9a",
+   "t": 1782966076000
+  },
+  {
+   "h": "89b77e2",
+   "t": 1782966110000
+  },
+  {
+   "h": "50ac1f4",
+   "t": 1782966183000
+  },
+  {
+   "h": "a966524",
+   "t": 1782966244000
+  },
+  {
+   "h": "12ed398",
+   "t": 1782966380000
+  },
+  {
+   "h": "e73bbf4",
+   "t": 1782966406000
+  },
+  {
+   "h": "306adbf",
+   "t": 1782966413000,
+   "plate": 1
+  },
+  {
+   "h": "2781b3e",
+   "t": 1782966456000
+  },
+  {
+   "h": "cdac536",
+   "t": 1782966472000
+  },
+  {
+   "h": "80ef727",
+   "t": 1782966474000
+  },
+  {
+   "h": "69fffaf",
+   "t": 1782966561000
+  },
+  {
+   "h": "efe21c9",
+   "t": 1782966562000
+  },
+  {
+   "h": "520523c",
+   "t": 1782966746000
+  },
+  {
+   "h": "e79e1ed",
+   "t": 1782966797000
+  },
+  {
+   "h": "d8cd262",
+   "t": 1782966879000
+  },
+  {
+   "h": "728f9a7",
+   "t": 1782966912000
+  },
+  {
+   "h": "4a06295",
+   "t": 1782966963000
+  },
+  {
+   "h": "35e8770",
+   "t": 1782967559000
+  },
+  {
+   "h": "5532691",
+   "t": 1782967903000
+  },
+  {
+   "h": "0b120d0",
+   "t": 1782967968000
+  },
+  {
+   "h": "4352078",
+   "t": 1782969033000
+  },
+  {
+   "h": "5ec4c29",
+   "t": 1782969218000
+  },
+  {
+   "h": "b3cd27e",
+   "t": 1782969376000,
+   "plate": 2
+  },
+  {
+   "h": "e90a224",
+   "t": 1782969500000
+  },
+  {
+   "h": "47730ec",
+   "t": 1782969626000
+  },
+  {
+   "h": "9516b3f",
+   "t": 1782969660000
+  },
+  {
+   "h": "4f952f6",
+   "t": 1782969796000
+  },
+  {
+   "h": "9deec67",
+   "t": 1782970121000
+  },
+  {
+   "h": "6ed28ab",
+   "t": 1782970499000
+  },
+  {
+   "h": "310f782",
+   "t": 1782970811000
+  },
+  {
+   "h": "fec5b38",
+   "t": 1782970931000,
+   "plate": 3
+  },
+  {
+   "h": "8e3213b",
+   "t": 1782971364000
+  },
+  {
+   "h": "521addf",
+   "t": 1782972610000
+  },
+  {
+   "h": "8fe3a94",
+   "t": 1782972874000
+  },
+  {
+   "h": "05f849d",
+   "t": 1782974548000
+  },
+  {
+   "h": "b61951b",
+   "t": 1782992413000
+  },
+  {
+   "h": "f4a11cd",
+   "t": 1782993373000
+  },
+  {
+   "h": "1cca941",
+   "t": 1782993639000
+  },
+  {
+   "h": "efcfd0f",
+   "t": 1782994241000
+  },
+  {
+   "h": "c86b4b8",
+   "t": 1783660292000
+  },
+  {
+   "h": "b8a9880",
+   "t": 1783660539000
+  },
+  {
+   "h": "22c52cc",
+   "t": 1783660699000
+  },
+  {
+   "h": "0bf9a1b",
+   "t": 1783661650000
+  },
+  {
+   "h": "3e72b97",
+   "t": 1783661720000
+  },
+  {
+   "h": "e4efb3f",
+   "t": 1783661961000
+  },
+  {
+   "h": "b61081b",
+   "t": 1783662513000
+  },
+  {
+   "h": "964f923",
+   "t": 1783662758000
+  },
+  {
+   "h": "2c86eb3",
+   "t": 1783663685000
+  },
+  {
+   "h": "a0b6842",
+   "t": 1783664498000
+  },
+  {
+   "h": "3d27c66",
+   "t": 1783664885000
+  },
+  {
+   "h": "11a5f79",
+   "t": 1783664926000
+  },
+  {
+   "h": "eb96a6b",
+   "t": 1783665529000
+  },
+  {
+   "h": "2063d58",
+   "t": 1783666249000
+  },
+  {
+   "h": "58e2c38",
+   "t": 1783666571000
+  },
+  {
+   "h": "2cbf180",
+   "t": 1783666912000
+  },
+  {
+   "h": "b5a5f70",
+   "t": 1783667183000
+  },
+  {
+   "h": "02efe77",
+   "t": 1783669295000
+  },
+  {
+   "h": "7831882",
+   "t": 1783670250000
+  },
+  {
+   "h": "a0774de",
+   "t": 1783671691000
+  },
+  {
+   "h": "2d746ce",
+   "t": 1783672094000
+  },
+  {
+   "h": "67bf43f",
+   "t": 1783672827000
+  },
+  {
+   "h": "7444752",
+   "t": 1783673048000
+  },
+  {
+   "h": "81fa7b7",
+   "t": 1783673185000
+  },
+  {
+   "h": "049cda7",
+   "t": 1783673499000
+  },
+  {
+   "h": "1056836",
+   "t": 1783673753000
+  },
+  {
+   "h": "6229b34",
+   "t": 1783674240000
+  },
+  {
+   "h": "077e35e",
+   "t": 1783674906000
+  },
+  {
+   "h": "0bbde18",
+   "t": 1783675368000
+  },
+  {
+   "h": "df70fbc",
+   "t": 1783675649000
+  },
+  {
+   "h": "dc3487c",
+   "t": 1783678005000
+  },
+  {
+   "h": "dc47fd5",
+   "t": 1783678516000
+  },
+  {
+   "h": "5bd45ad",
+   "t": 1783679566000
+  },
+  {
+   "h": "f489be2",
+   "t": 1783680076000,
+   "plate": 4
+  },
+  {
+   "h": "c2fcca1",
+   "t": 1783681121000
+  },
+  {
+   "h": "79176d1",
+   "t": 1783682359000
+  },
+  {
+   "h": "adbbf80",
+   "t": 1783682641000
+  },
+  {
+   "h": "e459eb3",
+   "t": 1783682874000
+  },
+  {
+   "h": "fe9c3ce",
+   "t": 1783686199000
+  },
+  {
+   "h": "d2d4ff2",
+   "t": 1783689492000
+  },
+  {
+   "h": "17e4adc",
+   "t": 1783690021000
+  },
+  {
+   "h": "38c58df",
+   "t": 1783690759000
+  },
+  {
+   "h": "b7c7270",
+   "t": 1783691036000
+  },
+  {
+   "h": "294dbc0",
+   "t": 1783691616000
+  },
+  {
+   "h": "8229edd",
+   "t": 1783692209000
+  },
+  {
+   "h": "1a1d4d7",
+   "t": 1783812847000
+  },
+  {
+   "h": "8be8103",
+   "t": 1783828141000
+  },
+  {
+   "h": "0de6ff5",
+   "t": 1783828477000
+  },
+  {
+   "h": "c293c18",
+   "t": 1783940431000
+  },
+  {
+   "h": "2f2e7e5",
+   "t": 1783958093000,
+   "plate": 5
+  },
+  {
+   "h": "cbf4d05",
+   "t": 1784091514000
+  },
+  {
+   "h": "18b8e77",
+   "t": 1784094267000
+  },
+  {
+   "h": "e34a803",
+   "t": 1784213085000,
+   "failed": true
+  },
+  {
+   "h": "2c694dd",
+   "t": 1784214739000
+  },
+  {
+   "h": "0407459",
+   "t": 1784215340000
+  },
+  {
+   "h": "73bbee1",
+   "t": 1784615470000
+  },
+  {
+   "h": "d38b6a3",
+   "t": 1786602643000
+  },
+  {
+   "h": "e30ac62",
+   "t": 1786611125000
+  },
+  {
+   "h": "6e9b73d",
+   "t": 1786612192000,
+   "plate": 6
+  },
+  {
+   "h": "cf927e9",
+   "t": 1786612453000
+  },
+  {
+   "h": "6e87082",
+   "t": 1786618563000
+  },
+  {
+   "h": "83db925",
+   "t": 1786866173000
+  },
+  {
+   "h": "8ab5707",
+   "t": 1787914905000
+  },
+  {
+   "h": "ffb13c4",
+   "t": 1788577724000
+  },
+  {
+   "h": "6c7e015",
+   "t": 1788581396000
+  },
+  {
+   "h": "fddaabd",
+   "t": 1788581396000
+  },
+  {
+   "h": "7080ca5",
+   "t": 1788582008000
+  },
+  {
+   "h": "232defe",
+   "t": 1788583226000
+  },
+  {
+   "h": "6803139",
+   "t": 1788584167000
+  },
+  {
+   "h": "05eb941",
+   "t": 1788584223000
+  },
+  {
+   "h": "b1abafc",
+   "t": 1788928130000
+  },
+  {
+   "h": "59e14ff",
+   "t": 1788929387000
+  },
+  {
+   "h": "9d5e85c",
+   "t": 1788930758000
+  },
+  {
+   "h": "4511a12",
+   "t": 1788931351000,
+   "plate": 7
+  }
+ ],
+ "plates": [
+  {
+   "label": "Shell",
+   "hash": "aab4320",
+   "iso": "2026-07-02T13:30:40+10:00",
+   "stamp": "02 Jul 13:30",
+   "caption": "Empty shell: colours, fonts, nav and footer",
+   "commit": 3,
+   "alt": "Welcome Blossom home page at commit aab4320, 2 July 2026, 1:30 pm",
+   "desk": {
+    "full": "/build-history/welcome-blossom/plates/01-full-1280.9dbeb25f.webp",
+    "toe": "/build-history/welcome-blossom/plates/01-toe-1280.b6e285eb.webp",
+    "mid": "/build-history/welcome-blossom/plates/01-mid-1280.02eb7a5d.webp"
+   },
+   "mob": {
+    "full": "/build-history/welcome-blossom/plates/01-full-720.b00d931e.webp",
+    "toe": "/build-history/welcome-blossom/plates/01-toe-720.283a3c51.webp"
+   },
+   "pan": null,
+   "live": null
+  },
+  {
+   "label": "Home",
+   "hash": "306adbf",
+   "iso": "2026-07-02T14:26:53+10:00",
+   "stamp": "02 Jul 14:26",
+   "caption": "First homepage: cloud hero, occasions, gallery, visit",
+   "commit": 19,
+   "alt": "Welcome Blossom home page at commit 306adbf, 2 July 2026, 2:26 pm",
+   "desk": {
+    "full": "/build-history/welcome-blossom/plates/02-full-1280.7eea5bee.webp",
+    "toe": "/build-history/welcome-blossom/plates/02-toe-1280.8b48fd86.webp",
+    "mid": "/build-history/welcome-blossom/plates/02-mid-1280.f7d9c333.webp"
+   },
+   "mob": {
+    "full": "/build-history/welcome-blossom/plates/02-full-720.4a09e63f.webp",
+    "toe": "/build-history/welcome-blossom/plates/02-toe-720.1c7b9b0b.webp"
+   },
+   "pan": null,
+   "live": null
+  },
+  {
+   "label": "Contrast",
+   "hash": "b3cd27e",
+   "iso": "2026-07-02T15:16:16+10:00",
+   "stamp": "02 Jul 15:16",
+   "caption": "Last faint text made readable",
+   "commit": 35,
+   "alt": "Welcome Blossom home page at commit b3cd27e, 2 July 2026, 3:16 pm",
+   "desk": {
+    "full": "/build-history/welcome-blossom/plates/03-full-1280.756afb36.webp",
+    "toe": "/build-history/welcome-blossom/plates/03-toe-1280.67f115e3.webp",
+    "mid": "/build-history/welcome-blossom/plates/03-mid-1280.246c820a.webp"
+   },
+   "mob": {
+    "full": "/build-history/welcome-blossom/plates/03-full-720.7235efe4.webp",
+    "toe": "/build-history/welcome-blossom/plates/03-toe-720.d3908cb2.webp"
+   },
+   "pan": null,
+   "live": null
+  },
+  {
+   "label": "Radii",
+   "hash": "fec5b38",
+   "iso": "2026-07-02T15:42:11+10:00",
+   "stamp": "02 Jul 15:42",
+   "caption": "Calmer corner radii",
+   "commit": 43,
+   "alt": "Welcome Blossom home page at commit fec5b38, 2 July 2026, 3:42 pm",
+   "desk": {
+    "full": "/build-history/welcome-blossom/plates/04-full-1280.834428f0.webp",
+    "toe": "/build-history/welcome-blossom/plates/04-toe-1280.dddb46eb.webp",
+    "mid": "/build-history/welcome-blossom/plates/04-mid-1280.046f3b50.webp",
+    "pan": "/build-history/welcome-blossom/plates/04-pan-1280.aec2bc57.webp",
+    "panRatio": 1.8917
+   },
+   "mob": {
+    "full": "/build-history/welcome-blossom/plates/04-full-720.14d53a26.webp",
+    "toe": "/build-history/welcome-blossom/plates/04-toe-720.ebfbd9d4.webp",
+    "pan": "/build-history/welcome-blossom/plates/04-pan-720.ea52bda7.webp",
+    "panRatio": 1.8917
+   },
+   "pan": {
+    "note": "photos",
+    "to": 0.52,
+    "hash": "9deec67",
+    "iso": "2026-07-02T15:28:41+10:00"
+   },
+   "live": null
+  },
+  {
+   "label": "Garden",
+   "hash": "f489be2",
+   "iso": "2026-07-10T20:41:16+10:00",
+   "stamp": "10 Jul 20:41",
+   "caption": "Painted watercolour garden frames the hero",
+   "commit": 85,
+   "alt": "Welcome Blossom home page at commit f489be2, 10 July 2026, 8:41 pm",
+   "desk": {
+    "full": "/build-history/welcome-blossom/plates/05-full-1280.13a37a46.webp",
+    "toe": "/build-history/welcome-blossom/plates/05-toe-1280.dd1c891f.webp",
+    "mid": "/build-history/welcome-blossom/plates/05-mid-1280.b270e29c.webp"
+   },
+   "mob": {
+    "full": "/build-history/welcome-blossom/plates/05-full-720.6e87f29a.webp",
+    "toe": "/build-history/welcome-blossom/plates/05-toe-720.c4df386e.webp"
+   },
+   "pan": null,
+   "live": null
+  },
+  {
+   "label": "Arch",
+   "hash": "2f2e7e5",
+   "iso": "2026-07-14T01:54:53+10:00",
+   "stamp": "14 Jul 01:54",
+   "caption": "Full-screen floral arch, alternating bands",
+   "commit": 101,
+   "alt": "Welcome Blossom home page at commit 2f2e7e5, 14 July 2026, 1:54 am",
+   "desk": {
+    "full": "/build-history/welcome-blossom/plates/06-full-1280.a4d8dd70.webp",
+    "toe": "/build-history/welcome-blossom/plates/06-toe-1280.bf4eb62c.webp",
+    "mid": "/build-history/welcome-blossom/plates/06-mid-1280.61a8598b.webp"
+   },
+   "mob": {
+    "full": "/build-history/welcome-blossom/plates/06-full-720.48b19d7b.webp",
+    "toe": "/build-history/welcome-blossom/plates/06-toe-720.e252eb50.webp"
+   },
+   "pan": null,
+   "live": null
+  },
+  {
+   "label": "Hero",
+   "hash": "6e9b73d",
+   "iso": "2026-08-13T19:09:52+10:00",
+   "stamp": "13 Aug 19:09",
+   "caption": "Full-height hero with a scroll cue",
+   "commit": 110,
+   "alt": "Welcome Blossom home page at commit 6e9b73d, 13 August 2026, 7:09 pm",
+   "desk": {
+    "full": "/build-history/welcome-blossom/plates/07-full-1280.1479d16b.webp",
+    "toe": "/build-history/welcome-blossom/plates/07-toe-1280.5421c4b6.webp",
+    "mid": "/build-history/welcome-blossom/plates/07-mid-1280.f0a324fc.webp"
+   },
+   "mob": {
+    "full": "/build-history/welcome-blossom/plates/07-full-720.d28aaebf.webp",
+    "toe": "/build-history/welcome-blossom/plates/07-toe-720.5db95097.webp"
+   },
+   "pan": null,
+   "live": null
+  },
+  {
+   "label": "Live",
+   "hash": "4511a12",
+   "iso": "2026-09-09T15:22:31+10:00",
+   "stamp": "09 Sep 15:22",
+   "caption": "Live at welcomeblossom.com.au",
+   "commit": 125,
+   "alt": "Welcome Blossom home page at commit 4511a12, 9 September 2026, 3:22 pm",
+   "desk": {
+    "full": "/build-history/welcome-blossom/plates/08-full-1280.c3402678.webp",
+    "toe": "/build-history/welcome-blossom/plates/08-toe-1280.d375bad9.webp",
+    "mid": "/build-history/welcome-blossom/plates/08-mid-1280.7f791d87.webp",
+    "pan": "/build-history/welcome-blossom/plates/08-pan-1280.312e34d4.webp",
+    "panRatio": 1.8514,
+    "fullHi": "/build-history/welcome-blossom/plates/08-full-1920.26e90b54.webp",
+    "panHi": "/build-history/welcome-blossom/plates/08-pan-1920.7024ccd0.webp"
+   },
+   "mob": {
+    "full": "/build-history/welcome-blossom/plates/08-full-720.c6e93312.webp",
+    "toe": "/build-history/welcome-blossom/plates/08-toe-720.7d0ce5ef.webp",
+    "pan": "/build-history/welcome-blossom/plates/08-pan-720.414eb8b3.webp",
+    "panRatio": 6.9231,
+    "fullHi": "/build-history/welcome-blossom/plates/08-full-1080.66ac7e58.webp"
+   },
+   "pan": {
+    "note": "own photos",
+    "to": 0.6,
+    "toMob": 0.88,
+    "hash": "59e14ff",
+    "iso": "2026-09-09T14:49:47+10:00"
+   },
+   "live": "https://welcomeblossom.com.au/"
+  }
+ ]
+}
