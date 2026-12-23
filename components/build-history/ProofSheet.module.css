@@ -884,5 +884,10 @@
 .kicker { color: rgba(255, 255, 255, 0.72); }
 .axisLabel { color: rgba(255, 255, 255, 0.5); }
 .liveNote { color: rgba(255, 255, 255, 0.6); }
+/* a crowded date is dropped where the rail is too short to hold it:
+   .axisCrowd is set in Rulers.tsx but had no rule of its own */
+.axisCrowd { display: none; }
+@media (min-width: 1100px) { .axisCrowd { display: inline; } }
+.metaVal { white-space: nowrap; }
 .factNum { color: #310c5d; }
 .factKey { color: #8b779c; }
