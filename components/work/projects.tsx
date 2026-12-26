@@ -29,8 +29,16 @@ export interface GalleryItem {
    *
    * `loop` is for short silent recordings of an animation: the clip starts by
    * itself, muted, and repeats. Self-hosted `src` only.
+   *
+   * `background` fills the bars beside a clip that is not 16:10.
    */
-  video?: { poster: string; youtubeId?: string; src?: string; loop?: boolean };
+  video?: {
+    poster: string;
+    youtubeId?: string;
+    src?: string;
+    loop?: boolean;
+    background?: string;
+  };
 }
 
 export interface Project {
@@ -935,6 +943,28 @@ const projectsUnordered: Project[] = [
             background={MAXE_VISUALISER_BG}
           />
         ),
+      },
+      // Filmed at MAXe. The file in /public is already cropped and blurred:
+      // the customer's details, browser tabs and desk notes are not in it.
+      // Never commit the original footage.
+      {
+        id: "06",
+        alt: "in use at MAXe",
+        node: (
+          <ImagePreview
+            src="/projects/maxe-visualiser/in-showroom-poster.jpg"
+            alt="The MAXe Visualiser open on a monitor at MAXe, showing a whole store built from its technical drawing"
+            width={864}
+            height={960}
+            background={MAXE_VISUALISER_BG}
+          />
+        ),
+        video: {
+          src: "/projects/maxe-visualiser/in-showroom.mp4",
+          poster: "/projects/maxe-visualiser/in-showroom-poster.jpg",
+          loop: true,
+          background: MAXE_VISUALISER_BG,
+        },
       },
     ],
   },

@@ -22,6 +22,7 @@ export function VideoStage({
   title,
   fallbackYoutubeId,
   loop = false,
+  background = "#000000",
 }: {
   src: string;
   poster: string;
@@ -29,6 +30,8 @@ export function VideoStage({
   fallbackYoutubeId?: string;
   /** Silent animation clip: starts by itself, muted, and repeats. */
   loop?: boolean;
+  /** Fills the bars beside a clip that does not match the stage's shape. */
+  background?: string;
 }) {
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -63,7 +66,8 @@ export function VideoStage({
         muted={loop}
         loop={loop}
         onError={() => setFailed(true)}
-        className="h-full w-full bg-black object-contain"
+        style={{ background }}
+        className="h-full w-full object-contain"
       />
     );
   }
@@ -73,7 +77,8 @@ export function VideoStage({
       type="button"
       onClick={() => setPlaying(true)}
       aria-label={`Play ${title}`}
-      className="group relative h-full w-full overflow-hidden bg-black outline-none"
+      style={{ background }}
+      className="group relative h-full w-full overflow-hidden outline-none"
     >
       <Image
         src={poster}

@@ -263,6 +263,7 @@ export function ProjectModal({ project, onClose }: Props) {
                     title={active.alt}
                     fallbackYoutubeId={active.video.youtubeId}
                     loop={active.video.loop}
+                    background={active.video.background}
                   />
                 ) : (
                   <YouTubeStage
