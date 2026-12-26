@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 
 /**
@@ -21,14 +21,23 @@ export function VideoStage({
   poster,
   title,
   fallbackYoutubeId,
+  loop = false,
 }: {
   src: string;
   poster: string;
   title: string;
   fallbackYoutubeId?: string;
+  /** Silent animation clip: starts by itself, muted, and repeats. */
+  loop?: boolean;
 }) {
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  // Looping clips play straight away, unless the visitor asked for less motion;
+  // they then get the poster and play button like any other video.
+  useEffect(() => {
+    if (loop && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(true);
+  }, [loop]);
 
   // Self-hosted file failed to load — fall back to YouTube if we have an id.
   if (failed && fallbackYoutubeId) {
@@ -51,6 +60,8 @@ export function VideoStage({
         controls
         autoPlay
         playsInline
+        muted={loop}
+        loop={loop}
         onError={() => setFailed(true)}
         className="h-full w-full bg-black object-contain"
       />

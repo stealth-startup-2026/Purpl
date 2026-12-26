@@ -12,7 +12,7 @@ import styles from './FolderPortfolio.module.css';
 
 // The rows' reveal delay in the CSS (`.spill[data-open='true'] .row`) counts
 // from this same number.
-const FEATURED_COUNT = 4;
+const FEATURED_COUNT = 5;
 const featuredProjects = projects.slice(0, FEATURED_COUNT);
 const moreProjects = projects.slice(FEATURED_COUNT);
 

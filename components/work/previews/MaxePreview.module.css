@@ -2,17 +2,34 @@
  * MAXe: five spaces in one run, split by 40 mm slotted posts.
  *
  * Layout (cqw, tile is 100 x 62.5):
- *   fixture  x 4.5 to 95.5, y 4.5 to 51.5 (47 tall)
+ *   logo     x 4.5, y 4.5 to 8.5, white on the ground
+ *   fixture  x 4.5 to 95.5, y 11.5 to 54.5 (43 tall)
  *   in each bay the panel top sits at 6% and the bottom deck at 82%
  *   shared floor: the bottom 5cqw of the fixture, feathered at its top
- *   dimension rail under the run at y 56.5
+ *   dimension rail under the run at y 58.5
  */
 
-.fixture {
+.logo {
+  position: absolute;
+  z-index: 6;
   top: 4.5cqw;
   left: 4.5cqw;
+  width: 24cqw;
+  height: 4cqw;
+}
+
+/* The client's logo file is black; the ground is dark, so show it white. */
+.logoImage {
+  object-fit: contain;
+  object-position: left center;
+  filter: brightness(0) invert(1);
+}
+
+.fixture {
+  top: 11.5cqw;
+  left: 4.5cqw;
   right: 4.5cqw;
-  bottom: 11cqw;
+  bottom: 8cqw;
   display: flex;
   background: #121214;
 }
@@ -22,14 +39,6 @@
   z-index: 0;
   flex: 1 1 0;
   overflow: hidden;
-}
-
-/* Hover layer: one continuous run, wiped in from the left. */
-.run {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  clip-path: inset(0 100% 0 0);
 }
 
 /* One floor in front of every bay and post, so the run stands on a single
@@ -97,7 +106,7 @@
 .contact {
   left: 9cqw;
   right: 9cqw;
-  top: 49cqw;
+  top: 52cqw;
   height: 4.4cqw;
 }
 
@@ -105,39 +114,5 @@
 .rail {
   left: 4.5cqw;
   right: 4.5cqw;
-  top: 56.5cqw;
-}
-
-/* Hover (and keyboard focus): the spaces become one run, the posts step out. */
-@media (hover: hover) {
-  :global(a):hover .run {
-    clip-path: inset(0 0 0 0);
-  }
-
-  :global(a):hover .post {
-    opacity: 0;
-  }
-}
-
-:global(a):focus-visible .run {
-  clip-path: inset(0 0 0 0);
-}
-
-:global(a):focus-visible .post {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .run {
-    transition: clip-path 600ms cubic-bezier(0.22, 0.61, 0.36, 1);
-  }
-
-  .post {
-    transition: opacity 300ms ease;
-  }
-
-  :global(a):hover .post,
-  :global(a):focus-visible .post {
-    transition-delay: 250ms;
-  }
+  top: 58.5cqw;
 }

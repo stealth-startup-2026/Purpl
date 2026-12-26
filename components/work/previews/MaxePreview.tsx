@@ -12,9 +12,8 @@ import styles from "./MaxePreview.module.css";
  * slotted posts (drawn in CSS), standing on one shared floor, with a
  * dimension rail under the run. Each bay is a slice of a different public
  * space card from maxe.com.au, perspective-corrected so every panel top sits
- * at 6% and every bottom deck at 82% of the bay. On hover the five spaces
- * wipe into one continuous run (the homepage pharmacy island, corrected to
- * the same two lines) and the posts fade out.
+ * at 6% and every bottom deck at 82% of the bay. The client's logo
+ * sits above the run. The tile is still: nothing changes on hover.
  *
  * Images are pre-sized webp (2x the desktop tile), so they skip the
  * optimiser. The tile is aria-hidden: the row button carries the label.
@@ -24,6 +23,15 @@ const BAYS = [1, 2, 3, 4, 5].map((n) => `/projects/maxe/thumb-bay-${n}.webp`);
 export function MaxePreview() {
   return (
     <div className={cn(base.tile, family.tile, family.ground, family.grain)} aria-hidden="true">
+      <div className={styles.logo}>
+        <Image
+          src="/projects/maxe/logo.png"
+          alt=""
+          fill
+          sizes="160px"
+          className={styles.logoImage}
+        />
+      </div>
       <div className={cn(family.contact, styles.contact)} />
       <div className={cn(family.panel, styles.fixture)}>
         <span className={styles.post} />
@@ -35,16 +43,6 @@ export function MaxePreview() {
             <span className={styles.post} />
           </Fragment>
         ))}
-        <div className={styles.run}>
-          <Image
-            src="/projects/maxe/thumb-run.webp"
-            alt=""
-            fill
-            unoptimized
-            sizes="430px"
-            className={family.fill}
-          />
-        </div>
         <div className={styles.floor} />
         <div className={styles.wash} />
       </div>

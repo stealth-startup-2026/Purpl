@@ -30,7 +30,7 @@
 .card:hover .cardHeading > span { transform: translate(3px,-3px); }
 .card:focus-visible, .row:focus-visible { outline: 2px solid #79529a; outline-offset: 5px; }
 .spill[data-open='true'] .card { opacity: 1; transform: none; transition: none; }
-.spill[data-open='true'] .row { opacity: 1; transform: translateY(0); transition: opacity 550ms ease-out, transform 850ms cubic-bezier(.18,.78,.2,1); transition-delay: calc(1000ms + (var(--card-index) - 4) * 100ms); }
+.spill[data-open='true'] .row { opacity: 1; transform: translateY(0); transition: opacity 550ms ease-out, transform 850ms cubic-bezier(.18,.78,.2,1); transition-delay: calc(1000ms + (var(--card-index) - 5) * 100ms); }
 .more { display: flex; flex-direction: column; margin-top: 56px; padding-top: 24px; border-top: 1px solid #e9e3ef; }
 .moreLabel { margin-bottom: 12px; color: #8a7698; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
 .row { display: grid; grid-template-columns: 96px minmax(0,1fr) 22px; align-items: center; gap: 18px; min-height: 100px; padding: 12px 16px 12px 10px; border: 0; border-bottom: 1px solid #e9e3ef; border-radius: 0; box-shadow: none; }

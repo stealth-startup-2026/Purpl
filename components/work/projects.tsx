@@ -26,8 +26,11 @@ export interface GalleryItem {
    * Provide either `youtubeId` (YouTube embed, e.g. CAAT) or `src` (a
    * self-hosted file under /public, e.g. VolleyTube). If both are set, `src`
    * wins.
+   *
+   * `loop` is for short silent recordings of an animation: the clip starts by
+   * itself, muted, and repeats. Self-hosted `src` only.
    */
-  video?: { poster: string; youtubeId?: string; src?: string };
+  video?: { poster: string; youtubeId?: string; src?: string; loop?: boolean };
 }
 
 export interface Project {
@@ -762,37 +765,65 @@ const projectsUnordered: Project[] = [
     gallery: [
       {
         id: "01",
-        alt: "home page",
+        alt: "home page animation",
         node: (
           <ImagePreview
-            src="/projects/maxe/home.jpg"
-            alt="MAXe home page, an animated 3D hero with a stocked pharmacy island"
-            width={2560}
-            height={1600}
+            src="/projects/maxe/home-poster.jpg"
+            alt="MAXe home page, a crate opening and its parts assembling into a stocked pharmacy island"
+            width={1440}
+            height={900}
             background={MAXE_PAGE_BG}
           />
         ),
+        video: {
+          src: "/projects/maxe/home.mp4",
+          poster: "/projects/maxe/home-poster.jpg",
+          loop: true,
+        },
       },
       {
         id: "02",
-        alt: "fashion retail space",
+        alt: "workwear space animation",
         node: (
           <ImagePreview
-            src="/projects/maxe/fashion-retail.jpg"
-            alt="MAXe fashion retail page, a stocked wall of hanging rails and timber shelves in 3D"
-            width={2560}
-            height={1600}
+            src="/projects/maxe/workwear-poster.jpg"
+            alt="MAXe workwear page, an empty room filling with a trade wall of hi-vis vests, boots and safety gear"
+            width={1440}
+            height={900}
             background={MAXE_PAGE_BG}
           />
         ),
+        video: {
+          src: "/projects/maxe/workwear.mp4",
+          poster: "/projects/maxe/workwear-poster.jpg",
+          loop: true,
+        },
       },
       {
         id: "03",
-        alt: "the system",
+        alt: "home page scroll",
         node: (
           <ImagePreview
-            src="/projects/maxe/system.jpg"
-            alt="MAXe system page, an assembled bay with oak shelves on black panels"
+            src="/projects/maxe/home-scroll-poster.jpg"
+            alt="MAXe home page, scrolling from the hero through the spaces, how it works, the parts list and the measured drawings"
+            width={1440}
+            height={900}
+            background={MAXE_PAGE_BG}
+          />
+        ),
+        video: {
+          src: "/projects/maxe/home-scroll.mp4",
+          poster: "/projects/maxe/home-scroll-poster.jpg",
+          loop: true,
+        },
+      },
+      {
+        id: "04",
+        alt: "bay builder",
+        node: (
+          <ImagePreview
+            src="/projects/maxe/bay-builder.jpg"
+            alt="MAXe system page, a 3D bay beside controls for its width, height, depth, panels and sides"
             width={2560}
             height={1600}
             background={MAXE_PAGE_BG}
@@ -800,7 +831,20 @@ const projectsUnordered: Project[] = [
         ),
       },
       {
-        id: "04",
+        id: "05",
+        alt: "parts catalogue",
+        node: (
+          <ImagePreview
+            src="/projects/maxe/parts.jpg"
+            alt="MAXe parts page, 300 parts with category and finish filters, showing the shelf brackets"
+            width={2560}
+            height={1600}
+            background={MAXE_PAGE_BG}
+          />
+        ),
+      },
+      {
+        id: "06",
         alt: "spaces",
         node: (
           <ImagePreview
@@ -832,11 +876,11 @@ const projectsUnordered: Project[] = [
     gallery: [
       {
         id: "01",
-        alt: "fixture menu",
+        alt: "fixture editor",
         node: (
           <ImagePreview
-            src="/projects/maxe-visualiser/fashion-wall.jpg"
-            alt="MAXe Visualiser, the fixture menu open over a fashion boutique wall: freestanding, wall-mounted, floor to ceiling, corner and framed bay"
+            src="/projects/maxe-visualiser/fixture-editor.jpg"
+            alt="MAXe Visualiser, a two-bay wall selected in the 3D room with its shelves and hangrail listed in the editor beside it"
             width={2560}
             height={1600}
             background={MAXE_VISUALISER_BG}
@@ -845,11 +889,11 @@ const projectsUnordered: Project[] = [
       },
       {
         id: "02",
-        alt: "fixture editor",
+        alt: "full store",
         node: (
           <ImagePreview
-            src="/projects/maxe-visualiser/edit-fixture.jpg"
-            alt="MAXe Visualiser fixture editor open beside the room: bays, frame, panels and accessories, with the run width, height and part count"
+            src="/projects/maxe-visualiser/full-store.jpg"
+            alt="MAXe Visualiser, a whole demo store in 3D with fixtures along three walls and two islands on the floor"
             width={2560}
             height={1600}
             background={MAXE_VISUALISER_BG}
@@ -858,11 +902,11 @@ const projectsUnordered: Project[] = [
       },
       {
         id: "03",
-        alt: "walk-in wardrobe",
+        alt: "bird's-eye view",
         node: (
           <ImagePreview
-            src="/projects/maxe-visualiser/home-wardrobe.jpg"
-            alt="MAXe Visualiser, the floor fixture menu open over a walk-in wardrobe in white frames with oak shelves"
+            src="/projects/maxe-visualiser/birds-eye.jpg"
+            alt="MAXe Visualiser, the same demo store seen from directly above"
             width={2560}
             height={1600}
             background={MAXE_VISUALISER_BG}
@@ -871,11 +915,24 @@ const projectsUnordered: Project[] = [
       },
       {
         id: "04",
-        alt: "pharmacy aisle",
+        alt: "build menu",
         node: (
           <ImagePreview
-            src="/projects/maxe-visualiser/pharmacy-aisle.jpg"
-            alt="MAXe Visualiser, a pharmacy aisle gondola in the 3D room with no menus open"
+            src="/projects/maxe-visualiser/build-menu.jpg"
+            alt="MAXe Visualiser build menu, with shelves and rails to add to the front of the selected bay"
+            width={2560}
+            height={1600}
+            background={MAXE_VISUALISER_BG}
+          />
+        ),
+      },
+      {
+        id: "05",
+        alt: "parts list and export",
+        node: (
+          <ImagePreview
+            src="/projects/maxe-visualiser/parts-export.jpg"
+            alt="MAXe Visualiser parts list for the whole store, 427 parts, with CSV, print and email options"
             width={2560}
             height={1600}
             background={MAXE_VISUALISER_BG}
@@ -1028,16 +1085,18 @@ const projectsUnordered: Project[] = [
 // Display order for the "our work" gallery. Edit this list to reorder the cards;
 // the literal definitions above can stay in any order.
 const WORK_ORDER = [
-  // Featured: the first four become the big cards in the homepage folder.
+  // Featured: the first five become the big cards in the homepage folder.
   // "maxe" and "3d-configurator" are the same job under two names. The naming
-  // switch keeps exactly one of them in the list, so the four hold either way.
+  // switch keeps exactly one of them in the list. Turning it off also drops
+  // "maxe-visualiser", so FEATURED_COUNT in FolderPortfolio goes back to 4.
   "maxe",
   "3d-configurator",
+  // The other half of the MAXe work, so it sits directly under it.
+  "maxe-visualiser",
   "prosporter",
   "provolley",
   "welcome-blossom",
   // More from the folder.
-  "maxe-visualiser",
   "framed",
   "caat",
   "volleytube",
