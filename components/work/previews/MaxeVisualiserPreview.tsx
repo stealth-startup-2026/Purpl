@@ -8,28 +8,39 @@ import styles from "./MaxeVisualiserPreview.module.css";
  * Preview tile for the MAXe Visualiser (client work, live at
  * visualiser.maxe.com.au).
  *
- * "Plan view to 3D": the app's own Bird's eye view of a layout sits over the
- * 3D room view of the same layout, both captured from the public
- * seed.html?layout=fashion-boutique-wall link with the app UI hidden and the
- * whole-fixture outline removed, so only the selected bay box shows. A
- * dimension rail measures the bay in the plan; two lines in the app's
- * selection green carry the bay's front edge from the plan into the room.
- * On hover the projection redraws.
+ * "Placing a bay": a whole store built in the app, cut out like a scale
+ * model, with one bay held above the floor over its footprint. On hover the
+ * bay lowers into place. The client's logo sits top left, as on the MAXe tile.
  *
- * Line endpoints are in tile cqw units (viewBox 100 x 62.5), measured on the
- * green bay corners in the two captures and mapped through the card
- * positions in the CSS (room: left 24, top 4.5, 71.5 x 53.5; plan: left 4.5,
- * top 12, 36 x 18). Images are pre-sized webp, so they skip the optimiser.
+ * Both layers are the app's own 3D scene rendered from one camera with a
+ * transparent background: the store (with the bay's floor shadow) and the
+ * lifted bay. They fill the tile, so the points below, projected from the
+ * bay's bounding box by the same camera, are plain tile cqw (viewBox
+ * 100 x 62.5). Images are pre-sized webp, so they skip the optimiser.
  */
-const PLAN_FRONT_LEFT = { x: 10.54, y: 24.93 };
-const PLAN_FRONT_RIGHT = { x: 19.02, y: 24.93 };
-const ROOM_FRONT_LEFT = { x: 45.18, y: 41.71 };
-const ROOM_FRONT_RIGHT = { x: 56.14, y: 44.35 };
+type Points = readonly (readonly [number, number])[];
 
-const LINES = [
-  [PLAN_FRONT_LEFT, ROOM_FRONT_LEFT],
-  [PLAN_FRONT_RIGHT, ROOM_FRONT_RIGHT],
-] as const;
+// Corner order: back left, back right, front right, front left.
+const FOOTPRINT: Points = [
+  [47.05, 46.94],
+  [58.03, 51.33],
+  [55.85, 52.88],
+  [44.82, 48.38],
+];
+const BAY_BOTTOM: Points = [
+  [47.02, 42.16],
+  [58.13, 46.43],
+  [55.92, 47.95],
+  [44.76, 43.57],
+];
+const BAY_TOP: Points = [
+  [46.91, 26.05],
+  [58.45, 29.88],
+  [56.16, 31.24],
+  [44.56, 27.31],
+];
+
+const polygon = (points: Points) => points.map((point) => point.join(",")).join(" ");
 
 export function MaxeVisualiserPreview() {
   return (
@@ -37,35 +48,57 @@ export function MaxeVisualiserPreview() {
       className={cn(base.tile, family.tile, family.ground, family.grain, styles.tile)}
       aria-hidden="true"
     >
-      <div className={cn(family.panel, styles.room)}>
-        <Image
-          src="/projects/maxe-visualiser/thumb-3d.webp"
-          alt=""
-          fill
-          unoptimized
-          sizes="337px"
-          className={family.fill}
-        />
-      </div>
-      <div className={cn(family.panel, styles.plan)}>
-        <Image
-          src="/projects/maxe-visualiser/thumb-plan.webp"
-          alt=""
-          fill
-          unoptimized
-          sizes="170px"
-          className={family.fill}
-        />
-      </div>
-      <span className={cn(family.railH, styles.rail)} />
-      <svg className={styles.lines} viewBox="0 0 100 62.5" preserveAspectRatio="none">
-        {LINES.map(([from, to]) => (
-          <line key={`${to.x}`} x1={from.x} y1={from.y} x2={to.x} y2={to.y} pathLength={1} />
-        ))}
-        {LINES.map(([, to]) => (
-          <circle key={`${to.x}`} cx={to.x} cy={to.y} r={0.3} />
-        ))}
+      <div className={cn(family.contact, styles.contact)} />
+      <Image
+        src="/projects/maxe-visualiser/thumb-store.webp"
+        alt=""
+        fill
+        unoptimized
+        sizes="716px"
+        className={family.fill}
+      />
+      <svg className={styles.overlay} viewBox="0 0 100 62.5">
+        <polygon className={styles.footprint} points={polygon(FOOTPRINT)} />
+        <g className={styles.drops}>
+          {FOOTPRINT.map(([x, y], i) => (
+            <line key={x} x1={x} y1={y} x2={BAY_BOTTOM[i][0]} y2={BAY_BOTTOM[i][1]} />
+          ))}
+        </g>
       </svg>
+      <div className={styles.bay}>
+        <Image
+          src="/projects/maxe-visualiser/thumb-bay.webp"
+          alt=""
+          fill
+          unoptimized
+          sizes="716px"
+          className={family.fill}
+        />
+        {/* The app's selection box; the back edges stay hidden by the bay. */}
+        <svg className={styles.overlay} viewBox="0 0 100 62.5">
+          <polygon className={styles.box} points={polygon(BAY_TOP)} />
+          <polyline className={styles.box} points={polygon(BAY_BOTTOM.slice(1))} />
+          {BAY_BOTTOM.slice(1).map(([x, y], i) => (
+            <line
+              key={x}
+              className={styles.box}
+              x1={x}
+              y1={y}
+              x2={BAY_TOP[i + 1][0]}
+              y2={BAY_TOP[i + 1][1]}
+            />
+          ))}
+        </svg>
+      </div>
+      <div className={styles.logo}>
+        <Image
+          src="/projects/maxe/logo.png"
+          alt=""
+          fill
+          sizes="160px"
+          className={styles.logoImage}
+        />
+      </div>
     </div>
   );
 }

@@ -769,7 +769,7 @@ const projectsUnordered: Project[] = [
         node: (
           <ImagePreview
             src="/projects/maxe/home-poster.jpg"
-            alt="MAXe home page, a crate opening and its parts assembling into a stocked pharmacy island"
+            alt="MAXe home page, a crate opening and its parts assembling into a stocked garage wall"
             width={1440}
             height={900}
             background={MAXE_PAGE_BG}
