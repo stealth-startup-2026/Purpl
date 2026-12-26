@@ -858,7 +858,7 @@ const projectsUnordered: Project[] = [
   {
     id: "maxe-visualiser",
     brand: "MAXe Visualiser",
-    subtitle: "Browser planner for the same system",
+    subtitle: "Browser-based 3D sandbox planner for the MAXe system",
     category: "client work",
     description:
       "A 3D planner for MAXe shelving: start from an empty room, a starter bay or a ready-made layout, and change it in the browser.",
