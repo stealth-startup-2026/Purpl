@@ -819,42 +819,39 @@ const projectsUnordered: Project[] = [
       },
       {
         id: "04",
-        alt: "bay builder",
+        alt: "workwear page scroll",
         node: (
           <ImagePreview
-            src="/projects/maxe/bay-builder.jpg"
-            alt="MAXe system page, a 3D bay beside controls for its width, height, depth, panels and sides"
-            width={2560}
-            height={1600}
+            src="/projects/maxe/workwear-scroll-poster.jpg"
+            alt="MAXe workwear page, scrolling through the spiral-bound catalogue to a trade wall that clears shelf by shelf"
+            width={1440}
+            height={900}
             background={MAXE_PAGE_BG}
           />
         ),
+        video: {
+          src: "/projects/maxe/workwear-scroll.mp4",
+          poster: "/projects/maxe/workwear-scroll-poster.jpg",
+          loop: true,
+        },
       },
       {
         id: "05",
-        alt: "parts catalogue",
+        alt: "parts filters",
         node: (
           <ImagePreview
-            src="/projects/maxe/parts.jpg"
-            alt="MAXe parts page, 300 parts with category and finish filters, showing the shelf brackets"
-            width={2560}
-            height={1600}
+            src="/projects/maxe/parts-filters-poster.jpg"
+            alt="MAXe parts page, stepping through the category and finish filters"
+            width={1440}
+            height={900}
             background={MAXE_PAGE_BG}
           />
         ),
-      },
-      {
-        id: "06",
-        alt: "spaces",
-        node: (
-          <ImagePreview
-            src="/projects/maxe/spaces.jpg"
-            alt="MAXe spaces page, a grid of fitted rooms from fashion retail to pharmacy"
-            width={2560}
-            height={1600}
-            background={MAXE_PAGE_BG}
-          />
-        ),
+        video: {
+          src: "/projects/maxe/parts-filters.mp4",
+          poster: "/projects/maxe/parts-filters-poster.jpg",
+          loop: true,
+        },
       },
     ],
   },
