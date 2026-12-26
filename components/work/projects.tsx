@@ -869,7 +869,7 @@ const projectsUnordered: Project[] = [
     subtitle: "Browser-based 3D sandbox planner for the MAXe system",
     category: "client work",
     description:
-      "A 3D planner for MAXe shelving: start from an empty room, a starter bay or a ready-made layout, and change it in the browser.",
+      "Start from an empty room, a starter bay or a ready-made layout, configure every shelf and rail, then export the parts list.",
     detail: [
       "Live at visualiser.maxe.com.au.",
       "Spaces on maxe.com.au open here as ready-made layouts you can change bay by bay.",
