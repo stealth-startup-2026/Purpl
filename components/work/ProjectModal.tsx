@@ -321,10 +321,8 @@ export function ProjectModal({ project, onClose }: Props) {
                   className={cn(
                     styles.thumbnail,
                     renderProject.gallery.length > 4 &&
-                      "shrink-0 basis-[calc(100%/4.4)]",
-                    i === activeIdx
-                      ? styles.selected
-                      : styles.unselected,
+                      "shrink-0 basis-[calc((100%-24px)/4.4)]",
+                    i !== activeIdx && styles.unselected,
                   )}
                   style={{ transitionTimingFunction: EASE }}
                 >
