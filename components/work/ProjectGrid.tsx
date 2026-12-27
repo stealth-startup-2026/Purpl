@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Project } from "./projects";
-import { layOut } from "./gridLayout";
+import { cellFor } from "./gridLayout";
 import styles from "./ProjectGrid.module.css";
 
 interface Item {
@@ -31,14 +31,13 @@ function withPlaceholders(projects: Item[], total: number): Item[] {
 
 /**
  * Desktop view of the project folder: a flat, ruled grid with the best work at
- * the top and in the middle (see `gridLayout.ts`). In every cell the title sits
- * top left and the picture fills the bottom right corner.
+ * the top and in the middle (see `gridLayout.ts`). Every card is built the same
+ * way, a whole picture over a title strip, and only its size changes.
  */
 export function ProjectGrid({ projects, open }: { projects: Project[]; open: boolean }) {
   const [testSize, setTestSize] = useState(0);
   const grid = useRef<HTMLDivElement>(null);
   const items = useMemo<Item[]>(() => (DEV ? withPlaceholders(projects, testSize) : projects), [projects, testSize]);
-  const cells = useMemo(() => layOut(items.length), [items]);
 
   // Each card slides out of the folder to the head of its column, then drops
   // into its cell. The bottom row goes first, so the grid stacks up and the
@@ -78,7 +77,7 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
     <div className={styles.root}>
       <div ref={grid} className={styles.grid}>
         {items.map((item, index) => {
-          const { row, column, span, size } = cells[index];
+          const { row, column, span } = cellFor(index);
           return (
             <Link
               key={item.id}
@@ -87,16 +86,16 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
               className={styles.card}
               style={{ gridRow: row, gridColumn: `${column} / span ${span}` }}
               data-card={item.id}
-              data-size={size}
+              data-size={span === 2 ? "large" : "small"}
               onClick={item.placeholder ? (event) => event.preventDefault() : undefined}
             >
+              <span className={styles.art}>
+                <span className={styles.artScale}>{item.preview}</span>
+              </span>
               <span className={styles.copy}>
                 {/* Some names carry non-breaking spaces, too long for a small cell. */}
                 <strong>{item.brand.replace(/\u00a0/g, " ")}</strong>
                 <small>{item.subtitle ?? item.category}</small>
-              </span>
-              <span className={styles.art}>
-                <span className={styles.artScale}>{item.preview}</span>
               </span>
             </Link>
           );
