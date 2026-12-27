@@ -74,6 +74,10 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
 
   return (
     <div className={styles.root}>
+      <nav className={styles.links} data-open={open} aria-label="About purpl">
+        <Link href="/about">about us</Link>
+        <Link href="/contact">contact</Link>
+      </nav>
       <div ref={grid} className={styles.grid}>
         {projects.map((item, index) => {
           return (
