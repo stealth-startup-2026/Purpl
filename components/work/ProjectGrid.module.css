@@ -7,7 +7,7 @@
 /* One line weight throughout. Its purple is strongest where the eye lands
    first, top centre; where two cards meet, the stronger colour lies on top. */
 .card[data-tier='1'] { --line: #310c5d; z-index: 2; }
-.card[data-tier='2'] { --line: #a68dbd; z-index: 1; }
+.card[data-tier='2'] { --line: #8448c4; z-index: 1; }
 .card[data-tier='3'] { --line: #d8cbe3; z-index: 0; }
 
 /* Every card draws its own full outline, half over its neighbour's, so the line
@@ -28,7 +28,7 @@
 .copy small { margin-top: 4px; color: #665375; font-size: 12px; letter-spacing: -.01em; line-height: 1.35; text-wrap: pretty; }
 
 /* Lift the card off the page and leave its line as it is. */
-.card:hover, .card:focus-visible { z-index: 3; transform: translateY(-5px); box-shadow: 0 0 0 1px var(--line), 0 14px 22px -12px #310c5d59; }
+.card:hover, .card:focus-visible { z-index: 3; transform: translateY(-5px) scale(1.02); box-shadow: 0 0 0 1px var(--line), 0 14px 22px -12px #310c5d59; }
 /* Keeps the pointer on the card when it rises off its bottom edge. */
 .card:hover::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 6px; }
 .card:focus-visible { outline: 2px solid #6b3f94; outline-offset: -7px; }
