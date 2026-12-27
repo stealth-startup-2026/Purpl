@@ -41,7 +41,8 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
 
   // The best card fades in alone at the top centre with the rest stacked behind
   // it. The stack then fans out sideways, the left half mirroring the right, and
-  // starts to drop shortly after, so the two movements overlap. Every card stays
+  // starts to drop shortly after, so the two movements overlap. The middle
+  // columns lead and the outer ones follow a step behind. Every card stays
   // whole, with better work lying over the rest.
   useLayoutEffect(() => {
     if (!open || !grid.current) return;
@@ -54,12 +55,14 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
     const appear = { delay: 80, duration: 240 };
     const across = { delay: appear.delay + appear.duration, duration: 760 };
     const down = { delay: across.delay + 200, duration: 800 };
-    const total = down.delay + down.duration;
+    const outerStep = 140;
+    const total = down.delay + down.duration + outerStep;
     const easing = "cubic-bezier(.45,0,.15,1)";
     const drops = cards.flatMap(({ card, box }) => {
       const fromMiddle = box.left + box.width / 2 - middle;
       const outer = Math.abs(fromMiddle) > box.width;
       const left = fromMiddle < 0;
+      const step = outer ? outerStep : 0;
       const y = bounds.top - box.top;
       // Held to the end, so no card changes layer while others are moving.
       const rowsBelow = Math.round((bounds.bottom - box.bottom) / box.height);
@@ -67,11 +70,11 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
       const layer = card.animate([{ zIndex }, { zIndex }], total);
       const slide = card.animate(
         [{ translate: `${-fromMiddle}px` }, { translate: "0px" }],
-        { ...across, easing, fill: "backwards" },
+        { ...across, delay: across.delay + step, easing, fill: "backwards" },
       );
       const drop = card.animate(
         [{ transform: `translateY(${y}px)` }, { transform: "none" }],
-        { ...down, easing, fill: "backwards" },
+        { ...down, delay: down.delay + step, easing, fill: "backwards" },
       );
       // The rest stay hidden until the first card is solid enough to cover them.
       const lead = left && !outer && Math.abs(y) < 1;
