@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import type { Project } from "./projects";
 import { cellFor, tierFor } from "./gridLayout";
 import styles from "./ProjectGrid.module.css";
@@ -37,7 +37,37 @@ function withPlaceholders(projects: Item[], total: number): Item[] {
 export function ProjectGrid({ projects, open }: { projects: Project[]; open: boolean }) {
   const [testSize, setTestSize] = useState(0);
   const grid = useRef<HTMLDivElement>(null);
+  const highlight = useRef<HTMLSpanElement>(null);
+  const leaving = useRef(0);
   const items = useMemo<Item[]>(() => (DEV ? withPlaceholders(projects, testSize) : projects), [projects, testSize]);
+
+  // Move the highlight to a card, or fade it out when there is none. It glides
+  // from wherever it is showing; with nothing showing it fades in on the spot.
+  const point = useCallback((card: Element | null | undefined) => {
+    const frame = highlight.current;
+    if (!frame) return;
+    window.clearTimeout(leaving.current);
+    if (!card) {
+      // Long enough to cross the line between two cards without letting go.
+      leaving.current = window.setTimeout(() => delete frame.dataset.on, 60);
+      return;
+    }
+    const { gridColumn, gridRow } = cellFor(Number((card as HTMLElement).dataset.place));
+    const showing = Number(getComputedStyle(frame).opacity) > 0.05;
+    if (!showing) frame.style.transition = "none";
+    frame.style.setProperty("--col", String(Number(gridColumn) - 1));
+    frame.style.setProperty("--row", String(Number(gridRow) - 1));
+    if (!showing) {
+      void frame.offsetWidth;
+      frame.style.transition = "";
+    }
+    frame.dataset.on = "";
+  }, []);
+
+  const follow = (event: PointerEvent) => {
+    if (event.pointerType === "touch" || grid.current?.dataset.opening !== undefined) return;
+    point((event.target as Element).closest("[data-card]"));
+  };
 
   // The best card fades in alone at the top centre with the rest stacked behind
   // it. The stack then fans out sideways, the left half mirroring the right, and
@@ -50,7 +80,7 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
     const element = grid.current;
     const bounds = element.getBoundingClientRect();
     const middle = bounds.left + bounds.width / 2;
-    const cards = Array.from(element.children)
+    const cards = Array.from(element.querySelectorAll("[data-card]"))
       .map((card) => ({ card, box: card.getBoundingClientRect() }));
     const appear = { delay: 80, duration: 240 };
     const across = { delay: appear.delay + appear.duration, duration: 760 };
@@ -84,10 +114,14 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
       );
       return [layer, slide, drop, show];
     });
-    // Cards ignore the pointer's hover until the last row has landed.
+    // The highlight waits for the last row to land, then picks up a card the
+    // pointer is already resting on.
     element.dataset.opening = "";
-    // A moment after they land, so a hover already under way eases in.
-    const landed = window.setTimeout(() => delete element.dataset.opening, total + 60);
+    const landed = window.setTimeout(() => {
+      delete element.dataset.opening;
+      const resting = element.querySelector("[data-card]:hover");
+      if (resting) point(resting);
+    }, total + 60);
     const settle = () => drops.forEach((drop) => drop.finish());
     window.addEventListener("resize", settle);
     return () => {
@@ -96,11 +130,11 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
       window.clearTimeout(landed);
       delete element.dataset.opening;
     };
-  }, [open]);
+  }, [open, point]);
 
   return (
     <div className={styles.root}>
-      <div ref={grid} className={styles.grid}>
+      <div ref={grid} className={styles.grid} onPointerOver={follow} onPointerLeave={() => point(null)}>
         {items.map((item, index) => {
           return (
             <Link
@@ -110,6 +144,7 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
               className={styles.card}
               style={cellFor(index)}
               data-card={item.id}
+              data-place={index}
               data-tier={tierFor(index)}
               onClick={item.placeholder ? (event) => event.preventDefault() : undefined}
             >
@@ -124,6 +159,7 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
             </Link>
           );
         })}
+        <span ref={highlight} className={styles.highlight} aria-hidden="true" />
       </div>
 
       {DEV && open && (
