@@ -2,7 +2,7 @@
    clears the small open folder above it. */
 .root { width: 100%; padding: 118px 1px 1px; font-family: var(--font-inter), sans-serif; container-type: inline-size; }
 /* Rows are a fixed share of the column width, so every box keeps one shape. */
-.grid { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: calc(25cqw * var(--ratio)); --ratio: .875; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: calc(25cqw * var(--ratio)); --ratio: .875; }
 
 /* One line weight throughout. Its purple is strongest where the eye lands
    first, top centre; where two cards meet, the stronger colour lies on top. */
@@ -29,13 +29,8 @@
 .copy strong { font-size: 19px; font-weight: 500; letter-spacing: -.045em; line-height: 1.15; }
 .copy small { margin-top: 4px; color: #665375; font-size: 12px; letter-spacing: -.01em; line-height: 1.35; text-wrap: pretty; }
 
-/* One soft fill for the whole grid, behind every picture, title and line. It
-   sits on the first cell and is moved by whole cells to the card under the
-   pointer: quick away, soft into place. Cards are only solid while they open,
-   when they have to cover each other. */
-.grid:not([data-opening]) .card { background: transparent; }
-.highlight { position: absolute; grid-area: 1 / 1 / 2 / 2; inset: -1px 0 0 -1px; z-index: -1; background: #f0e9f7; opacity: 0; pointer-events: none; translate: calc(var(--col, 0) * (100% - 1px)) calc(var(--row, 0) * (100% - 1px)); transition: translate 380ms cubic-bezier(.2,.9,.2,1), opacity 160ms ease; }
-.highlight[data-on] { opacity: 1; }
+/* Hover only underlines the title; the card itself stays put. */
+.grid:not([data-opening]) .card:hover strong, .card:focus-visible strong { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 .card:focus-visible { outline: 2px solid #6b3f94; outline-offset: -7px; }
 
 @media (max-width: 1240px) {
@@ -51,6 +46,3 @@
 .dev button { padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; color: #705c7e; font: inherit; font-size: 12px; cursor: pointer; }
 .dev button[aria-pressed='true'] { background: #310c5d; color: #fff; }
 .dev button:focus-visible { outline: 2px solid #79529a; outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) {
-  .highlight { transition: none; }
-}
