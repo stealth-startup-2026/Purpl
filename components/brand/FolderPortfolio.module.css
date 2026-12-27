@@ -61,7 +61,7 @@
   .rowCopy small { font-size: .65rem; }
 }
 /* Semantic grid (see GRID_QUERY). The open folder shrinks to a small handle at
-   the top so the whole grid fits under it. The negative gap lifts the topic bar
+   the top so the whole grid fits under it. The negative gap lifts the grid's top bar
    to sit either side of the folder. */
 @media (min-width: 1024px) {
   .page { --open-model-scale: .34; --open-model-shift: calc(var(--hero-viewport-height) * .5 - 165px); --project-gap: -58px; --project-top-padding: 0px; }

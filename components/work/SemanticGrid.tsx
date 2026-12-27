@@ -1,80 +1,136 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import type { Project } from "./projects";
-import { TOPICS, arrange, hasTopic, related, type TopicId } from "./semanticMap";
+import { layOut, type AreaId } from "./semanticMap";
 import styles from "./SemanticGrid.module.css";
 
-/** How a ring shows itself. Still being chosen, so development has a switch. */
-type Look = "size" | "colour" | "both";
-const LOOKS: { id: Look; label: string }[] = [
-  { id: "size", label: "size only" },
-  { id: "colour", label: "colour only" },
-  { id: "both", label: "both" },
-];
-const DEFAULT_LOOK: Look = "both";
+interface Item {
+  id: string;
+  brand: string;
+  subtitle?: string;
+  category: string;
+  preview: ReactNode;
+  area?: AreaId;
+  placeholder?: boolean;
+}
+
+/* Development only: see how the map holds more projects. */
+const DEV = process.env.NODE_ENV === "development";
+const TEST_SIZES = [0, 14, 18, 24];
+function withPlaceholders(projects: Item[], total: number): Item[] {
+  const areas: AreaId[] = ["shops", "apps", "volleyball", "shelving"];
+  const extra = Array.from({ length: Math.max(0, total - projects.length) }, (_, index): Item => {
+    const area = areas[index % areas.length];
+    return {
+      id: `placeholder-${index}`,
+      brand: `Project ${projects.length + index + 1}`,
+      subtitle: `Placeholder in ${area}`,
+      category: area,
+      preview: <span className={styles.placeholder} />,
+      area,
+      placeholder: true,
+    };
+  });
+  return [...projects, ...extra];
+}
 
 const RING_ORDER = { core: 0, inner: 1, outer: 2 };
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Offset and scale of the whole map. */
+interface Camera {
+  x: number;
+  y: number;
+  scale: number;
+}
+const WIDE: Camera = { x: 0, y: 0, scale: 1 };
+const clamp = (value: number, low: number, high: number) =>
+  low > high ? (low + high) / 2 : Math.min(high, Math.max(low, value));
 
 /**
- * Desktop view of the project folder. Priority runs outwards from the centre
- * and picking a topic re-deals the same cards around it; see `semanticMap.ts`.
+ * Desktop view of the project folder: a map where direction is subject and
+ * closeness to the centre is priority (see `semanticMap.ts`). The first click
+ * zooms the whole view in on that spot; a click on a card in view opens it.
  */
 export function SemanticGrid({ projects, open }: { projects: Project[]; open: boolean }) {
-  const [topic, setTopic] = useState<TopicId>("all");
-  const [look, setLook] = useState<Look>(DEFAULT_LOOK);
-  const [focus, setFocus] = useState<string | null>(null);
-  const seats = useMemo(() => arrange(projects, topic), [projects, topic]);
-  const grid = useRef<HTMLDivElement>(null);
-  const before = useRef<Map<string, DOMRect> | null>(null);
-  const running = useRef<Animation[]>([]);
+  const [camera, setCamera] = useState<Camera>(WIDE);
+  const [testSize, setTestSize] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const map = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; from: Camera; moved: boolean } | null>(null);
+  const zoomed = camera.scale > 1;
 
-  const cards = () => Array.from(grid.current?.querySelectorAll<HTMLElement>("[data-card]") ?? []);
-  const stop = () => {
-    running.current.forEach((animation) => animation.cancel());
-    running.current = [];
-  };
+  const items = useMemo<Item[]>(() => (DEV ? withPlaceholders(projects, testSize) : projects), [projects, testSize]);
+  const cells = useMemo(() => layOut(items), [items]);
 
-  // Read positions mid-flight too, so quick changes carry on from where the
-  // cards are instead of jumping.
-  function remember() {
-    before.current = new Map(cards().map((card) => [card.dataset.card!, card.getBoundingClientRect()]));
-    setFocus(null);
+  /** Keep the map filling the view, so it never drifts off into empty space. */
+  const contain = useCallback(({ x, y, scale }: Camera): Camera => {
+    if (!stage.current || !map.current) return WIDE;
+    const view = stage.current.clientWidth;
+    const { offsetWidth: width, offsetHeight: height, offsetLeft: left } = map.current;
+    const margin = Math.min(36, left);
+    return {
+      x: clamp(x, view - margin - left - width * scale, margin - left),
+      y: clamp(y, height - height * scale, 0),
+      scale,
+    };
+  }, []);
+
+  function zoomTo(card: HTMLElement) {
+    if (!map.current) return;
+    const { offsetWidth: width, offsetHeight: height } = map.current;
+    // Smaller cards need a closer look, but never past most of the view's width.
+    const scale = zoomed
+      ? camera.scale
+      : Math.min(clamp(250 / card.offsetHeight, 1.6, 2.6), (width * 0.75) / card.offsetWidth);
+    setCamera(contain({
+      x: width / 2 - (card.offsetLeft + card.offsetWidth / 2) * scale,
+      y: height / 2 - (card.offsetTop + card.offsetHeight / 2) * scale,
+      scale,
+    }));
   }
 
-  // Move each card from its old cell to its new one. Real width and height
-  // change, rather than scale, so text and artwork never stretch.
-  useLayoutEffect(() => {
-    const from = before.current;
-    before.current = null;
-    if (!from) return;
-    stop();
-    if (reducedMotion()) return;
-    const moves = cards().map((card) => ({ card, now: card.getBoundingClientRect() }));
-    running.current = moves.flatMap(({ card, now }) => {
-      const old = from.get(card.dataset.card!);
-      if (!old) return [];
-      return card.animate(
-        [
-          { transform: `translate(${old.left - now.left}px, ${old.top - now.top}px)`, width: `${old.width}px`, height: `${old.height}px` },
-          { transform: "none", width: `${now.width}px`, height: `${now.height}px` },
-        ],
-        { duration: 720, easing: "cubic-bezier(.22,.75,.25,1)" },
-      );
-    });
-  }, [topic, look]);
+  /** Is this card on screen, rather than cut off by the edge of the view? */
+  function inView(card: HTMLElement) {
+    const view = stage.current!.getBoundingClientRect();
+    const box = card.getBoundingClientRect();
+    const across = Math.min(box.right, view.right) - Math.max(box.left, view.left);
+    const down = Math.min(box.bottom, view.bottom) - Math.max(box.top, view.top);
+    return across > box.width * 0.8 && down > box.height * 0.8;
+  }
+
+  // Escape zooms out, unless a project or the menu is open and wants it.
+  useEffect(() => {
+    if (!zoomed) return;
+    const zoomOut = () => setCamera(WIDE);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || window.location.pathname !== "/" || document.querySelector("dialog[open]")) return;
+      zoomOut();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", zoomOut);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", zoomOut);
+    };
+  }, [zoomed]);
+
+  // A closed folder forgets the zoom, so it always opens on the whole map.
+  useEffect(() => {
+    if (!open) setCamera(WIDE);
+  }, [open]);
 
   // Deal the cards out of the folder: the centre lands first, then each ring.
   useLayoutEffect(() => {
-    if (!open || !grid.current || reducedMotion()) return;
-    const bounds = grid.current.getBoundingClientRect();
-    const order = cards().sort(
-      (a, b) => Number(a.dataset.order) - Number(b.dataset.order),
-    );
-    const deals = order.map((card, index) => ({ card, index, cell: card.getBoundingClientRect() }));
-    running.current = deals.map(({ card, index, cell }) => {
+    if (!open || !map.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const bounds = map.current.getBoundingClientRect();
+    const order = Array.from(map.current.querySelectorAll<HTMLElement>("[data-card]"))
+      .sort((a, b) => Number(a.dataset.order) - Number(b.dataset.order))
+      .map((card) => ({ card, cell: card.getBoundingClientRect() }));
+    const deals = order.map(({ card, cell }, index) => {
       const x = bounds.left + bounds.width / 2 - (cell.left + cell.width / 2);
       const y = bounds.top - 60 - (cell.top + cell.height / 2);
       return card.animate(
@@ -91,75 +147,122 @@ export function SemanticGrid({ projects, open }: { projects: Project[]; open: bo
         },
       );
     });
-    const settle = () => running.current.forEach((animation) => animation.finish());
+    const settle = () => deals.forEach((deal) => deal.finish());
     window.addEventListener("resize", settle);
     return () => {
       window.removeEventListener("resize", settle);
-      stop();
+      deals.forEach((deal) => deal.cancel());
     };
   }, [open]);
 
-  const focused = projects.find((project) => project.id === focus);
-  const caption = focused?.description ?? TOPICS.find((item) => item.id === topic)!.caption;
+  function onPointerDown(event: PointerEvent) {
+    drag.current = null;
+    if (!zoomed || event.button !== 0) return;
+    drag.current = { x: event.clientX, y: event.clientY, from: camera, moved: false };
+  }
+  function onPointerMove(event: PointerEvent) {
+    const start = drag.current;
+    if (!start || !event.buttons) return;
+    const x = event.clientX - start.x;
+    const y = event.clientY - start.y;
+    if (!start.moved && Math.hypot(x, y) < 6) return;
+    if (!start.moved) {
+      start.moved = true;
+      stage.current?.setPointerCapture(event.pointerId);
+      setDragging(true);
+    }
+    setCamera(contain({ x: start.from.x + x, y: start.from.y + y, scale: start.from.scale }));
+  }
+
+  function onClickCapture(event: MouseEvent) {
+    // The click that ends a drag is not a click on whatever is underneath.
+    if (!drag.current?.moved || event.detail === 0) return;
+    drag.current = null;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  function onCardClick(event: MouseEvent<HTMLElement>, item: Item) {
+    // Opening in a new tab, and Enter on the keyboard, always go to the project.
+    const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+    if (event.detail > 0 && !modified && !(zoomed && inView(event.currentTarget))) {
+      event.preventDefault();
+      zoomTo(event.currentTarget);
+    } else if (item.placeholder) {
+      event.preventDefault();
+    }
+  }
 
   return (
-    <div className={styles.root} data-look={look}>
+    <div className={styles.root}>
       <div className={styles.bar}>
-        <div className={styles.topics} role="group" aria-label="Bring a topic to the centre">
-          {TOPICS.map((item) => (
-            <button key={item.id} type="button" aria-pressed={topic === item.id} onClick={() => { remember(); setTopic(item.id); }}>
-              {item.label}
-              <span aria-hidden="true">{projects.filter((project) => hasTopic(project.id, item.id)).length}</span>
-            </button>
-          ))}
+        {zoomed && (
+          <button type="button" className={styles.zoomOut} onClick={() => setCamera(WIDE)}>
+            zoom out
+          </button>
+        )}
+      </div>
+
+      <div
+        ref={stage}
+        className={styles.stage}
+        data-zoomed={zoomed}
+        data-dragging={dragging}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={() => setDragging(false)}
+        onPointerCancel={() => { drag.current = null; setDragging(false); }}
+        onClickCapture={onClickCapture}
+        onClick={(event) => {
+          if (!(event.target as HTMLElement).closest("[data-card]")) setCamera(WIDE);
+        }}
+      >
+        <div
+          ref={map}
+          className={styles.map}
+          style={{ transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})` }}
+        >
+          {items.map((item, index) => {
+            const { ring, ...cell } = cells.get(item.id)!;
+            return (
+              <Link
+                key={item.id}
+                href={item.placeholder ? "/" : `/${item.id}`}
+                aria-label={`View ${item.brand} project`}
+                className={styles.card}
+                style={{ left: `${cell.left}%`, top: `${cell.top}%`, width: `${cell.width}%`, height: `${cell.height}%` }}
+                draggable={false}
+                data-card={item.id}
+                data-order={RING_ORDER[ring] * 100 + index}
+                data-ring={ring}
+                onClick={(event) => onCardClick(event, item)}
+                onFocus={(event) => {
+                  // Tabbing to a card outside the view brings it in.
+                  const card = event.currentTarget;
+                  if (zoomed && card.matches(":focus-visible") && !inView(card)) zoomTo(card);
+                }}
+              >
+                <span className={styles.face}>
+                  <span className={styles.art}>
+                    <span className={styles.artScale}>{item.preview}</span>
+                  </span>
+                  <span className={styles.copy}>
+                    {/* Some names carry non-breaking spaces, too long for a small cell. */}
+                    <strong>{item.brand.replace(/\u00a0/g, " ")}</strong>
+                    <small>{item.subtitle ?? item.category}</small>
+                  </span>
+                </span>
+              </Link>
+            );
+          })}
         </div>
-        <p className={styles.caption} aria-hidden={Boolean(focused)}>
-          <span key={caption}>{caption}</span>
-        </p>
       </div>
 
-      <div ref={grid} className={styles.grid} onPointerLeave={() => setFocus(null)}>
-        {projects.map((project, index) => {
-          const slot = seats.get(project.id)!;
-          const onTopic = hasTopic(project.id, topic);
-          return (
-            <Link
-              key={project.id}
-              href={`/${project.id}`}
-              aria-label={`View ${project.brand} project`}
-              className={styles.card}
-              data-card={project.id}
-              data-slot={slot.name}
-              data-order={RING_ORDER[slot.ring] * 100 + index}
-              // An off-topic card can still fill a spare inner cell, but it
-              // never wears that ring's colour.
-              data-ring={onTopic ? slot.ring : "outer"}
-              data-quiet={focus ? !related(focus, project.id) : !onTopic}
-              onPointerEnter={() => setFocus(project.id)}
-              onFocus={() => setFocus(project.id)}
-              onBlur={() => setFocus(null)}
-            >
-              <span className={styles.face}>
-                <span className={styles.art}>
-                  <span className={styles.artScale}>{project.preview}</span>
-                </span>
-                <span className={styles.copy}>
-                  <strong>{project.brand}</strong>
-                  <small>{project.subtitle ?? project.category}</small>
-                  <span className={styles.description}>{project.description}</span>
-                </span>
-                <span className={styles.arrow} aria-hidden="true">↗</span>
-              </span>
-            </Link>
-          );
-        })}
-      </div>
-
-      {process.env.NODE_ENV === "development" && open && (
-        <div className={styles.looks} role="group" aria-label="Preview a look (development only)">
-          {LOOKS.map((item) => (
-            <button key={item.id} type="button" aria-pressed={look === item.id} onClick={() => { remember(); setLook(item.id); }}>
-              {item.label}
+      {DEV && open && (
+        <div className={styles.dev} role="group" aria-label="Preview more projects (development only)">
+          {TEST_SIZES.map((size) => (
+            <button key={size} type="button" aria-pressed={testSize === size} onClick={() => { setCamera(WIDE); setTestSize(size); }}>
+              {size || projects.length} projects
             </button>
           ))}
         </div>
