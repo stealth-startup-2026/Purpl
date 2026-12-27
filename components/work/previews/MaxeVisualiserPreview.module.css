@@ -5,12 +5,10 @@
  */
 
 .tile {
-  --spot-x: 52%;
-  --spot-y: 46%;
   --guide: #3fae6a;
 }
 
-/* The model's shadow on the plum ground. */
+/* The model's shadow on the ground. */
 .contact {
   left: 8cqw;
   right: 6cqw;
@@ -54,7 +52,7 @@
   inset: 0;
 }
 
-/* Same place and treatment as the logo on the MAXe tile. */
+/* The client's logo file, black as they use it. */
 .logo {
   position: absolute;
   z-index: 6;
@@ -67,7 +65,6 @@
 .logoImage {
   object-fit: contain;
   object-position: left center;
-  filter: brightness(0) invert(1);
 }
 
 /* Hover (and keyboard focus): the bay lowers onto its footprint. */

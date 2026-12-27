@@ -26,6 +26,9 @@
   );
 }
 
+/* Neutral grey ground, so the renders carry the colour. */
+.tile.neutral { background: linear-gradient(180deg, #dcdcda 0%, #c4c4c1 100%); }
+
 /* Fine film grain so the flat ground reads as a surface. */
 .grain::after {
   content: "";

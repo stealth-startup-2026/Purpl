@@ -45,7 +45,7 @@ const polygon = (points: Points) => points.map((point) => point.join(",")).join(
 export function MaxeVisualiserPreview() {
   return (
     <div
-      className={cn(base.tile, family.tile, family.ground, family.grain, styles.tile)}
+      className={cn(base.tile, family.tile, family.neutral, family.grain, styles.tile)}
       aria-hidden="true"
     >
       <div className={cn(family.contact, styles.contact)} />

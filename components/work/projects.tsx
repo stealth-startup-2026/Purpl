@@ -10,7 +10,8 @@ import { LunchDossierPreview } from "./previews/LunchDossierPreview";
 import { ConfiguratorPreview } from "./previews/ConfiguratorPreview";
 import { MaxeSitePreview } from "./previews/MaxeSitePreview";
 import { MaxeVisualiserPreview } from "./previews/MaxeVisualiserPreview";
-import { FramedPreview } from "./previews/FramedPreview";
+import { FramedSitePreview } from "./previews/FramedSitePreview";
+import { RenderingPreview } from "./previews/RenderingPreview";
 import { ImagePreview } from "./previews/ImagePreview";
 import { PhoneShowcase, VolleytubeThumb } from "../volleytube/PhoneShowcase";
 
@@ -113,7 +114,8 @@ const lunchDossierPreview = <LunchDossierPreview />;
 const configuratorPreview = <ConfiguratorPreview />;
 const maxePreview = <MaxeSitePreview />;
 const maxeVisualiserPreview = <MaxeVisualiserPreview />;
-const framedPreview = <FramedPreview />;
+const framedPreview = <FramedSitePreview />;
+const renderingPreview = <RenderingPreview />;
 
 // Real VolleyTube app screens (device-framed PNGs), grouped into the gallery
 // in themed pairs/trios.
@@ -157,6 +159,7 @@ const SHOWCASE_BG = "#ebebe8";
 const MAXE_PAGE_BG = "#ffffff";
 const MAXE_VISUALISER_BG = "#f4f2ee";
 const FRAMED_PAGE_BG = "#161614";
+const RENDER_BG = "#e9e8e8";
 const terminlOverview = (
   <ImagePreview
     src="/projects/terminl/overview.png"
@@ -739,8 +742,7 @@ const projectsUnordered: Project[] = [
       "Live at maxe.com.au.",
       { heading: "3D and rendering" },
       "MAXe's Revit and CAD files became a library of 3D parts, shared by the website and the Visualiser. The shelving you see is the real system, down to the slots in the posts.",
-      "The home page film is a 142-second loop: a crate opens, the parts lift out and assemble in the order an installer would fit them, then it all packs away for the next space. We rendered it frame by frame in Blender, 4,272 frames in all.",
-      "We also rendered nine spaces, from fashion retail to a pharmacy, with the same lens, eye-level height and camera angle, so they sit together as one set.",
+      "The home page film and the nine spaces are our own renders, made from those same parts.",
     ],
     archived: !MAXE_NAMED,
     preview: maxePreview,
@@ -836,6 +838,124 @@ const projectsUnordered: Project[] = [
           poster: "/projects/maxe/parts-filters-poster.jpg",
           loop: true,
         },
+      },
+    ],
+  },
+  {
+    id: "3d-rendering",
+    brand: "3D Rendering",
+    subtitle: "Photoreal product renders and film",
+    category: "client work",
+    description:
+      "Photoreal stills, styled spaces and film, made from a product's own engineering files.",
+    detail: [
+      "We turn a product's engineering files into photoreal images and film, so a brand can show it in any setting without building a set or booking a shoot.",
+      { heading: "MAXe" },
+      "MAXe's Revit and CAD files became a library of 3D parts. From it we styled and rendered nine spaces, from a pharmacy to a wine cellar, with the same lens, eye-level height and camera angle, so they sit together as one set.",
+      "The home page film is a 142-second loop: a crate opens, the parts lift out and assemble in the order an installer would fit them, then it all packs away for the next space. We rendered it frame by frame in Blender, 4,272 frames in all.",
+      { heading: "For your product" },
+      "It works for anything with a 3D model or technical drawings, from furniture to equipment. One set of models can supply a website, a catalogue, ads and an interactive planner.",
+    ],
+    archived: !MAXE_NAMED,
+    preview: renderingPreview,
+    liveUrl: "https://maxe.com.au",
+    liveLabel: "maxe.com.au",
+    gallery: [
+      {
+        id: "01",
+        alt: "film of a wall building itself",
+        node: (
+          <ImagePreview
+            src="/projects/3d-rendering/film-poster.jpg"
+            alt="Rendered film, a crate opening and its parts assembling into a dressed black and oak wardrobe wall"
+            width={1440}
+            height={810}
+            background={RENDER_BG}
+          />
+        ),
+        video: {
+          src: "/projects/3d-rendering/film.mp4",
+          poster: "/projects/3d-rendering/film-poster.jpg",
+          loop: true,
+        },
+      },
+      {
+        id: "02",
+        alt: "pharmacy",
+        node: (
+          <ImagePreview
+            src="/projects/3d-rendering/pharmacy.jpg"
+            alt="3D render of a pharmacy island with bottles, tubes and cartons on white shelves"
+            width={2400}
+            height={1600}
+            background={RENDER_BG}
+          />
+        ),
+      },
+      {
+        id: "03",
+        alt: "wine cellar",
+        node: (
+          <ImagePreview
+            src="/projects/3d-rendering/cellar.jpg"
+            alt="3D render of a wine cellar wall with bottles on oak shelves against black panels"
+            width={2400}
+            height={1600}
+            background={RENDER_BG}
+          />
+        ),
+      },
+      {
+        id: "04",
+        alt: "sports store",
+        node: (
+          <ImagePreview
+            src="/projects/3d-rendering/sports-outdoor.jpg"
+            alt="3D render of a sports store corner with shoe boxes, folded clothes and hanging shirts"
+            width={2400}
+            height={1600}
+            background={RENDER_BG}
+          />
+        ),
+      },
+      {
+        id: "05",
+        alt: "garage",
+        node: (
+          <ImagePreview
+            src="/projects/3d-rendering/garage-workshop.jpg"
+            alt="3D render of a garage wall with crates, bins and storage boxes on oak shelves"
+            width={2400}
+            height={1600}
+            background={RENDER_BG}
+          />
+        ),
+      },
+      {
+        id: "06",
+        alt: "walk-in wardrobe",
+        node: (
+          <ImagePreview
+            src="/projects/3d-rendering/walk-in-wardrobe.jpg"
+            alt="3D render of a white walk-in wardrobe with folded linen, hanging clothes and a mirror"
+            width={2400}
+            height={1600}
+            background={RENDER_BG}
+          />
+        ),
+      },
+      {
+        id: "07",
+        alt: "boutique",
+        node: (
+          <ImagePreview
+            src="/projects/3d-rendering/boutique-retail.jpg"
+            alt="3D render of a boutique wall with hanging shirts, folded clothes, a mirror and a bust"
+            width={2400}
+            height={1600}
+            background={RENDER_BG}
+          />
+        ),
       },
     ],
   },
@@ -1091,21 +1211,24 @@ const WORK_ORDER = [
   // Featured: the first five become the big cards in the homepage folder.
   // "maxe" and "3d-configurator" are the same job under two names. The naming
   // switch keeps exactly one of them in the list. Turning it off also drops
-  // "maxe-visualiser", so FEATURED_COUNT in FolderPortfolio goes back to 4.
+  // "maxe-visualiser" and "3d-rendering", so FEATURED_COUNT in FolderPortfolio
+  // goes back to 3.
   "maxe",
   "3d-configurator",
   // The other half of the MAXe work, so it sits directly under it.
   "maxe-visualiser",
   "prosporter",
   "provolley",
-  "welcome-blossom",
+  // Under MAXe Website on the grid, as it grew out of that job.
+  "3d-rendering",
   // More from the folder.
   "framed",
-  "caat",
+  "welcome-blossom",
   // Eighth, which is the box under ProVolley, its parent club, on the grid.
   "innerwest",
   "volleytube",
   "moup",
+  "caat",
   "lunch-dossier",
   "terminl",
   "purpl-hq",
