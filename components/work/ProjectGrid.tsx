@@ -39,10 +39,10 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
   const grid = useRef<HTMLDivElement>(null);
   const items = useMemo<Item[]>(() => (DEV ? withPlaceholders(projects, testSize) : projects), [projects, testSize]);
 
-  // The rows are dealt from the top of the grid at full size, bottom row first.
-  // In each, the middle pair fades in, the outer pair slides out from behind it
-  // in mirror image, and the whole row drops into place, uncovering the next one
-  // beneath it. The middle lies over the sides, so left and right always match.
+  // The top row comes first and stays in front: its middle pair fades in, then
+  // the outer pair slides out from behind it in mirror image. The other rows
+  // wait hidden behind that row and drop into place from there, lowest first,
+  // so better work always lies over the rest. Cards keep their size throughout.
   useLayoutEffect(() => {
     if (!open || !grid.current) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -50,23 +50,38 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
     const cards = Array.from(grid.current.children)
       .map((card) => ({ card, box: card.getBoundingClientRect() }));
     const rows = [...new Set(cards.map(({ box }) => Math.round(box.top)))].sort((a, b) => b - a);
-    const rowGap = Math.min(260, 800 / rows.length);
-    const drops = cards.map(({ card, box }) => {
+    const rowGap = Math.min(130, 500 / rows.length);
+    const start = 100;
+    const spread = 520;
+    const fall = 700;
+    const total = start + spread + rows.length * rowGap + fall;
+    const drops = cards.flatMap(({ card, box }) => {
       const row = rows.indexOf(Math.round(box.top));
       const toMiddle = bounds.left + bounds.width / 2 - (box.left + box.width / 2);
       const outer = Math.abs(toMiddle) > box.width;
-      const tucked = outer ? Math.sign(toMiddle) * box.width : 0;
-      const toTop = bounds.top - box.top;
-      const zIndex = 4 + (rows.length - row) * 2 + (outer ? 0 : 1);
-      return card.animate(
+      // Held until every row has landed, or the top row would slip to the back.
+      const zIndex = 4 + row * 2 + (outer ? 0 : 1);
+      const layer = card.animate([{ zIndex }, { zIndex }], total);
+      if (row === rows.length - 1) {
+        const tucked = `translateX(${outer ? Math.sign(toMiddle) * box.width : 0}px)`;
+        return [layer, card.animate(
+          [
+            { transform: tucked, opacity: 0, easing: "ease-out" },
+            { transform: tucked, opacity: outer ? 0 : 1, offset: 0.4, easing: "cubic-bezier(.3,0,.2,1)" },
+            { transform: "none", opacity: 1 },
+          ],
+          { duration: spread, delay: start, fill: "backwards" },
+        )];
+      }
+      const behind = `translateY(${bounds.top - box.top}px)`;
+      return [layer, card.animate(
         [
-          { transform: `translate(${tucked}px, ${toTop}px)`, opacity: 0, zIndex, easing: "ease-out" },
-          { transform: `translate(${tucked}px, ${toTop}px)`, opacity: outer ? 0 : 1, zIndex, offset: 0.24, easing: "cubic-bezier(.4,0,.2,1)" },
-          { transform: `translate(0, ${toTop}px)`, opacity: 1, zIndex, offset: 0.56, easing: "cubic-bezier(.5,0,.2,1)" },
-          { transform: "none", opacity: 1, zIndex },
+          { transform: behind, opacity: 0, easing: "step-start" },
+          { transform: behind, opacity: 1, offset: 0.01, easing: "cubic-bezier(.45,0,.15,1)" },
+          { transform: "none", opacity: 1 },
         ],
-        { duration: 1050, delay: 320 + row * rowGap, fill: "backwards" },
-      );
+        { duration: fall, delay: start + spread - 60 + row * rowGap, fill: "backwards" },
+      )];
     });
     const settle = () => drops.forEach((drop) => drop.finish());
     window.addEventListener("resize", settle);
