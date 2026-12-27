@@ -1,40 +1,12 @@
 /*
- * Framed: the gallery wall of the MAXe family. Same plum ground, margins,
- * shadow recipe and dimension rail; Framed's own concrete is screened softly
- * into the ground behind the print.
+ * Framed: the gallery wall of the MAXe family. Same plain plum ground, margins,
+ * shadow recipe and dimension rail as the other two tiles.
  *
  * Layout (cqw, tile is 100 x 62.5), print and label centred as one unit:
  *   print   x 23 to 60, y 7.6 to 52.15 (about 71% of the tile height)
  *   mat bottom edge at y 51.35, which is also the finishes' baseline
  *   dimension rail at x 63.4, finishes from x 66
  */
-
-.tile {
-  --spot-x: 40%;
-  --spot-y: 42%;
-}
-
-/* Framed's spotlit concrete, screened onto the plum as soft texture. */
-.wall {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  mix-blend-mode: screen;
-  opacity: 0.45;
-  filter: blur(0.3cqw);
-}
-
-.tint {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background:
-    radial-gradient(60% 80% at 74% 70%, rgba(255, 228, 200, 0.07), rgba(255, 228, 200, 0) 70%),
-    #3a2252;
-  mix-blend-mode: color;
-  opacity: 0.3;
-}
 
 .contact {
   z-index: 2;

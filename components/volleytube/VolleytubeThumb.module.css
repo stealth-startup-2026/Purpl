@@ -1,0 +1,6 @@
+/* Hover (and keyboard focus): the two phones slide past each other a little. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .phone { transition: transform 520ms cubic-bezier(.22, .8, .3, 1); }
+  :global(a):is(:hover, :focus-visible) .phone { transform: translateY(-3%); }
+  :global(a):is(:hover, :focus-visible) .phone ~ .phone { transform: translateY(3%); }
+}

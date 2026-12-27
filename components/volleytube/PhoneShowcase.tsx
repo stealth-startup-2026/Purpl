@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import base from "../work/previews/preview-base.module.css";
+import thumb from "./VolleytubeThumb.module.css";
 
 /**
  * Work-gallery tiles built from real device-framed VolleyTube screens, laid
@@ -103,7 +104,7 @@ export function VolleytubeThumb({ phones }: { phones: [Phone, Phone] }) {
             width={620}
             height={1263}
             sizes="120px"
-            className={cn("h-[82%] w-auto", phoneShadow)}
+            className={cn("h-[82%] w-auto", phoneShadow, thumb.phone)}
           />
         ))}
       </div>

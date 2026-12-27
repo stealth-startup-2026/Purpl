@@ -1,7 +1,9 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import base from "./preview-base.module.css";
+import styles from "./LunchDossierPreview.module.css";
 
+/** On hover a highlighter runs once under "settled". */
 export function LunchDossierPreview() {
   return (
     <div className={cn(base.tile)}>
@@ -13,6 +15,7 @@ export function LunchDossierPreview() {
         sizes="(min-width: 1024px) 50vw, 100vw"
         className="absolute inset-0 h-full w-full object-cover object-top"
       />
+      <span className={styles.marker} aria-hidden="true" />
     </div>
   );
 }

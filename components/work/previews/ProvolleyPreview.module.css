@@ -13,3 +13,19 @@
   object-position: center;
   display: block;
 }
+
+/* Moved by background position: a transform would soften the shot meanwhile. */
+.rise {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, transparent 40%, #6f9bff2e 48.6%, #6f9bff4d 49.6%, #ffcf1fe6 49.8%, #ffcf1fe6 50.3%, transparent 50.6%) 0 0 / 100% 300% no-repeat;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :global(a):is(:hover, :focus-visible) .rise { animation: rise 1100ms cubic-bezier(.4, 0, .3, 1); }
+}
+
+@keyframes rise {
+  from { background-position: 0 0; }
+  to { background-position: 0 100%; }
+}

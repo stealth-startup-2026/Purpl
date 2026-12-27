@@ -1,0 +1,21 @@
+/* Sits on the word "settled." in the screenshot, as shares of the tile. */
+.marker {
+  position: absolute;
+  top: 55.6%;
+  left: 12.7%;
+  width: 26.6%;
+  height: 5.8%;
+  background: #f3c64f;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+@media (hover: hover) {
+  :global(a):is(:hover, :focus-visible) .marker { transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marker { transition: transform 520ms cubic-bezier(.4, 0, .2, 1); }
+}

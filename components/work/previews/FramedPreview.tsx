@@ -7,9 +7,8 @@ import styles from "./FramedPreview.module.css";
 /*
  * Preview tile for Framed (client work, live at maxe.com.au/framed).
  *
- * "The dark gallery": Framed's own spotlit concrete wall (the public
- * poster-entrance still, tinted toward plum) holds one framed print of the
- * X-junction render. Beside it, like a wall label, sit the real finishes cut
+ * "The dark gallery": the family's plain plum ground holds one framed print of
+ * the X-junction render. Beside it, like a wall label, sit the real finishes cut
  * from the site's finishes section: Black Sand and White Sand posts, then oak,
  * ply, white and black shelf chips. On hover the print swaps from the Black
  * Sand render to the White Sand one and the matching post brightens, the
@@ -23,19 +22,7 @@ const CHIPS = ["oak", "ply", "white", "black"];
 
 export function FramedPreview() {
   return (
-    <div className={cn(base.tile, family.tile, family.ground, family.grain, styles.tile)} aria-hidden="true">
-      <div className={styles.wall}>
-        <Image
-          src="/projects/framed/thumb-wall.webp"
-          alt=""
-          fill
-          unoptimized
-          sizes="(max-width: 720px) 92vw, 471px"
-          className={family.fill}
-        />
-      </div>
-      <div className={styles.tint} />
-
+    <div className={cn(base.tile, family.tile, family.ground, family.grain)} aria-hidden="true">
       <div className={cn(family.contact, styles.contact)} />
       <div className={styles.print}>
         <div className={styles.photo}>

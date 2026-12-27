@@ -7,6 +7,7 @@ import styles from "./ProvolleyPreview.module.css";
  * Preview tile for ProVolley Academy (client work, live at provolley.com.au).
  * The home page on desktop and phone, captured from the live site and framed on
  * a ground in the brand colour (desktop 1440x900 @2x, phone 390x844 @3x).
+ * On hover a band of the club's yellow rises once, behind the screens.
  */
 export function ProvolleyPreview() {
   return (
@@ -19,6 +20,7 @@ export function ProvolleyPreview() {
         className={styles.image}
         priority
       />
+      <span className={base.shotGround}><span className={styles.rise} /></span>
     </div>
   );
 }

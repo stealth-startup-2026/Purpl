@@ -1,7 +1,9 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import base from "./preview-base.module.css";
+import styles from "./MoupPreview.module.css";
 
+/** On hover the pairwise demo makes its choice: one film is picked, one dims. */
 export function MoupPreview() {
   return (
     <div className={cn(base.tile)}>
@@ -14,6 +16,10 @@ export function MoupPreview() {
         priority
         className="absolute inset-0 h-full w-full object-cover object-top"
       />
+      <span className={styles.pair} aria-hidden="true">
+        <span className={styles.passed} />
+        <span className={styles.picked} />
+      </span>
     </div>
   );
 }

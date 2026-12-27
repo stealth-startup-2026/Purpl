@@ -13,3 +13,20 @@
   object-position: center;
   display: block;
 }
+
+.bloom {
+  position: absolute;
+  inset: 0;
+  background: #e79aa8;
+  opacity: .3;
+  mix-blend-mode: multiply;
+  clip-path: circle(0% at 46% 50%);
+}
+
+@media (hover: hover) {
+  :global(a):is(:hover, :focus-visible) .bloom { clip-path: circle(75% at 46% 50%); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bloom { transition: clip-path 800ms cubic-bezier(.3, .6, .2, 1); }
+}

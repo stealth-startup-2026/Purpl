@@ -116,3 +116,13 @@
   right: 4.5cqw;
   top: 58.5cqw;
 }
+
+/* Hover (and keyboard focus): shop lights, coming on bay by bay. */
+@media (hover: hover) {
+  :global(a):is(:hover, :focus-visible) .bay { filter: brightness(1.22); }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bay { transition: filter 300ms ease; }
+  :global(a):is(:hover, :focus-visible) .bay { transition-delay: calc(var(--bay) * 80ms); }
+}

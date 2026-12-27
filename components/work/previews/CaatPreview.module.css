@@ -266,3 +266,10 @@
   font-weight: 700;
   margin-left: 0.2rem;
 }
+
+/* Hover (and keyboard focus): the dashboard squares itself up. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .mockup, .shadow { transition: transform 480ms cubic-bezier(.22, .8, .3, 1); }
+  :global(a):is(:hover, :focus-visible) .mockup { transform: translateX(-2%); }
+  :global(a):is(:hover, :focus-visible) .shadow { transform: translate(4px, 4px); }
+}

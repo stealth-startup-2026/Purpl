@@ -1,0 +1,13 @@
+/* Laid over the two film cards in the screenshot, as shares of the tile. */
+.pair { position: absolute; inset: 0; container-type: inline-size; pointer-events: none; }
+.passed, .picked { position: absolute; top: 29.75%; width: 19.3%; height: 53.7%; border-radius: .7cqw; opacity: 0; }
+.passed { left: 56.45%; background: #0b0b0dad; }
+.picked { left: 77%; box-shadow: 0 0 0 .35cqw #f4f4f5; }
+
+@media (hover: hover) {
+  :global(a):is(:hover, :focus-visible) :is(.passed, .picked) { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .passed, .picked { transition: opacity 320ms ease; }
+}

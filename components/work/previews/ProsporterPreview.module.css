@@ -13,3 +13,19 @@
   object-position: center;
   display: block;
 }
+
+/* Moved by background position: a transform would soften the shot meanwhile. */
+.shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, #7be05a2e 47%, #b6ff9a66 50%, #7be05a2e 53%, transparent 60%) 100% 0 / 300% 100% no-repeat;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :global(a):is(:hover, :focus-visible) .shine { animation: shine 1100ms cubic-bezier(.4, 0, .3, 1); }
+}
+
+@keyframes shine {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
