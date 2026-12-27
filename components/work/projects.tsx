@@ -232,7 +232,7 @@ const projectsUnordered: Project[] = [
   {
     id: "caat",
     brand: "caat",
-    subtitle: "University application tracker",
+    subtitle: "Application tracker for students heading to university overseas",
     category: "in-house",
     description:
       "A college application platform where students track every deadline, essay, scholarship, and document, all in one place.",
@@ -310,7 +310,7 @@ const projectsUnordered: Project[] = [
   {
     id: "moup",
     brand: "moup",
-    subtitle: "Head-to-head film ranking app",
+    subtitle: "Film ranking app that swaps star ratings for head-to-head picks",
     category: "in-house",
     description:
       "Movies Ordered Using Pairwise. A film ranking app that replaces broken star ratings with head-to-head comparisons. Pick this or that, and build an ordered list of your favourites.",
@@ -367,7 +367,7 @@ const projectsUnordered: Project[] = [
   {
     id: "volleytube",
     brand: "volleytube",
-    subtitle: "Sydney volleyball results app",
+    subtitle: "Match results, clips and player profiles for Sydney volleyball",
     category: "in-house",
     description:
       "A community sports app for Sydney volleyball: match results, video clips, and player profiles across the PVL, SVL, and YSVL leagues.",
@@ -441,7 +441,7 @@ const projectsUnordered: Project[] = [
   {
     id: "provolley",
     brand: "ProVolley",
-    subtitle: "Volleyball academy website",
+    subtitle: "Website for one of Sydney's most reputable volleyball clubs",
     category: "client work",
     description:
       "One of Sydney's most reputable volleyball clubs, with players who have gone on to the Volleyroos, professional contracts and college programs overseas.",
@@ -501,7 +501,7 @@ const projectsUnordered: Project[] = [
   {
     id: "welcome-blossom",
     brand: "Welcome Blossom",
-    subtitle: "Florist website with gallery and enquiries",
+    subtitle: "Website for a family florist in Sydney with same-day delivery",
     category: "client work",
     description:
       "A family florist on Penshurst St, Sydney: weddings, funerals, birthdays and events, with same-day delivery around St George.",
@@ -555,7 +555,7 @@ const projectsUnordered: Project[] = [
   {
     id: "innerwest",
     brand: "Inner West Volley",
-    subtitle: "Volleyball club website",
+    subtitle: "Website for ProVolley's inclusive Inner West volleyball club",
     category: "client work",
     description:
       "Sydney's Inner West volleyball club, inclusive indoor and beach volleyball for juniors through to seniors.",
@@ -611,7 +611,7 @@ const projectsUnordered: Project[] = [
   {
     id: "prosporter",
     brand: "ProSporter",
-    subtitle: "Shopify migration + storefront design and build",
+    subtitle: "Shopify migration and custom storefront for a volleyball store",
     category: "client work",
     description:
       "An Australian volleyball store, migrated from WordPress and WooCommerce to Shopify, with a headless Next.js storefront built from scratch.",
@@ -672,7 +672,7 @@ const projectsUnordered: Project[] = [
   {
     id: "lunch-dossier",
     brand: "the lunch dossier",
-    subtitle: "Team lunch picker and archive",
+    subtitle: "Team lunch picker that remembers everywhere you've eaten",
     category: "in-house",
     description:
       "A small dossier for the team-lunch ritual: rotate who picks, run quick votes, and keep an honest archive of where your team has eaten.",
@@ -734,7 +734,7 @@ const projectsUnordered: Project[] = [
   {
     id: "maxe",
     brand: "MAXe Website",
-    subtitle: "3D website for a modular shelving system",
+    subtitle: "3D marketing website for MAXe, a modular shelving system",
     category: "client work",
     description:
       "One modular shelving system for shop floors, stockrooms, garages and walk-in wardrobes, built around 40 mm slotted posts.",
@@ -844,17 +844,18 @@ const projectsUnordered: Project[] = [
   {
     id: "3d-rendering",
     brand: "3D Rendering",
-    subtitle: "Custom photoreal product renders",
+    subtitle: "Photorealistic 3D renders and film of your product, made to order",
     category: "client work",
     description:
-      "Your product in a photoreal scene, styled in any space you can picture. No photoshoot needed.",
+      "We build your product in 3D and deliver finished photorealistic images and film, ready for your website, catalogue and ads.",
     detail: [
-      "We place your product in a custom photoreal scene: a busy shop floor, a finished home, a clean studio. You choose the space, the styling and the light, with no set to build and no photoshoot to book.",
-      { heading: "MAXe" },
+      "We create photorealistic 3D renders of your product and hand them over finished: styled scenes, clean studio shots and film, ready for your website, catalogue and ads.",
+      "You choose the space, the styling and the light. There's no set to build or photoshoot to book, and a new colour or a new room is another render, not another shoot.",
+      { heading: "What we made for MAXe" },
       "MAXe's Revit and CAD files became a library of 3D parts. From it we styled and rendered nine spaces, from a pharmacy to a wine cellar, with the same lens, eye-level height and camera angle, so they sit together as one set.",
       "The home page film is a 142-second loop: a crate opens, the parts lift out and assemble in the order an installer would fit them, then it all packs away for the next space. We rendered it frame by frame in Blender, 4,272 frames in all.",
       { heading: "For your product" },
-      "Send us a 3D model or technical drawings and we take it from there, whether you make furniture or equipment. The same model can then be used for your website, catalogue, ads, film and an interactive planner.",
+      "Send us a 3D model or technical drawings and tell us where you want to see it. We build the scene, render it and deliver the final images and film. The same model can go on to power an interactive planner.",
     ],
     archived: !MAXE_NAMED,
     preview: renderingPreview,
@@ -1080,7 +1081,7 @@ const projectsUnordered: Project[] = [
   {
     id: "framed",
     brand: "Framed",
-    subtitle: "Launch site for MAXe's new product line",
+    subtitle: "Launch website for Framed, MAXe's shelving for design-led shops",
     category: "client work",
     description:
       "Modular metal shelving for design-led shops, drawn fine enough that the product is what people see.",
@@ -1247,6 +1248,16 @@ const WORK_ORDER = [
   "purpl-hq",
 ];
 
+/** Every slideshow opens on the project's own thumbnail; the rest follow, renumbered. */
+function withThumbnailFirst(project: Project): Project {
+  if (project.gallery[0]?.node === project.preview) return project;
+  const slides = [{ alt: `${project.brand} main preview`, node: project.preview }, ...project.gallery];
+  return {
+    ...project,
+    gallery: slides.map((slide, index) => ({ ...slide, id: String(index + 1).padStart(2, "0") })),
+  };
+}
+
 /**
  * Everything the site shows: the gallery, the `/<id>` pages and the sitemap all
  * read this list, so an archived project leaves the site in one move. WORK_ORDER
@@ -1254,4 +1265,5 @@ const WORK_ORDER = [
  */
 export const projects: Project[] = projectsUnordered
   .filter((p) => !p.archived)
+  .map(withThumbnailFirst)
   .sort((a, b) => WORK_ORDER.indexOf(a.id) - WORK_ORDER.indexOf(b.id));

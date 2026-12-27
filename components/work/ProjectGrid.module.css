@@ -23,7 +23,6 @@
 .artScale { position: absolute; top: 0; left: 0; width: calc(100% * var(--zoom)); transform: scale(calc(1 / var(--zoom))); transform-origin: 0 0; }
 /* Two classes, to beat the previews' own rounding whatever order styles load. */
 .card .artScale > * { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
-.placeholder { display: block; aspect-ratio: 16 / 10; background: linear-gradient(135deg, #e4d8ef, #cdb9dd); }
 
 .copy { display: flex; flex: 1; flex-direction: column; min-width: 0; padding-top: 11px; }
 .copy strong { font-size: 19px; font-weight: 500; letter-spacing: -.045em; line-height: 1.15; }
@@ -40,9 +39,3 @@
   .copy strong { font-size: 16px; }
   .copy small { margin-top: 3px; font-size: 11px; }
 }
-
-/* Development only. */
-.dev { display: flex; gap: 2px; width: max-content; margin: 26px auto 0; padding: 4px; border: 1px solid #e9e3ef; border-radius: 999px; background: #fff; }
-.dev button { padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; color: #705c7e; font: inherit; font-size: 12px; cursor: pointer; }
-.dev button[aria-pressed='true'] { background: #310c5d; color: #fff; }
-.dev button:focus-visible { outline: 2px solid #79529a; outline-offset: 2px; }

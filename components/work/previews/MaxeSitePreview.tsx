@@ -14,7 +14,7 @@ export function MaxeSitePreview() {
       still="/projects/maxe/thumb-wall.webp"
       clip="/projects/maxe/thumb-build.mp4"
       page="/projects/maxe/thumb-page.webp"
-      product={{ src: "/projects/maxe/thumb-product.webp", width: 702, height: 900 }}
+      product={{ src: "/projects/maxe/thumb-product.webp", width: 880, height: 979 }}
       logo={{ src: "/projects/maxe/logo.png", width: 366, height: 80 }}
     />
   );

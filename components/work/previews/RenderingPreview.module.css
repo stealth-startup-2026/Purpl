@@ -1,12 +1,12 @@
 .tile { background: #e9e8e8; }
 
-.after { clip-path: inset(0 0 0 50%); }
+.after { clip-path: inset(0 0 0 75%); }
 
 .line {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 50%;
+  left: 75%;
   width: 3px;
   margin-left: -1.5px;
   background: #fff;

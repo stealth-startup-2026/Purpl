@@ -183,7 +183,7 @@ export function ProjectModal({ project, onClose }: Props) {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
       document.documentElement.style.overflow = prevRootOverflow;
-      previousFocus.current?.focus();
+      previousFocus.current?.focus({ preventScroll: true });
     };
   }, [renderProject, visible, onClose]);
 

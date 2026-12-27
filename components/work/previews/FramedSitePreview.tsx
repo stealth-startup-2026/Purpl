@@ -15,7 +15,7 @@ export function FramedSitePreview() {
       clip="/projects/framed/thumb-walk.mp4"
       page="/projects/framed/thumb-page.webp"
       headline="/projects/framed/thumb-headline.webp"
-      product={{ src: "/projects/framed/thumb-product.webp", width: 670, height: 900 }}
+      product={{ src: "/projects/framed/thumb-product.webp", width: 880, height: 979 }}
       logo={{ src: "/projects/framed/wordmark.svg", width: 555, height: 68 }}
     />
   );

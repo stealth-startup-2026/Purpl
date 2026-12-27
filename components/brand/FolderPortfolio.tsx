@@ -156,6 +156,7 @@ export function FolderPortfolio() {
                 <Link
                   key={project.id}
                   href={`/${project.id}`}
+                  scroll={false}
                   aria-label={`View ${project.brand} project`}
                   className={styles.card}
                   style={{ '--card-index': index } as CSSProperties}
@@ -180,6 +181,7 @@ export function FolderPortfolio() {
                 <Link
                   key={project.id}
                   href={`/${project.id}`}
+                  scroll={false}
                   aria-label={`View ${project.brand} project`}
                   className={styles.row}
                   style={{ '--card-index': index + FEATURED_COUNT } as CSSProperties}

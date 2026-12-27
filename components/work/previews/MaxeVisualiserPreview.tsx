@@ -13,12 +13,13 @@ import styles from "./MaxeVisualiserPreview.module.css";
  *
  * "Placing a bay": a whole store built in the app, cut out like a scale
  * model, with one bay held above the floor over its footprint. On hover the
- * bay lowers into place, then the room turns 14 degrees. The client's logo sits
+ * bay lowers into place, then the room turns 12 degrees. The client's logo sits
  * top left.
  *
  * The turn is 24 frames of the same scene in one tall picture, stepped through
  * by background position. It is fetched on the first hover; until it is there
- * the bay just lowers.
+ * the bay just lowers. On leaving, a second copy of the starting picture
+ * fades in over everything, and the rest resets underneath it.
  *
  * Both layers are the app's own 3D scene rendered from one camera with a
  * transparent background: the store (with the bay's floor shadow) and the
@@ -52,6 +53,55 @@ const polygon = (points: Points) => points.map((point) => point.join(",")).join(
 
 const TURN = "/projects/maxe-visualiser/thumb-turn.webp";
 
+/** The store with the bay held above its footprint. */
+function Room({ className }: { className: string }) {
+  return (
+    <div className={className}>
+      <Image
+        src="/projects/maxe-visualiser/thumb-store.webp"
+        alt=""
+        fill
+        unoptimized
+        sizes="716px"
+        className={family.fill}
+      />
+      <svg className={styles.overlay} viewBox="0 0 100 62.5">
+        <polygon className={styles.footprint} points={polygon(FOOTPRINT)} />
+        <g className={styles.drops}>
+          {FOOTPRINT.map(([x, y], i) => (
+            <line key={x} x1={x} y1={y} x2={BAY_BOTTOM[i][0]} y2={BAY_BOTTOM[i][1]} />
+          ))}
+        </g>
+      </svg>
+      <div className={styles.bay}>
+        <Image
+          src="/projects/maxe-visualiser/thumb-bay.webp"
+          alt=""
+          fill
+          unoptimized
+          sizes="716px"
+          className={family.fill}
+        />
+        {/* The app's selection box; the back edges stay hidden by the bay. */}
+        <svg className={styles.overlay} viewBox="0 0 100 62.5">
+          <polygon className={styles.box} points={polygon(BAY_TOP)} />
+          <polyline className={styles.box} points={polygon(BAY_BOTTOM.slice(1))} />
+          {BAY_BOTTOM.slice(1).map(([x, y], i) => (
+            <line
+              key={x}
+              className={styles.box}
+              x1={x}
+              y1={y}
+              x2={BAY_TOP[i + 1][0]}
+              y2={BAY_TOP[i + 1][1]}
+            />
+          ))}
+        </svg>
+      </div>
+    </div>
+  );
+}
+
 export function MaxeVisualiserPreview() {
   const tile = useRef<HTMLDivElement>(null);
 
@@ -84,50 +134,9 @@ export function MaxeVisualiserPreview() {
       aria-hidden="true"
     >
       <div className={cn(family.contact, styles.contact)} />
-      <div className={styles.still}>
-        <Image
-          src="/projects/maxe-visualiser/thumb-store.webp"
-          alt=""
-          fill
-          unoptimized
-          sizes="716px"
-          className={family.fill}
-        />
-        <svg className={styles.overlay} viewBox="0 0 100 62.5">
-          <polygon className={styles.footprint} points={polygon(FOOTPRINT)} />
-          <g className={styles.drops}>
-            {FOOTPRINT.map(([x, y], i) => (
-              <line key={x} x1={x} y1={y} x2={BAY_BOTTOM[i][0]} y2={BAY_BOTTOM[i][1]} />
-            ))}
-          </g>
-        </svg>
-        <div className={styles.bay}>
-          <Image
-            src="/projects/maxe-visualiser/thumb-bay.webp"
-            alt=""
-            fill
-            unoptimized
-            sizes="716px"
-            className={family.fill}
-          />
-          {/* The app's selection box; the back edges stay hidden by the bay. */}
-          <svg className={styles.overlay} viewBox="0 0 100 62.5">
-            <polygon className={styles.box} points={polygon(BAY_TOP)} />
-            <polyline className={styles.box} points={polygon(BAY_BOTTOM.slice(1))} />
-            {BAY_BOTTOM.slice(1).map(([x, y], i) => (
-              <line
-                key={x}
-                className={styles.box}
-                x1={x}
-                y1={y}
-                x2={BAY_TOP[i + 1][0]}
-                y2={BAY_TOP[i + 1][1]}
-              />
-            ))}
-          </svg>
-        </div>
-      </div>
+      <Room className={styles.still} />
       <div className={styles.turn} />
+      <Room className={styles.start} />
       <div className={styles.logo}>
         <Image
           src="/projects/maxe/logo.png"

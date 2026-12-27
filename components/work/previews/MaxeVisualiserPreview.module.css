@@ -14,7 +14,8 @@
   right: 6cqw;
   top: 36cqw;
   height: 27cqw;
-  filter: blur(2cqw);
+  filter: none;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(6, 0, 14, 0.56), rgba(6, 0, 14, 0.36) 42%, rgba(6, 0, 14, 0.12) 74%, rgba(6, 0, 14, 0));
 }
 
 .overlay {
@@ -52,8 +53,10 @@
   inset: 0;
 }
 
-/* The room before it turns, and the frames that take over once the bay is down. */
-.still {
+/* The room before it turns, the same picture again to fade back to, and the
+   frames that take over once the bay is down. */
+.still,
+.start {
   position: absolute;
   inset: 0;
 }
@@ -80,51 +83,30 @@
   object-position: left center;
 }
 
-/* Hover (and keyboard focus): the bay lowers onto its footprint. */
-@media (prefers-reduced-motion: no-preference) {
-  .bay {
+/* Hover (and keyboard focus): the bay lowers onto its footprint, then the room
+   turns. The frames ease in and out themselves, so the steps are even. On
+   leaving, everything holds while the starting picture fades in, then resets. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .start { transition: opacity 400ms ease-out; }
+  .still { transition: opacity 0s 400ms; }
+  .still .bay { transition: transform 0s 400ms; }
+  .still .drops { transition: opacity 0s 400ms; }
+  .turn { transition: opacity 400ms ease-in, background-position 0s 400ms; }
+  .tile[data-turns] .turn { background-image: url("/projects/maxe-visualiser/thumb-turn.webp"); }
+
+  :global(a):is(:hover, :focus-visible) .start {
+    opacity: 0;
+    transition: none;
+  }
+
+  :global(a):is(:hover, :focus-visible) .still .bay {
+    transform: translateY(4.86cqw);
     transition: transform 620ms cubic-bezier(0.22, 0.8, 0.3, 1);
   }
 
-  .drops {
+  :global(a):is(:hover, :focus-visible) .still .drops {
+    opacity: 0;
     transition: opacity 300ms ease;
-  }
-
-  :global(a):focus-visible .bay {
-    transform: translateY(4.86cqw);
-  }
-
-  :global(a):focus-visible .drops {
-    opacity: 0;
-  }
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :global(a):hover .bay {
-    transform: translateY(4.86cqw);
-  }
-
-  :global(a):hover .drops {
-    opacity: 0;
-  }
-}
-
-/* Down first, then round. Leaving plays it backwards. The frames ease in and
-   out themselves, so the steps are even. */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .tile[data-turns] .turn {
-    background-image: url("/projects/maxe-visualiser/thumb-turn.webp");
-    transition: background-position 900ms steps(23), opacity 0s 900ms;
-  }
-
-  .tile[data-turns] .still { transition: opacity 0s 900ms; }
-  .tile[data-turns] .bay { transition-delay: 900ms; }
-  .tile[data-turns] .drops { transition-delay: 1100ms; }
-
-  :global(a):is(:hover, :focus-visible) .tile[data-turns] .turn {
-    opacity: 1;
-    background-position: 0 100%;
-    transition: background-position 900ms steps(23) 640ms, opacity 0s 640ms;
   }
 
   :global(a):is(:hover, :focus-visible) .tile[data-turns] .still {
@@ -132,5 +114,9 @@
     transition: opacity 0s 640ms;
   }
 
-  :global(a):is(:hover, :focus-visible) .tile[data-turns] :is(.bay, .drops) { transition-delay: 0s; }
+  :global(a):is(:hover, :focus-visible) .tile[data-turns] .turn {
+    opacity: 1;
+    background-position: 0 100%;
+    transition: background-position 900ms steps(23) 640ms, opacity 0s 640ms;
+  }
 }

@@ -4,10 +4,10 @@ import base from "./preview-base.module.css";
 import styles from "./RenderingPreview.module.css";
 
 /*
- * Preview tile for the 3D rendering work: a sports shop we rendered, as a plain
- * grey sketch on the left of a thin line and finished on the right. On hover the
- * line slides away and the whole shop is finished. The sketch is drawn from the
- * render itself, so the two line up.
+ * Preview tile for the 3D rendering work: a sports shop we rendered. Three
+ * quarters show it built from basic 3D shapes, the rest finished. On hover the
+ * line slides away and the whole shop is finished. The basic version was modelled
+ * to the render's own camera, so the two line up.
  */
 export function RenderingPreview() {
   return (

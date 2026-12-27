@@ -21,7 +21,7 @@ interface SiteAndProductProps {
   page: string;
   /** A headline that clears once the clip is moving, and is back for its start. */
   headline?: string;
-  /** The product, rendered from its 3D model with a transparent background. */
+  /** The product and its floor shadow, one picture rendered from the 3D model. */
   product: { src: string; width: number; height: number };
   logo: { src: string; width: number; height: number };
 }
@@ -102,9 +102,8 @@ export function SiteAndProduct({ still, clip: clipSrc, page, headline, product, 
           <Image src={page} alt="" fill unoptimized sizes="608px" className={family.fill} />
         </div>
       </div>
-      <Image {...logo} alt="" unoptimized className={styles.logo} />
-      <div className={cn(family.contact, styles.contact)} />
-      <Image {...product} alt="" unoptimized className={styles.product} />
+      <Image {...logo} alt="" unoptimized loading="eager" className={styles.logo} />
+      <Image {...product} alt="" unoptimized loading="eager" className={styles.product} />
     </div>
   );
 }

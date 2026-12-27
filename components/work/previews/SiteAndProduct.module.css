@@ -3,7 +3,7 @@
  *
  * Layout (cqw, tile is 100 x 62.5), after the desktop + phone shots:
  *   site     x 5.8 to 79.4, y 6 to 49.9: a browser bar over a 16:9 page
- *   product  right 4, bottom 3.5, 41 high
+ *   product  right 4, bottom 3.5, 41 high; its picture runs to the tile's corner
  *   logo     x 5.8, centred in the strip under the site
  */
 
@@ -48,17 +48,10 @@
 
 .product {
   position: absolute;
-  right: 4cqw;
-  bottom: 3.5cqw;
-  width: auto;
-  height: 41cqw;
-}
-
-.contact {
-  right: 2cqw;
-  bottom: 1.5cqw;
-  width: 36cqw;
-  height: 9cqw;
+  right: 0;
+  bottom: 0;
+  width: 40cqw;
+  height: auto;
 }
 
 .screen {
