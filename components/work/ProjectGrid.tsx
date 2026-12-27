@@ -11,6 +11,7 @@ interface Item {
   brand: string;
   subtitle?: string;
   category: string;
+  description?: string;
   preview: ReactNode;
   placeholder?: boolean;
 }
@@ -77,16 +78,16 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
     <div className={styles.root}>
       <div ref={grid} className={styles.grid}>
         {items.map((item, index) => {
-          const { row, column, span } = cellFor(index);
+          const { size, ...cell } = cellFor(index);
           return (
             <Link
               key={item.id}
               href={item.placeholder ? "/" : `/${item.id}`}
               aria-label={`View ${item.brand} project`}
               className={styles.card}
-              style={{ gridRow: row, gridColumn: `${column} / span ${span}` }}
+              style={cell}
               data-card={item.id}
-              data-size={span === 2 ? "large" : "small"}
+              data-size={size}
               onClick={item.placeholder ? (event) => event.preventDefault() : undefined}
             >
               <span className={styles.art}>
@@ -96,6 +97,8 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
                 {/* Some names carry non-breaking spaces, too long for a small cell. */}
                 <strong>{item.brand.replace(/\u00a0/g, " ")}</strong>
                 <small>{item.subtitle ?? item.category}</small>
+                {/* Beside the wide cards there is height to spare, so say more. */}
+                {size === "medium" && <span className={styles.description}>{item.description}</span>}
               </span>
             </Link>
           );

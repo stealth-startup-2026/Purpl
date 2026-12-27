@@ -1,25 +1,30 @@
 /**
  * Where each project goes on the desktop grid.
  *
- * The order of WORK_ORDER in `projects.tsx` is the only input. The best two
- * share the top row, then rows of four fill from the middle outwards, so later
- * projects join the sides and the rows below. Two halves over four quarters
- * keeps every vertical line in step.
+ * The order of WORK_ORDER in `projects.tsx` is the only input. The top row runs
+ * 1 : φ : φ : 1, with the best two in the wide middle and the next two beside
+ * them. Everything else follows in rows of six, from the middle outwards.
+ *
+ * Lines refer to the tracks in ProjectGrid.module.css, which carry both the
+ * golden columns and the sixths.
  */
 export interface Cell {
-  /** 1-based, for `grid-row`. */
-  row: number;
-  /** 1-based line out of four, for `grid-column`. */
-  column: number;
-  span: 1 | 2;
+  gridColumn: string;
+  gridRow: number;
+  size: "large" | "medium" | "small";
 }
 
-const TOP_ROW = 2;
-const MIDDLE_OUT = [2, 3, 1, 4];
+const TOP: Cell[] = [
+  { gridColumn: "3 / 5", gridRow: 1, size: "large" },
+  { gridColumn: "5 / 7", gridRow: 1, size: "large" },
+  { gridColumn: "1 / 3", gridRow: 1, size: "medium" },
+  { gridColumn: "7 / 9", gridRow: 1, size: "medium" },
+];
+const SIXTHS_MIDDLE_OUT = ["4 / 5", "5 / 6", "2 / 4", "6 / 8", "1 / 2", "8 / 9"];
 
 /** The cell for the project at this place in the order, counting from 0. */
 export function cellFor(place: number): Cell {
-  if (place < TOP_ROW) return { row: 1, column: 1 + place * 2, span: 2 };
-  const rest = place - TOP_ROW;
-  return { row: 2 + Math.floor(rest / 4), column: MIDDLE_OUT[rest % 4], span: 1 };
+  if (place < TOP.length) return TOP[place];
+  const rest = place - TOP.length;
+  return { gridColumn: SIXTHS_MIDDLE_OUT[rest % 6], gridRow: 2 + Math.floor(rest / 6), size: "small" };
 }

@@ -1,12 +1,14 @@
 /* A flat ruled grid: square cells, no gaps, one shared hairline. The padding
    clears the small open folder above it. */
 .root { width: 100%; padding: 78px 1px 1px; font-family: var(--font-inter), sans-serif; }
-.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Two sets of columns share these tracks: 1 : φ : φ : 1 for the top row, lines
+   1 3 5 7 9, and sixths for the rows below, lines 1 2 4 5 6 8 9. */
+.grid { display: grid; grid-template-columns: minmax(0, .16667fr) minmax(0, .02431fr) minmax(0, .14235fr) minmax(0, .16667fr) minmax(0, .16667fr) minmax(0, .14235fr) minmax(0, .02431fr) minmax(0, .16667fr); }
 
 /* Every card draws its own full outline, half over its neighbour's, so the line
    stays whole while the card is moving and is never doubled once it lands. */
-.card { position: relative; display: flex; flex-direction: column; min-width: 0; margin: 0 1px 1px 0; background: #fff; color: #310c5d; box-shadow: 0 0 0 1px #d8cbe3; outline: none; transition: background 240ms ease; padding: var(--inset); --inset: 12px; --zoom: 2.4; }
-.card[data-size='large'] { --inset: 18px; --zoom: 1.25; }
+.card { position: relative; display: flex; flex-direction: column; min-width: 0; margin: 0 1px 1px 0; background: #fff; color: #310c5d; box-shadow: 0 0 0 1px #d8cbe3; outline: none; transition: background 240ms ease; padding: var(--inset); --inset: 12px; --zoom: 3; }
+.card[data-size='large'] { --inset: 16px; --zoom: 2; }
 
 /* Pictures stay inside their cell. Edge to edge, two dark ones side by side
    read as one card. */
@@ -18,12 +20,15 @@
 .artScale > * { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
 .placeholder { display: block; aspect-ratio: 16 / 10; background: linear-gradient(135deg, #e4d8ef, #cdb9dd); }
 
-.copy { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 13px 0 4px; }
-.copy strong { font-size: 18px; font-weight: 500; letter-spacing: -.045em; line-height: 1.15; }
-.copy small { margin-top: 5px; color: #806d8e; font-size: 12px; letter-spacing: -.01em; line-height: 1.35; text-wrap: pretty; }
-.card[data-size='large'] .copy { padding: 17px 0 3px; }
-.card[data-size='large'] strong { font-size: 28px; }
-.card[data-size='large'] small { font-size: 14px; }
+.copy { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 11px 0 0; }
+.copy strong { font-size: 17px; font-weight: 500; letter-spacing: -.045em; line-height: 1.15; }
+.copy small { margin-top: 4px; color: #806d8e; font-size: 12px; letter-spacing: -.01em; line-height: 1.35; text-wrap: pretty; }
+.description { margin-top: 9px; color: #806d8e; font-size: 12px; line-height: 1.5; letter-spacing: -.01em; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
+.card[data-size='medium'] strong { font-size: 19px; }
+.card[data-size='medium'] small { color: #5f4a70; }
+.card[data-size='large'] .copy { padding: 15px 0 0; }
+.card[data-size='large'] strong { font-size: 24px; }
+.card[data-size='large'] small { font-size: 13px; }
 
 .card:hover, .card:focus-visible { z-index: 1; }
 .card:hover, .card:focus-visible { background: #f6f1fa; }
@@ -31,10 +36,12 @@
 
 @media (max-width: 1240px) {
   .card { --inset: 10px; }
-  .card[data-size='large'] { --inset: 14px; }
-  .copy strong { font-size: 16px; }
-  .copy small { font-size: 11.5px; }
-  .card[data-size='large'] strong { font-size: 24px; }
+  .card[data-size='large'] { --inset: 13px; }
+  .copy strong { font-size: 15px; }
+  .copy small { font-size: 11px; }
+  .card[data-size='large'] strong { font-size: 20px; }
+  .card[data-size='medium'] strong { font-size: 16px; }
+  .description { font-size: 11px; -webkit-line-clamp: 4; }
 }
 
 /* Development only. */
