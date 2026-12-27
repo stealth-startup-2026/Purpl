@@ -852,7 +852,7 @@ const projectsUnordered: Project[] = [
       "We create photorealistic 3D renders of your product and hand them over finished: styled scenes, clean studio shots and film, ready for your website, catalogue and ads.",
       "You choose the space, the styling and the light. There's no set to build or photoshoot to book, and a new colour or a new room is another render, not another shoot.",
       { heading: "What we made for MAXe" },
-      "MAXe's Revit and CAD files became a library of 3D parts. From it we styled and rendered nine spaces, from a pharmacy to a wine cellar, with the same lens, eye-level height and camera angle, so they sit together as one set.",
+      "MAXe's Revit and CAD files became a library of 3D parts. From it we styled and rendered nine spaces, from a brick garage to a pharmacy, each with its own room, stock and light.",
       "The home page film is a 142-second loop: a crate opens, the parts lift out and assemble in the order an installer would fit them, then it all packs away for the next space. We rendered it frame by frame in Blender, 4,272 frames in all.",
       { heading: "For your product" },
       "Send us a 3D model or technical drawings and tell us where you want to see it. We build the scene, render it and deliver the final images and film. The same model can go on to power an interactive planner.",
@@ -885,10 +885,10 @@ const projectsUnordered: Project[] = [
         alt: "sports shop",
         node: (
           <ImagePreview
-            src="/projects/3d-rendering/sports-shop.jpg"
+            src="/projects/3d-rendering/sports.jpg"
             alt="3D render of a sports shop with a full wall of shoe boxes, jerseys and gear, a bench and evening light"
-            width={2000}
-            height={1125}
+            width={2400}
+            height={1350}
             background={RENDER_BG}
           />
         ),
@@ -898,21 +898,21 @@ const projectsUnordered: Project[] = [
         alt: "pharmacy",
         node: (
           <ImagePreview
-            src="/projects/3d-rendering/pharmacy.jpg"
-            alt="3D render of a pharmacy island with bottles, tubes and cartons on white shelves"
-            width={2400}
-            height={1600}
+            src="/projects/3d-rendering/pharmacy-shop.jpg"
+            alt="3D render of a pharmacy with a stocked white shelving island in front of the prescriptions counter"
+            width={1600}
+            height={1066}
             background={RENDER_BG}
           />
         ),
       },
       {
         id: "04",
-        alt: "wine cellar",
+        alt: "walk-in wardrobe",
         node: (
           <ImagePreview
-            src="/projects/3d-rendering/cellar.jpg"
-            alt="3D render of a wine cellar wall with bottles on oak shelves against black panels"
+            src="/projects/3d-rendering/wardrobe.jpg"
+            alt="3D render of a corner walk-in wardrobe with hanging clothes, folded linen and a stool in window light"
             width={2400}
             height={1600}
             background={RENDER_BG}
@@ -921,37 +921,37 @@ const projectsUnordered: Project[] = [
       },
       {
         id: "05",
-        alt: "sports store",
+        alt: "exhibition",
         node: (
           <ImagePreview
-            src="/projects/3d-rendering/sports-outdoor.jpg"
-            alt="3D render of a sports store corner with shoe boxes, folded clothes and hanging shirts"
+            src="/projects/3d-rendering/exhibition.jpg"
+            alt="3D render of an exhibition stand with a made bed, towel displays and shelves of bedding"
             width={2400}
-            height={1600}
+            height={1350}
             background={RENDER_BG}
           />
         ),
       },
       {
         id: "06",
-        alt: "garage",
+        alt: "exhibition, along the shelves",
         node: (
           <ImagePreview
-            src="/projects/3d-rendering/garage-workshop.jpg"
-            alt="3D render of a garage wall with crates, bins and storage boxes on oak shelves"
+            src="/projects/3d-rendering/exhibition-shelves.jpg"
+            alt="3D render of the exhibition stand seen along its bedding shelves towards the bed"
             width={2400}
-            height={1600}
+            height={1350}
             background={RENDER_BG}
           />
         ),
       },
       {
         id: "07",
-        alt: "walk-in wardrobe",
+        alt: "workwear store",
         node: (
           <ImagePreview
-            src="/projects/3d-rendering/walk-in-wardrobe.jpg"
-            alt="3D render of a white walk-in wardrobe with folded linen, hanging clothes and a mirror"
+            src="/projects/3d-rendering/workwear.jpg"
+            alt="3D render of a workwear store wall with hi-vis shirts, boots and hard hats on black panels"
             width={2400}
             height={1600}
             background={RENDER_BG}
@@ -960,13 +960,78 @@ const projectsUnordered: Project[] = [
       },
       {
         id: "08",
-        alt: "boutique",
+        alt: "garage",
         node: (
           <ImagePreview
-            src="/projects/3d-rendering/boutique-retail.jpg"
-            alt="3D render of a boutique wall with hanging shirts, folded clothes, a mirror and a bust"
+            src="/projects/3d-rendering/garage.jpg"
+            alt="3D render of a brick garage with coats, boots and storage boxes on a black mesh wall"
             width={2400}
-            height={1600}
+            height={1350}
+            background={RENDER_BG}
+          />
+        ),
+      },
+      {
+        id: "09",
+        alt: "garage, hanging bay",
+        node: (
+          <ImagePreview
+            src="/projects/3d-rendering/garage-hanging.jpg"
+            alt="3D render of the garage hanging bay up close, with raincoats, rope, an orange lead and gumboots"
+            width={2400}
+            height={1350}
+            background={RENDER_BG}
+          />
+        ),
+      },
+      {
+        id: "10",
+        alt: "office stockroom",
+        node: (
+          <ImagePreview
+            src="/projects/3d-rendering/stockroom.jpg"
+            alt="3D render of a dark green office stockroom with archive boxes and folders on oak shelves"
+            width={2400}
+            height={1350}
+            background={RENDER_BG}
+          />
+        ),
+      },
+      {
+        id: "11",
+        alt: "sports shop, apparel run",
+        node: (
+          <ImagePreview
+            src="/projects/3d-rendering/sports-apparel.jpg"
+            alt="3D render of the sports shop from the other side, along the hanging shirts and shoe boxes"
+            width={2400}
+            height={1350}
+            background={RENDER_BG}
+          />
+        ),
+      },
+      {
+        id: "12",
+        alt: "plant shop",
+        node: (
+          <ImagePreview
+            src="/projects/3d-rendering/plants.jpg"
+            alt="3D render of a plant display with potted greenery on white shelves in strong sunlight"
+            width={800}
+            height={1000}
+            background={RENDER_BG}
+          />
+        ),
+      },
+      {
+        id: "13",
+        alt: "pantry and laundry",
+        node: (
+          <ImagePreview
+            src="/projects/3d-rendering/pantry.jpg"
+            alt="3D render of a home pantry with jars, bottles and folded towels on oak shelves"
+            width={800}
+            height={1200}
             background={RENDER_BG}
           />
         ),
