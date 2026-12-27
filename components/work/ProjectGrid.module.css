@@ -12,7 +12,7 @@
 
 /* Every card draws its own full outline, half over its neighbour's, so the line
    stays whole while the card is moving and is never doubled once it lands. */
-.card { position: relative; display: flex; flex-direction: column; min-width: 0; margin: 0 1px 1px 0; background: #fff; color: #310c5d; box-shadow: 0 0 0 1px var(--line), 0 14px 22px -12px #310c5d00; outline: none; transition: transform 260ms cubic-bezier(.2,.7,.2,1), box-shadow 260ms ease; padding: 12px; --zoom: 2.4; }
+.card { position: relative; display: flex; flex-direction: column; min-width: 0; margin: 0 1px 1px 0; background: #fff; color: #310c5d; box-shadow: 0 0 0 1px var(--line); outline: none; transition: transform 260ms cubic-bezier(.2,.7,.2,1); padding: 12px; --zoom: 2.4; }
 /* Pictures stay inside their cell. Edge to edge, two dark ones side by side
    read as one card. */
 .art { position: relative; flex: none; display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; }
@@ -28,9 +28,8 @@
 .copy strong { font-size: 19px; font-weight: 500; letter-spacing: -.045em; line-height: 1.15; }
 .copy small { margin-top: 4px; color: #665375; font-size: 12px; letter-spacing: -.01em; line-height: 1.35; text-wrap: pretty; }
 
-/* Lift the card off the page and leave its line as it is. The rise is half the
-   growth, so the bottom edge stays on the grid line and no gap opens. */
-:where(.grid:not([data-opening])) .card:hover, .card:focus-visible { z-index: 3; transform: translateY(-1%) scale(1.02); box-shadow: 0 0 0 1px var(--line), 0 14px 22px -12px #310c5d59; }
+/* Grow the card evenly from its centre, flat on the page, line unchanged. */
+:where(.grid:not([data-opening])) .card:hover, .card:focus-visible { z-index: 3; transform: scale(1.02); }
 .card:focus-visible { outline: 2px solid #6b3f94; outline-offset: -7px; }
 
 @media (max-width: 1240px) {
