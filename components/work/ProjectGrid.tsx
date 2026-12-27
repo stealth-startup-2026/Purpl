@@ -39,9 +39,10 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
   const grid = useRef<HTMLDivElement>(null);
   const items = useMemo<Item[]>(() => (DEV ? withPlaceholders(projects, testSize) : projects), [projects, testSize]);
 
-  // Each card slides out of the folder to the head of its column, then drops
-  // into its cell. The bottom row goes first, so the grid stacks up and the
-  // best work lands last, on top.
+  // The rows are dealt from the top of the grid at full size, bottom row first.
+  // In each, the middle pair fades in, the outer pair slides out from behind it
+  // in mirror image, and the whole row drops into place, uncovering the next one
+  // beneath it. The middle lies over the sides, so left and right always match.
   useLayoutEffect(() => {
     if (!open || !grid.current) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -51,18 +52,20 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
     const rows = [...new Set(cards.map(({ box }) => Math.round(box.top)))].sort((a, b) => b - a);
     const rowGap = Math.min(260, 800 / rows.length);
     const drops = cards.map(({ card, box }) => {
-      // Across a row, the middle leads and the sides follow.
       const row = rows.indexOf(Math.round(box.top));
-      const toFolder = bounds.left + bounds.width / 2 - (box.left + box.width / 2);
+      const toMiddle = bounds.left + bounds.width / 2 - (box.left + box.width / 2);
+      const outer = Math.abs(toMiddle) > box.width;
+      const tucked = outer ? Math.sign(toMiddle) * box.width : 0;
       const toTop = bounds.top - box.top;
+      const zIndex = 4 + (rows.length - row) * 2 + (outer ? 0 : 1);
       return card.animate(
         [
-          { transform: `translate(${toFolder}px, ${toTop - box.height / 2 - 50}px) scale(.3)`, opacity: 0, easing: "cubic-bezier(.3,.6,.35,1)" },
-          { opacity: 1, offset: 0.12, easing: "cubic-bezier(.3,.6,.35,1)" },
-          { transform: `translate(0, ${toTop - 34}px) scale(1)`, opacity: 1, offset: 0.5, easing: "cubic-bezier(.6,0,.25,1)" },
-          { transform: "none", opacity: 1 },
+          { transform: `translate(${tucked}px, ${toTop}px)`, opacity: 0, zIndex, easing: "ease-out" },
+          { transform: `translate(${tucked}px, ${toTop}px)`, opacity: outer ? 0 : 1, zIndex, offset: 0.24, easing: "cubic-bezier(.4,0,.2,1)" },
+          { transform: `translate(0, ${toTop}px)`, opacity: 1, zIndex, offset: 0.56, easing: "cubic-bezier(.5,0,.2,1)" },
+          { transform: "none", opacity: 1, zIndex },
         ],
-        { duration: 1050, delay: 320 + row * rowGap + (Math.abs(toFolder) / bounds.width) * 260, fill: "backwards" },
+        { duration: 1050, delay: 320 + row * rowGap, fill: "backwards" },
       );
     });
     const settle = () => drops.forEach((drop) => drop.finish());
