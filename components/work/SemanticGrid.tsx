@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import type { Project } from "./projects";
-import { layOut, type AreaId } from "./semanticMap";
+import { layOut } from "./gridLayout";
 import styles from "./SemanticGrid.module.css";
 
 interface Item {
@@ -12,7 +12,6 @@ interface Item {
   subtitle?: string;
   category: string;
   preview: ReactNode;
-  area?: AreaId;
   placeholder?: boolean;
 }
 
@@ -20,23 +19,17 @@ interface Item {
 const DEV = process.env.NODE_ENV === "development";
 const TEST_SIZES = [0, 14, 18, 24];
 function withPlaceholders(projects: Item[], total: number): Item[] {
-  const areas: AreaId[] = ["shops", "apps", "volleyball", "shelving"];
-  const extra = Array.from({ length: Math.max(0, total - projects.length) }, (_, index): Item => {
-    const area = areas[index % areas.length];
-    return {
-      id: `placeholder-${index}`,
-      brand: `Project ${projects.length + index + 1}`,
-      subtitle: `Placeholder in ${area}`,
-      category: area,
-      preview: <span className={styles.placeholder} />,
-      area,
-      placeholder: true,
-    };
-  });
+  const extra = Array.from({ length: Math.max(0, total - projects.length) }, (_, index): Item => ({
+    id: `placeholder-${index}`,
+    brand: `Project ${projects.length + index + 1}`,
+    category: "placeholder",
+    preview: <span className={styles.placeholder} />,
+    placeholder: true,
+  }));
   return [...projects, ...extra];
 }
 
-const RING_ORDER = { core: 0, inner: 1, outer: 2 };
+const TIER_ORDER = { core: 0, inner: 1, outer: 2 };
 
 /** Offset and scale of the whole map. */
 interface Camera {
@@ -49,8 +42,8 @@ const clamp = (value: number, low: number, high: number) =>
   low > high ? (low + high) / 2 : Math.min(high, Math.max(low, value));
 
 /**
- * Desktop view of the project folder: a map where direction is subject and
- * closeness to the centre is priority (see `semanticMap.ts`). The first click
+ * Desktop view of the project folder: a map with the best work at the top and
+ * in the middle (see `gridLayout.ts`). The first click
  * zooms the whole view in on that spot; a click on a card in view opens it.
  */
 export function SemanticGrid({ projects, open }: { projects: Project[]; open: boolean }) {
@@ -63,7 +56,7 @@ export function SemanticGrid({ projects, open }: { projects: Project[]; open: bo
   const zoomed = camera.scale > 1;
 
   const items = useMemo<Item[]>(() => (DEV ? withPlaceholders(projects, testSize) : projects), [projects, testSize]);
-  const cells = useMemo(() => layOut(items), [items]);
+  const cells = useMemo(() => layOut(items.map((item) => item.id)), [items]);
 
   /** Keep the map filling the view, so it never drifts off into empty space. */
   const contain = useCallback(({ x, y, scale }: Camera): Camera => {
@@ -122,7 +115,7 @@ export function SemanticGrid({ projects, open }: { projects: Project[]; open: bo
     if (!open) setCamera(WIDE);
   }, [open]);
 
-  // Deal the cards out of the folder: the centre lands first, then each ring.
+  // Deal the cards out of the folder: the best land first, then the rest.
   useLayoutEffect(() => {
     if (!open || !map.current) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -223,7 +216,7 @@ export function SemanticGrid({ projects, open }: { projects: Project[]; open: bo
           style={{ transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})` }}
         >
           {items.map((item, index) => {
-            const { ring, ...cell } = cells.get(item.id)!;
+            const { tier, ...cell } = cells.get(item.id)!;
             return (
               <Link
                 key={item.id}
@@ -233,8 +226,8 @@ export function SemanticGrid({ projects, open }: { projects: Project[]; open: bo
                 style={{ left: `${cell.left}%`, top: `${cell.top}%`, width: `${cell.width}%`, height: `${cell.height}%` }}
                 draggable={false}
                 data-card={item.id}
-                data-order={RING_ORDER[ring] * 100 + index}
-                data-ring={ring}
+                data-order={TIER_ORDER[tier] * 100 + index}
+                data-tier={tier}
                 onClick={(event) => onCardClick(event, item)}
                 onFocus={(event) => {
                   // Tabbing to a card outside the view brings it in.

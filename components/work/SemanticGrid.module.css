@@ -1,5 +1,4 @@
-/* Position says what a project is and size says how much it matters; see
-   semanticMap.ts. */
+/* The best work is biggest, at the top and in the middle; see gridLayout.ts. */
 .root { width: 100%; font-family: var(--font-inter), sans-serif; }
 
 /* Level with the small open folder, which sits in the middle of this row. */
@@ -19,8 +18,8 @@
 
 .card { container-type: size; position: absolute; z-index: 1; padding: 6px; color: #310c5d; outline: none; cursor: zoom-in; --title-size: 18px; --art: min(calc((100cqh - 18px) * 1.6), 44cqw); --zoom: 3; }
 .stage[data-zoomed='true'] .card { cursor: pointer; }
-.card[data-ring='inner'] { --title-size: 19px; }
-.card[data-ring='core'] { --title-size: 22px; --zoom: 2; --art: min(calc((100cqh - 18px) * 1.6), 50cqw); }
+.card[data-tier='inner'] { --title-size: 19px; }
+.card[data-tier='core'] { --title-size: 22px; --zoom: 2; --art: min(calc((100cqh - 18px) * 1.6), 50cqw); }
 
 .face { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; height: 100%; padding: 8px; overflow: hidden; border: 1px solid #e9e3ef; border-radius: 16px; background: #fff; box-shadow: 0 10px 24px -14px #310c5d2e, 0 2px 6px -2px #310c5d12; transition: box-shadow 280ms ease, transform 280ms cubic-bezier(.22,.75,.25,1); }
 .art { position: relative; flex: none; display: block; width: var(--art); aspect-ratio: 16 / 10; overflow: hidden; border-radius: 9px; }
@@ -60,7 +59,7 @@
 .card:focus-visible .face { outline: 2px solid #79529a; outline-offset: 2px; }
 
 @media (max-width: 1240px) {
-  .card:not([data-ring='core']) { --title-size: 16px; }
+  .card:not([data-tier='core']) { --title-size: 16px; }
 }
 
 /* Development only. */
