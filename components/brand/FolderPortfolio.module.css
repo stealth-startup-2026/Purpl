@@ -60,6 +60,13 @@
   .rowCopy strong { font-size: 1.05rem; }
   .rowCopy small { font-size: .65rem; }
 }
+/* Semantic grid (see GRID_QUERY). The open folder shrinks to a small handle at
+   the top so the whole grid fits under it. The negative gap lifts the topic bar
+   to sit either side of the folder. */
+@media (min-width: 1024px) {
+  .page { --open-model-scale: .34; --open-model-shift: calc(var(--hero-viewport-height) * .5 - 165px); --project-gap: -58px; --project-top-padding: 0px; }
+  .projects { width: min(100% - 72px, 1280px); padding: 0 0 112px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .modelPosition, .spill, .card, .row, .spill[data-open='true'] .card, .spill[data-open='true'] .row { transition: none; }
 }

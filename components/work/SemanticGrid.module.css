@@ -1,0 +1,117 @@
+/* Rings: centre, edges, corners. `data-look` on the root picks how a ring shows:
+   "size", "colour" or "both". */
+.root { width: 100%; font-family: var(--font-inter), sans-serif; }
+
+/* Topics and caption sit either side of the small open folder. */
+.bar { display: flex; align-items: flex-end; justify-content: space-between; height: 64px; margin-bottom: 18px; }
+.topics { display: flex; gap: 2px; margin-left: 6px; }
+.topics button { display: flex; align-items: baseline; gap: 5px; padding: 7px 11px; border: 0; border-radius: 999px; background: transparent; color: #705c7e; font: inherit; font-size: 13px; letter-spacing: -.01em; cursor: pointer; transition: background 200ms ease, color 200ms ease; }
+.topics button span { color: #8b779c; font-size: 10px; font-variant-numeric: tabular-nums; }
+.topics button:hover { color: #310c5d; background: #f6f2f9; }
+.topics button[aria-pressed='true'] { background: #310c5d; color: #fff; }
+.topics button[aria-pressed='true'] span { color: #cdb9dd; }
+.topics button:focus-visible { outline: 2px solid #79529a; outline-offset: 2px; }
+.caption { width: min(400px, 34%); margin: 0; padding: 0 6px 5px 0; color: #6f5b7d; font-size: 13px; line-height: 1.45; text-align: right; text-wrap: balance; }
+.caption span { display: inline-block; animation: caption 260ms ease both; }
+@keyframes caption { from { opacity: 0; transform: translateY(3px); } }
+
+/* 48 columns let the middle row break differently from the rows around it. */
+.grid { display: grid; grid-template-columns: repeat(48, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) minmax(0, 2.05fr) minmax(0, 1fr); grid-auto-rows: 150px; row-gap: 12px; height: clamp(610px, calc(var(--hero-viewport-height, 100dvh) - 270px), 780px); }
+.card { container-type: size; position: relative; z-index: 1; min-width: 0; min-height: 0; padding: 0 6px; color: #310c5d; outline: none; }
+.card[data-slot='top-left'] { grid-area: 1 / 1 / 2 / 16; }
+.card[data-slot='top'] { grid-area: 1 / 16 / 2 / 34; }
+.card[data-slot='top-right'] { grid-area: 1 / 34 / 2 / 49; }
+.card[data-slot='left'] { grid-area: 2 / 1 / 3 / 11; }
+.card[data-slot='core-left'] { grid-area: 2 / 11 / 3 / 25; }
+.card[data-slot='core-right'] { grid-area: 2 / 25 / 3 / 39; }
+.card[data-slot='right'] { grid-area: 2 / 39 / 3 / 49; }
+.card[data-slot='bottom-left'] { grid-area: 3 / 1 / 4 / 16; }
+.card[data-slot='bottom'] { grid-area: 3 / 16 / 4 / 34; }
+.card[data-slot='bottom-right'] { grid-area: 3 / 34 / 4 / 49; }
+.card[data-slot='extra'] { grid-column: span 16; }
+.grid:has([data-slot='extra']) { height: auto; grid-template-rows: 150px 320px 150px; }
+
+/* Colour only: ten equal cards in rows of 3, 4 and 3. Each row is offset by
+   half a card, so the rings close around the centre like a honeycomb. */
+.root[data-look='colour'] .grid { grid-template-rows: repeat(3, minmax(0, 1fr)); height: clamp(760px, calc(var(--hero-viewport-height, 100dvh) - 150px), 850px); }
+.root[data-look='colour'] .card[data-slot='top-left'] { grid-area: 1 / 7 / 2 / 19; }
+.root[data-look='colour'] .card[data-slot='top'] { grid-area: 1 / 19 / 2 / 31; }
+.root[data-look='colour'] .card[data-slot='top-right'] { grid-area: 1 / 31 / 2 / 43; }
+.root[data-look='colour'] .card[data-slot='left'] { grid-area: 2 / 1 / 3 / 13; }
+.root[data-look='colour'] .card[data-slot='core-left'] { grid-area: 2 / 13 / 3 / 25; }
+.root[data-look='colour'] .card[data-slot='core-right'] { grid-area: 2 / 25 / 3 / 37; }
+.root[data-look='colour'] .card[data-slot='right'] { grid-area: 2 / 37 / 3 / 49; }
+.root[data-look='colour'] .card[data-slot='bottom-left'] { grid-area: 3 / 7 / 4 / 19; }
+.root[data-look='colour'] .card[data-slot='bottom'] { grid-area: 3 / 19 / 4 / 31; }
+.root[data-look='colour'] .card[data-slot='bottom-right'] { grid-area: 3 / 31 / 4 / 43; }
+
+/* What every card shares until a ring says otherwise. */
+.card { --face: #fff; --edge: #e9e3ef; --soft: #806d8e; --shadow: 0 10px 24px -14px #310c5d2e, 0 2px 6px -2px #310c5d12; --title-size: 18px; --art: 144px; --zoom: 4.5; }
+/* Size. */
+.card[data-slot='top'], .card[data-slot='bottom'] { --art: calc((100cqh - 18px) * 1.6); --zoom: 3; }
+.card[data-ring='inner'] { --title-size: 19px; }
+.card[data-slot='left'], .card[data-slot='right'] { --zoom: 3; }
+.card[data-ring='core'] { --title-size: 22px; --zoom: 2; }
+.root[data-look='colour'] .card { --title-size: 18px; --zoom: 2.4; }
+/* Colour: one purple, stepping up in tint, edge and glow towards the centre. */
+.root:not([data-look='size']) .card[data-ring='outer'] { --shadow: 0 1px 3px #310c5d0a; }
+.root:not([data-look='size']) .card[data-ring='inner'] { --face: #f8f4fb; --edge: #ddcfe9; --soft: #75617f; --shadow: 0 12px 26px -14px #6d3aa02e, 0 3px 8px -4px #6d3aa014; }
+.root:not([data-look='size']) .card[data-ring='core'] { --face: #eee4f7; --edge: #bfa3d8; --soft: #665173; --shadow: 0 20px 40px -18px #6d3aa066, 0 5px 14px -6px #6d3aa02e; }
+.card[data-ring='inner'] { z-index: 2; }
+.card[data-ring='core'] { z-index: 3; }
+
+.face { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; height: 100%; padding: 8px; overflow: hidden; border: 1px solid var(--edge); border-radius: 16px; background: var(--face); box-shadow: var(--shadow); transition: background 500ms ease, border-color 500ms ease, box-shadow 280ms ease, opacity 260ms ease, transform 280ms cubic-bezier(.22,.75,.25,1); }
+.art { position: relative; flex: none; display: block; width: var(--art); aspect-ratio: 16 / 10; overflow: hidden; border-radius: 9px; }
+/* Same trick as the list rows: draw the preview large, then shrink it whole. */
+.artScale { position: absolute; top: 0; left: 0; width: calc(100% * var(--zoom)); transform: scale(calc(1 / var(--zoom))); transform-origin: 0 0; }
+.artScale > * { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.copy { display: flex; flex: 1; flex-direction: column; min-width: 0; padding-right: 20px; }
+.copy strong { color: #310c5d; font-size: var(--title-size); font-weight: 500; letter-spacing: -.045em; line-height: 1.12; text-wrap: balance; }
+.copy small { margin-top: 5px; color: var(--soft); font-size: 12px; letter-spacing: -.01em; line-height: 1.35; }
+.card[data-ring='core'] .copy small { letter-spacing: -.02em; font-size: 13px; }
+.description { display: none; margin-top: 8px; color: var(--soft); font-size: 12px; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.arrow { position: absolute; right: 14px; bottom: 11px; color: #310c5d; font-size: 15px; font-weight: 300; line-height: 1; opacity: .55; transition: transform 220ms ease, opacity 220ms ease; }
+
+/* Upright cells: artwork on top, copy underneath. */
+@container (max-aspect-ratio: 3 / 2) {
+  .face { flex-direction: column; align-items: stretch; gap: 0; }
+  .art { width: 100%; }
+  .copy { padding: 14px 24px 6px 8px; }
+  /* The centre gives its height to the artwork; the caption has the blurb. */
+  .card[data-ring='core'] .art { max-height: calc(100cqh - 76px); }
+  .card[data-ring='core'] .copy { padding: 10px 24px 0 8px; }
+}
+/* Side cards have spare height, so they carry the blurb when it fits whole. */
+@container (max-aspect-ratio: 1 / 1) and (min-height: 300px) {
+  .description { display: -webkit-box; }
+}
+/* Equal cards all take the upright shape, whatever their proportions. */
+.root[data-look='colour'] .face { flex-direction: column; align-items: stretch; gap: 0; }
+.root[data-look='colour'] .art { width: 100%; max-height: calc(100cqh - 86px); }
+.root[data-look='colour'] .copy { padding: 9px 24px 0 8px; }
+.root[data-look='colour'] .copy small { margin-top: 3px; }
+.root[data-look='colour'] .card .description { display: none; }
+
+.card[data-quiet='true'] .face { opacity: .5; }
+.card:hover .face, .card:focus-visible .face { opacity: 1; transform: translateY(-3px); }
+.card:hover .arrow, .card:focus-visible .arrow { opacity: 1; transform: translate(2px,-2px); }
+.card:focus-visible .face { outline: 2px solid #79529a; outline-offset: 3px; }
+/* Keep the topics clear of the folder on small laptops. */
+@media (max-width: 1240px) {
+  .topics button { padding: 7px 9px; }
+  .topics button span { display: none; }
+  .root .card:not([data-ring='core']) { --title-size: 16px; }
+  .card { --art: 120px; }
+  .card[data-slot='top'], .card[data-slot='bottom'] { --art: 168px; }
+  .copy { padding-right: 10px; }
+}
+
+/* Development only: flip between the three looks. */
+.looks { position: fixed; left: 50%; bottom: 18px; z-index: 6; display: flex; gap: 2px; padding: 4px; border: 1px solid #e9e3ef; border-radius: 999px; background: #fff; box-shadow: 0 10px 30px -12px #310c5d40; transform: translateX(-50%); }
+.looks button { padding: 6px 13px; border: 0; border-radius: 999px; background: transparent; color: #705c7e; font: inherit; font-size: 12px; cursor: pointer; }
+.looks button[aria-pressed='true'] { background: #310c5d; color: #fff; }
+.looks button:focus-visible { outline: 2px solid #79529a; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .face, .copy strong, .copy small, .arrow, .topics button { transition: none; }
+  .caption span { animation: none; }
+}
