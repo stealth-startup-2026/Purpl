@@ -1,7 +1,6 @@
 import { ArrowUpRight, Linkedin, Mail, MapPin, type LucideIcon } from "lucide-react";
 import { ContentPage } from "@/components/brand/ContentPage";
 import { NextLinks } from "@/components/brand/NextLinks";
-import page from "@/components/brand/ContentPage.module.css";
 import styles from "./contact.module.css";
 
 export const metadata = {
@@ -18,7 +17,6 @@ const channels: { Icon: LucideIcon; value: string; label: string; href?: string 
 export default function ContactPage() {
   return (
     <ContentPage title="contact" wide>
-      <p className={page.contactIntro}>For work, collaborations, or general inquiries, find us here.</p>
       <div className={styles.sheet}>
         <div className={styles.channels}>
           {channels.map(({ Icon, value, label, href }) => {

@@ -26,12 +26,19 @@
 @media (max-width: 640px) {
   .art { aspect-ratio: 1 / 1.15; }
   .canvas { aspect-ratio: 3 / 1.15; }
-  /* Too narrow for one line: the name, then the icon and arrow under it. The
-     icon says LinkedIn, so the word isn't repeated three times. */
-  .link { position: relative; flex-direction: column-reverse; align-items: flex-start; gap: 9px; padding: 11px 9px 10px; }
-  .icon { width: 18px; height: 18px; }
-  .arrow { position: absolute; right: 8px; bottom: 11px; width: 16px; height: 16px; }
+  /* The same row as on wide screens. The name needs the full width, so the
+     arrow drops to the line under it. */
+  .link { position: relative; gap: 7px; padding: 12px 7px; }
+  .icon { width: 16px; height: 16px; }
+  .arrow { position: absolute; right: 7px; bottom: 12px; width: 14px; height: 14px; }
   .copy strong { font-size: 15px; }
-  .copy small { display: none; }
+  .copy small { font-size: 11px; }
+}
+@media (max-width: 374px) {
+  .link { gap: 5px; padding: 11px 5px; }
+  .icon { width: 14px; height: 14px; }
+  .arrow { right: 5px; width: 13px; height: 13px; }
+  .copy strong { font-size: 12.5px; }
+  .copy small { font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .canvas, .link, .arrow, .copy small { transition: none; } }
