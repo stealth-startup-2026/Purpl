@@ -1,0 +1,69 @@
+/*
+ * MAXe: the site on a desktop monitor.
+ *
+ * Layout (cqw, tile is 100 x 62.5):
+ *   monitor  x 10 to 90, y 4.5 to 50.6, a 16:9 screen in a 1cqw bezel
+ *   stand    neck and foot under it, down to y 57.6
+ */
+
+.monitor {
+  position: absolute;
+  top: 4.5cqw;
+  left: 10cqw;
+  width: 80cqw;
+  padding: 1cqw;
+  border-radius: 1.6cqw;
+  background: #111013;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    0 3cqw 6cqw -1cqw rgba(8, 2, 18, 0.6);
+}
+
+.screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 0.7cqw;
+  background: #8d8782;
+}
+
+/* The still stays underneath, so the clip can fade in over it. */
+.clip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.clip[data-playing] { opacity: 1; }
+
+/* Neck, then a thin foot. */
+.stand {
+  position: absolute;
+  top: 49cqw;
+  left: 43cqw;
+  width: 14cqw;
+  height: 8cqw;
+  background: linear-gradient(180deg, #17151b 20%, #3a3642 100%);
+}
+
+.stand::after {
+  content: "";
+  position: absolute;
+  left: -6cqw;
+  right: -6cqw;
+  bottom: -0.6cqw;
+  height: 1.2cqw;
+  border-radius: 0.6cqw;
+  background: #56505f;
+}
+
+.contact {
+  left: 26cqw;
+  right: 26cqw;
+  top: 55.6cqw;
+  height: 4.4cqw;
+}

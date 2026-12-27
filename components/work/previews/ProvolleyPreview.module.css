@@ -14,18 +14,20 @@
   display: block;
 }
 
-/* The star from the club's logo. Moved by background position: a transform would
-   soften the shot meanwhile. */
+/* The star from the club's logo, larger than the tile, so its points sweep round
+   the screens. The motion blur is in the picture: a clean front edge, the back
+   edge trailing off. Moved by background position: a transform would soften the
+   shot meanwhile. Past 100% wide, a higher percentage is further left. */
 .star {
   position: absolute;
   inset: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 200'%3E%3Cpath fill='%23fff' d='M132 5L142 71L212 74L147 118L151 186L101 147L33 186L67 118L22 74L93 71z'/%3E%3C/svg%3E") -8% 1.6% / 6% auto no-repeat;
+  background: url("/projects/provolley/star.webp") 291.1% 0 / 153.9% 100% no-repeat;
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :global(a):is(:hover, :focus-visible) .star { animation: star 1300ms cubic-bezier(.35, 0, .4, 1); }
+  :global(a):is(:hover, :focus-visible) .star { animation: star 1300ms cubic-bezier(.35, .1, .5, .9); }
 }
 
 @keyframes star {
-  to { background-position: 108% 1.6%; }
+  to { background-position: -191.1% 0; }
 }

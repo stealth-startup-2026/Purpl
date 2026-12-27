@@ -8,7 +8,7 @@ import { WelcomeBlossomPreview } from "./previews/WelcomeBlossomPreview";
 import { PurplHqPreview } from "./previews/PurplHqPreview";
 import { LunchDossierPreview } from "./previews/LunchDossierPreview";
 import { ConfiguratorPreview } from "./previews/ConfiguratorPreview";
-import { MaxePreview } from "./previews/MaxePreview";
+import { MaxeSitePreview } from "./previews/MaxeSitePreview";
 import { MaxeVisualiserPreview } from "./previews/MaxeVisualiserPreview";
 import { FramedPreview } from "./previews/FramedPreview";
 import { ImagePreview } from "./previews/ImagePreview";
@@ -111,7 +111,7 @@ const welcomeBlossomPreview = <WelcomeBlossomPreview />;
 const purplHqPreview = <PurplHqPreview />;
 const lunchDossierPreview = <LunchDossierPreview />;
 const configuratorPreview = <ConfiguratorPreview />;
-const maxePreview = <MaxePreview />;
+const maxePreview = <MaxeSitePreview />;
 const maxeVisualiserPreview = <MaxeVisualiserPreview />;
 const framedPreview = <FramedPreview />;
 
@@ -757,7 +757,7 @@ const projectsUnordered: Project[] = [
   },
   {
     id: "maxe",
-    brand: "MAXe",
+    brand: "MAXe website",
     subtitle: "3D website for a modular shelving system",
     category: "client work",
     description:
