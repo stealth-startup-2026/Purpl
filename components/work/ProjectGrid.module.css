@@ -1,4 +1,4 @@
-/* A flat ruled grid: square cells, no gaps, one shared hairline. The padding
+/* A flat ruled grid: square cells, no gaps, one shared thin line. The padding
    clears the small open folder above it. */
 .root { width: 100%; padding: 118px 1px 1px; font-family: var(--font-inter), sans-serif; container-type: inline-size; }
 /* Rows are a fixed share of the column width, so every box keeps one shape. */
@@ -11,8 +11,9 @@
 .card[data-tier='3'] { --line: #d8cbe3; z-index: 0; }
 
 /* Every card draws its own full outline, half over its neighbour's, so the line
-   stays whole while the card is moving and is never doubled once it lands. */
-.card { position: relative; display: flex; flex-direction: column; min-width: 0; margin: 0 1px 1px 0; background: #fff; color: #310c5d; box-shadow: 0 0 0 1px var(--line); outline: none; transition: transform 260ms cubic-bezier(.2,.7,.2,1); padding: 12px; --zoom: 2.4; }
+   stays whole while the card is moving and is never doubled once it lands. The
+   last half pixel is drawn inside the card, clear of its neighbours. */
+.card { position: relative; display: flex; flex-direction: column; min-width: 0; margin: 0 1px 1px 0; background: #fff; color: #310c5d; box-shadow: 0 0 0 1px var(--line), inset 0 0 0 .5px var(--line); outline: none; transition: transform 260ms cubic-bezier(.2,.7,.2,1); padding: 12px; --zoom: 2.4; }
 /* Pictures stay inside their cell. Edge to edge, two dark ones side by side
    read as one card. */
 .art { position: relative; flex: none; display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; }
@@ -29,7 +30,7 @@
 .copy small { margin-top: 4px; color: #665375; font-size: 12px; letter-spacing: -.01em; line-height: 1.35; text-wrap: pretty; }
 
 /* Grow the card evenly from its centre, flat on the page, line unchanged. */
-:where(.grid:not([data-opening])) .card:hover, .card:focus-visible { z-index: 3; transform: scale(1.02); }
+:where(.grid:not([data-opening])) .card:hover, .card:focus-visible { z-index: 3; transform: scale(1.035); }
 .card:focus-visible { outline: 2px solid #6b3f94; outline-offset: -7px; }
 
 @media (max-width: 1240px) {
