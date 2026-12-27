@@ -1,6 +1,9 @@
 .page { --hero-viewport-height: 100dvh; --model-height: min(76svh, 620px); --open-model-scale: .78; --open-model-shift: calc(var(--hero-viewport-height) * .13); --folder-bottom-offset: .22; --project-gap: 52px; --project-top-padding: 30px; --open-folder-bottom: calc(var(--hero-viewport-height) * .5 - var(--open-model-shift) + var(--model-height) * var(--open-model-scale) * var(--folder-bottom-offset)); position: relative; width: 100%; min-width: 0; background: #fff; color: #310c5d; overflow-x: clip; }
 .intro { position: relative; z-index: 3; height: calc(var(--hero-viewport-height) + 90svh); pointer-events: none; }
 .page[data-folder-open='true'] .intro { height: var(--hero-viewport-height); }
+/* Over the grid the open folder sits near the top, so it goes in front of the
+   header's fade, which would wash out its sheets. */
+@media (min-width: 1024px) { .page[data-folder-open='true'] .intro { z-index: 5; } }
 .viewport { position: sticky; top: 0; width: 100%; height: var(--hero-viewport-height); display: grid; place-items: center; overflow: clip; }
 .modelPosition { pointer-events: none; transition: transform 700ms cubic-bezier(.22,.75,.25,1); }
 .page[data-folder-open='true'] .modelPosition { transform: translateY(calc(-1 * var(--open-model-shift))) scale(var(--open-model-scale)); }

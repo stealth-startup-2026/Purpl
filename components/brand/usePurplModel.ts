@@ -90,10 +90,31 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
     const hitArea = container.querySelector<HTMLElement>('[data-model-hit-area]');
     const hitMeshes: { mesh: THREE.Mesh; blob: THREE.Box3; folder: THREE.Box3 }[] = [];
     const details = new THREE.Group();
-    const detailMaterial = new THREE.MeshStandardMaterial({ color: '#eee5f6', roughness: 1, transparent: true, opacity: 0 });
+    // Each sheet is ruled like a project card, square with a thin outline: pale
+    // on the left, softer purple on the right, darkest on the one in front.
+    const PAPER_LINES = ['#d8cbe3', '#a57fcb', '#310c5d'];
+    const PAPER_LINE_WIDTH = 0.018;
+    const paperMaterials: THREE.MeshStandardMaterial[] = [];
     const papers: THREE.Mesh[] = [];
     for (let i = 0; i < 3; i++) {
-      const paper = new THREE.Mesh(new RoundedBoxGeometry(1.35 + i * 0.12, 1.06 - i * 0.1, 0.018, 4, 0.045), detailMaterial);
+      const width = 1.35 + i * 0.12, height = [1.06, 0.98, 1.06][i];
+      const paperMaterial = new THREE.MeshStandardMaterial({ color: '#eee5f6', roughness: 1, transparent: true, opacity: 0 });
+      paperMaterial.onBeforeCompile = shader => {
+        shader.uniforms.paperHalf = { value: new THREE.Vector2(width / 2, height / 2) };
+        shader.uniforms.paperLineWidth = { value: PAPER_LINE_WIDTH };
+        // Drawn after lighting and tone mapping, so it stays the cards' exact colour.
+        shader.uniforms.paperLine = { value: new THREE.Color(PAPER_LINES[i]).convertLinearToSRGB() };
+        shader.vertexShader = 'varying vec2 vPaper;\n' + shader.vertexShader
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaper = position.xy;');
+        shader.fragmentShader = 'uniform vec2 paperHalf;\nuniform float paperLineWidth;\nuniform vec3 paperLine;\nvarying vec2 vPaper;\n' + shader.fragmentShader
+          .replace('#include <colorspace_fragment>', `#include <colorspace_fragment>
+        vec2 paperInset = paperHalf - abs(vPaper);
+        float paperEdge = min(paperInset.x, paperInset.y);
+        float paperSoft = max(fwidth(paperEdge), 0.0001);
+        gl_FragColor.rgb = mix(paperLine, gl_FragColor.rgb, smoothstep(-0.5, 0.5, (paperEdge - paperLineWidth) / paperSoft));`);
+      };
+      paperMaterials.push(paperMaterial);
+      const paper = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.018), paperMaterial);
       paper.position.set(0, -0.02, 0.06 + i * 0.024);
       details.add(paper);
       papers.push(paper);
@@ -357,12 +378,14 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
           if (child instanceof THREE.Mesh && child.morphTargetInfluences) child.morphTargetInfluences[0] = displayedMorph;
         });
         details.visible = displayedMorph > 0.75;
-        detailMaterial.opacity = THREE.MathUtils.smoothstep(displayedMorph, 0.82, 1);
+        const paperOpacity = THREE.MathUtils.smoothstep(displayedMorph, 0.82, 1);
+        paperMaterials.forEach(paper => { paper.opacity = paperOpacity; });
         coverMaterial.opacity = THREE.MathUtils.smoothstep(displayedMorph, 0.75, 1);
         coverHinge.rotation.x = displayedOpen * 0.65;
         papers.forEach((paper, i) => {
-          paper.position.x = [-0.5, 0.5, 0][i] * displayedOpen;
-          paper.position.y = -0.02 + [0.52, 0.5, 0.77][i] * displayedOpen;
+          // Fanned out, with every bottom edge still down inside the folder.
+          paper.position.x = [-0.34, 0.36, 0][i] * displayedOpen;
+          paper.position.y = -0.02 + [0.46, 0.44, 0.6][i] * displayedOpen;
           paper.rotation.z = [0.2, -0.2, -0.07][i] * displayedOpen;
         });
         model.rotation.set(
@@ -388,7 +411,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
       if (model) disposeModel(model);
       else disposeModel(details);
       material.dispose();
-      detailMaterial.dispose();
+      paperMaterials.forEach(paper => paper.dispose());
       coverMaterial.dispose();
       environment.dispose();
       renderer.dispose();
