@@ -1,46 +1,56 @@
-.overlay { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 24px; background: #310c5d26; }
-.panel { position: relative; isolation: isolate; display: flex; flex-direction: column; width: 100%; max-width: 1160px; max-height: calc(100dvh - 48px); overflow: hidden; border: 1px solid #e9e3ef; border-radius: 22px; background: #fff; color: #310c5d; font-family: var(--font-inter), sans-serif; box-shadow: 0 30px 100px -30px #310c5d40, 0 8px 24px -12px #310c5d20; }
-.header { position: relative; isolation: isolate; display: flex; flex-shrink: 0; align-items: flex-start; justify-content: space-between; gap: 24px; padding: 28px 32px 24px; border-bottom: 1px solid #eee8f2; }
-.header::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .04; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h160v160H0z' filter='url(%23n)'/%3E%3C/svg%3E"); mask-image: linear-gradient(#000, transparent); }
+/* Ruled like the project grid: square corners, flat white, one line weight.
+   Dark for the panel and the shot in view, pale for the rules inside it. */
+.overlay { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 24px; background: #310c5d26; --rule: 1.5px; --line: #310c5d; --line-soft: #d8cbe3; }
+.panel { position: relative; isolation: isolate; display: flex; flex-direction: column; width: 100%; max-width: 1160px; max-height: calc(100dvh - 48px); overflow: hidden; border: var(--rule) solid var(--line); background: #fff; color: #310c5d; font-family: var(--font-inter), sans-serif; }
+.header { position: relative; flex-shrink: 0; padding: 28px 88px 24px 32px; border-bottom: var(--rule) solid var(--line-soft); }
 /* Header hierarchy: title, then what we did (subtitle), then the quieter
    category and status line. */
 .heading { display: flex; min-width: 0; flex-direction: column; }
 .title { margin: 0; font-size: clamp(30px, 4vw, 42px); font-weight: 450; letter-spacing: -.06em; line-height: 1.05; overflow-wrap: anywhere; }
 .subtitle { margin: 10px 0 0; color: #5d4a6e; font-size: 16px; letter-spacing: -.015em; line-height: 1.4; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; color: #9a88a8; font-size: 11px; letter-spacing: .08em; line-height: 1.5; text-transform: uppercase; }
-.tag { display: inline-block; width: fit-content; padding: 3px 8px; border-radius: 999px; background: #f3eef6; color: #80698f; font-size: 10px; line-height: 1.5; letter-spacing: .08em; }
-.close { display: grid; flex-shrink: 0; place-items: center; width: 44px; height: 44px; border: 1px solid #e9e3ef; border-radius: 50%; background: #fff; color: #705582; cursor: pointer; transition: background 180ms ease, color 180ms ease; }
+.tag { display: inline-block; width: fit-content; padding: 3px 8px; background: #f3eef6; color: #80698f; font-size: 10px; line-height: 1.5; letter-spacing: .08em; }
+/* A cell in the panel's corner. */
+.close { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 56px; height: 56px; border: solid var(--line-soft); border-width: 0 0 var(--rule) var(--rule); background: #fff; color: #705582; cursor: pointer; transition: background 180ms ease, color 180ms ease; }
 .close:hover { background: #f6f2f8; color: #310c5d; }
-.body { display: grid; min-height: 0; gap: 32px; padding: 28px 32px 36px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d9cde2 transparent; }
-.gallery { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.body { display: grid; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d9cde2 transparent; }
+.gallery { min-width: 0; display: flex; flex-direction: column; padding: 28px 32px 36px; }
+.writeup { display: flex; min-width: 0; flex-direction: column; gap: 28px; padding: 28px 32px 36px; }
 /* Every preview tile is drawn at 16:10, so the stage and thumbnails match it
    exactly; a different ratio crops the edge of each shot. */
-.stage { position: relative; overflow: hidden; border: 1px solid #eee8f2; border-radius: 12px; aspect-ratio: 16 / 10; background: #f7f4f9; }
+.stage { position: relative; overflow: hidden; border: var(--rule) solid var(--line-soft); aspect-ratio: 16 / 10; background: #f7f4f9; }
 .stageFrame { width: 100%; height: 100%; cursor: zoom-in; }
-.stageFrame > *, .stage > :first-child { width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
-.expand { position: absolute; top: 10px; right: 10px; z-index: 6; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #e9e3efcc; border-radius: 50%; background: #ffffffd9; color: #310c5d; cursor: zoom-in; opacity: .85; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: opacity 180ms ease, background 180ms ease; }
+/* Two classes, to beat the previews' own rounding whatever order styles load. */
+.stage .stageFrame > *, .stage > :first-child { width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.expand { position: absolute; top: 0; right: 0; z-index: 6; display: grid; place-items: center; width: 40px; height: 40px; border: solid var(--line-soft); border-width: 0 0 var(--rule) var(--rule); background: #ffffffd9; color: #310c5d; cursor: zoom-in; opacity: .85; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: opacity 180ms ease, background 180ms ease; }
 .stage:hover .expand, .expand:focus-visible { opacity: 1; background: #fff; }
 .lightbox { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 64px 72px; background: #1a0d2bf2; cursor: zoom-out; }
-.lightboxImage { width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 128px); border-radius: 10px; background: #f7f4f9; cursor: default; }
-.lightboxFrame { width: min(100%, calc((100dvh - 128px) * 1.6)); aspect-ratio: 16 / 10; overflow: hidden; border-radius: 12px; background: #f7f4f9; cursor: default; }
-.lightboxFrame > * { width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
-.lightboxButton { position: fixed; z-index: 91; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #ffffff40; border-radius: 50%; background: #ffffff1a; color: #fff; cursor: pointer; transition: background 180ms ease; }
+.lightboxImage { width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 128px); background: #f7f4f9; cursor: default; }
+.lightboxFrame { width: min(100%, calc((100dvh - 128px) * 1.6)); aspect-ratio: 16 / 10; overflow: hidden; background: #f7f4f9; cursor: default; }
+.lightbox .lightboxFrame > * { width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.lightboxButton { position: fixed; z-index: 91; display: grid; place-items: center; width: 44px; height: 44px; border: var(--rule) solid #ffffff40; background: #ffffff1a; color: #fff; cursor: pointer; transition: background 180ms ease; }
 .lightboxButton:hover, .lightboxButton:focus-visible { background: #ffffff33; }
 .lightboxClose { top: 14px; right: 14px; }
 .lightboxPrev { top: 50%; left: 14px; transform: translateY(-50%); }
 .lightboxNext { top: 50%; right: 14px; transform: translateY(-50%); }
 .lightboxCount { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); color: #ffffffb3; font-size: 12px; letter-spacing: .1em; }
-.thumbnail { position: relative; min-height: 44px; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 8px; border: 2px solid transparent; background: #f4eff7; cursor: pointer; transition: border-color 180ms ease, opacity 180ms ease; }
-/* Arrows over the ends of the thumbnail strip while it can scroll that way. */
+/* One joined strip under the stage. Neighbours share a line, and the shot in
+   view lays its dark one on top. */
+.thumbs { margin-top: calc(-1 * var(--rule)); }
+.thumbnail { position: relative; z-index: 0; min-height: 44px; aspect-ratio: 16 / 10; overflow: hidden; border: var(--rule) solid var(--line-soft); background: #fff; cursor: pointer; transition: border-color 180ms ease; }
+.thumbnail + .thumbnail { margin-left: calc(-1 * var(--rule)); }
+.thumbnail > * { transition: opacity 180ms ease; }
+.thumbnail .thumbScale > * { border: 0; border-radius: 0; box-shadow: none; }
+/* Cells closing the ends of the thumbnail strip while it can scroll that way. */
 .thumbWrap { position: relative; }
-.thumbArrow { position: absolute; top: calc(50% - 2px); z-index: 12; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #e9e3ef; border-radius: 50%; background: #fff; color: #310c5d; box-shadow: 0 6px 16px -6px #310c5d40; cursor: pointer; transform: translateY(-50%); transition: background 180ms ease, border-color 180ms ease; }
-.thumbArrow:hover { background: #f6f2f8; border-color: #c5b1d3; }
-.thumbPrev { left: -10px; }
-.thumbNext { right: -10px; }
-.selected { border-color: #79529a; opacity: 1; }
-.unselected { border-color: #e9e3ef; opacity: .65; }
-.unselected:hover, .unselected:focus-visible { opacity: 1; }
-.liveLink { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border-bottom: 1px solid #c5b1d3; color: #310c5d; font-size: 15px; overflow-wrap: anywhere; }
+.thumbArrow { position: absolute; top: calc(-1 * var(--rule)); bottom: 0; z-index: 12; display: grid; place-items: center; width: 32px; border: var(--rule) solid var(--line-soft); background: #fff; color: #310c5d; cursor: pointer; transition: background 180ms ease; }
+.thumbArrow:hover { background: #f6f2f8; }
+.thumbPrev { left: 0; }
+.thumbNext { right: 0; }
+.selected { z-index: 1; border-color: var(--line); }
+.unselected > * { opacity: .65; }
+.unselected:is(:hover, :focus-visible) > * { opacity: 1; }
+.liveLink { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border-bottom: var(--rule) solid #a57fcb; color: #310c5d; font-size: 15px; overflow-wrap: anywhere; }
 .liveLink:hover { border-color: #310c5d; }
 .legalLinks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: #80698f; font-size: 12px; }
 .legalLink { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 4px; }
@@ -50,12 +60,14 @@
 .detailHeading:first-child { margin-top: 0; }
 .close, .thumbnail { user-select: none; -webkit-user-select: none; }
 .panel :is(button, a):focus-visible { outline: 2px solid #79529a; outline-offset: 3px; }
+/* These sit against a clipped edge, so their ring goes inside. */
+.panel :is(.close, .thumbnail, .thumbArrow, .expand):focus-visible { outline-offset: -6px; }
 /* Side by side from tablet width, so the write-up starts beside the image
    instead of below it. Stacked (phones), the image is capped so the write-up
    still starts on screen; its width follows the cap to keep 16:10. */
-@media (min-width: 768px) { .body { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 28px; } }
-@media (min-width: 1024px) { .body { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 36px; } }
-@media (max-width: 767px) { .stage { width: min(100%, calc(40dvh * 1.6)); margin-inline: auto; } }
+@media (min-width: 768px) { .body { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } .gallery { padding-right: 28px; } .writeup { padding-left: 28px; border-left: var(--rule) solid var(--line-soft); } }
+@media (min-width: 1024px) { .body { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); } }
+@media (max-width: 767px) { .gallery { width: min(100%, calc(40dvh * 1.6 + 64px)); margin-inline: auto; padding-bottom: 0; } }
 /* Fade over the bottom edge while more of the write-up sits below. */
 .moreFade { position: absolute; right: 0; bottom: 0; left: 0; z-index: 2; display: flex; justify-content: center; align-items: flex-end; height: 64px; padding-bottom: 8px; background: linear-gradient(#ffffff00, #fffffff2 70%); color: #8a7799; pointer-events: none; opacity: 0; transition: opacity 200ms ease; }
 .moreFade[data-visible='true'] { opacity: 1; }
@@ -63,9 +75,10 @@
   .overlay { padding: 10px; }
   .lightbox { padding: 64px 10px; }
   .lightboxPrev, .lightboxNext { top: auto; bottom: 10px; transform: none; }
-  .panel { max-height: calc(100dvh - 20px); border-radius: 18px; }
-  .header { gap: 16px; padding: 20px 18px 18px; }
-  .body { gap: 26px; padding: 20px 18px max(28px, env(safe-area-inset-bottom)); }
+  .panel { max-height: calc(100dvh - 20px); }
+  .header { padding: 20px 68px 18px 18px; }
+  .gallery { padding: 18px 18px 0; }
+  .writeup { padding: 22px 18px max(28px, env(safe-area-inset-bottom)); }
   .description { font-size: 14px; line-height: 1.8; }
   .subtitle { margin-top: 8px; font-size: 14px; }
   .meta { margin-top: 12px; font-size: 10px; }

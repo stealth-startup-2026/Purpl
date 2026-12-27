@@ -305,9 +305,9 @@ export function ProjectModal({ project, onClose }: Props) {
             <div
               ref={thumbsRef}
               className={cn(
-                "gap-2",
+                styles.thumbs,
                 renderProject.gallery.length > 4
-                  ? "flex overflow-x-auto pb-1 [scrollbar-width:thin]"
+                  ? "flex overflow-x-auto [scrollbar-width:none]"
                   : "grid grid-cols-4",
               )}
             >
@@ -321,7 +321,7 @@ export function ProjectModal({ project, onClose }: Props) {
                   className={cn(
                     styles.thumbnail,
                     renderProject.gallery.length > 4 &&
-                      "shrink-0 basis-[calc((100%-1.5rem)/4.4)]",
+                      "shrink-0 basis-[calc(100%/4.4)]",
                     i === activeIdx
                       ? styles.selected
                       : styles.unselected,
@@ -342,7 +342,7 @@ export function ProjectModal({ project, onClose }: Props) {
                       <span aria-hidden="true" className="absolute inset-0 bg-black/15" />
                       <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
                         <span
-                          className="flex h-6 w-6 items-center justify-center rounded-full border border-white/45 bg-white/20 backdrop-blur-sm"
+                          className="flex h-6 w-6 items-center justify-center border border-white/45 bg-white/20 backdrop-blur-sm"
                           style={{ WebkitBackdropFilter: "blur(4px)" }}
                         >
                           <span
@@ -365,7 +365,7 @@ export function ProjectModal({ project, onClose }: Props) {
                        captures clicks. */
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute left-0 top-0 origin-top-left"
+                      className={cn(styles.thumbScale, "pointer-events-none absolute left-0 top-0 origin-top-left")}
                       style={{
                         width: "500%",
                         height: "500%",
@@ -375,7 +375,7 @@ export function ProjectModal({ project, onClose }: Props) {
                       {item.node}
                     </div>
                   )}
-                  <span className="absolute bottom-1.5 left-1.5 z-10 inline-flex rounded-[3px] bg-black/55 px-1.5 py-0.5 text-[0.55rem] uppercase tracking-[0.22em] font-light text-white/85 backdrop-blur-sm">
+                  <span className="absolute bottom-1.5 left-1.5 z-10 inline-flex bg-black/55 px-1.5 py-0.5 text-[0.55rem] uppercase tracking-[0.22em] font-light text-white/85 backdrop-blur-sm">
                     {item.id}
                   </span>
                 </button>
@@ -394,7 +394,7 @@ export function ProjectModal({ project, onClose }: Props) {
             </div>
           </div>
 
-          <div className="flex flex-col gap-7">
+          <div className={styles.writeup}>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
               {renderProject.liveUrl ? (
                 [

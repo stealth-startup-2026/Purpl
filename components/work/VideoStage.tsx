@@ -90,7 +90,7 @@ export function VideoStage({
       <span className="absolute inset-0 bg-[rgba(8,5,20,0.18)] transition-colors group-hover:bg-[rgba(8,5,20,0.08)]" />
       <span className="absolute inset-0 flex items-center justify-center">
         <span
-          className="flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full border border-white/45 bg-white/[0.16] backdrop-blur-md transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110"
+          className="flex h-[4.5rem] w-[4.5rem] items-center justify-center border border-white/45 bg-white/[0.16] backdrop-blur-md transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110"
           style={{ WebkitBackdropFilter: "blur(6px)" }}
         >
           {/* Play triangle */}
