@@ -10,8 +10,6 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/work", destination: "/#folder-projects", permanent: true },
-      // Inner West Volley now lives on the ProVolley card.
-      { source: "/innerwest", destination: "/provolley", permanent: true },
     ];
   },
 };

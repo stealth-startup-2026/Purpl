@@ -157,8 +157,6 @@ const SHOWCASE_BG = "#ebebe8";
 const MAXE_PAGE_BG = "#ffffff";
 const MAXE_VISUALISER_BG = "#f4f2ee";
 const FRAMED_PAGE_BG = "#161614";
-// Inner West Volley pages sit on the site's pale blue-grey background.
-const INNERWEST_PAGE_BG = "#eef2f7";
 const terminlOverview = (
   <ImagePreview
     src="/projects/terminl/overview.png"
@@ -439,24 +437,21 @@ const projectsUnordered: Project[] = [
   },
   {
     id: "provolley",
-    // Non-breaking spaces keep "Inner West Volley" together when the title wraps.
-    brand: "ProVolley + Inner\u00a0West\u00a0Volley",
-    subtitle: "Websites for both clubs",
+    brand: "ProVolley",
+    subtitle: "Volleyball academy website",
     category: "client work",
     description:
-      "One of the most reputable clubs in the Premier Volleyball League and Sydney Volleyball League, plus its Inner West Volley club.",
-    // Longer write-up parked in docs/copy/provolley-writeup.md. Inner West
-    // Volley used to be its own card; it now lives here as ProVolley's club.
+      "One of Sydney's most reputable volleyball clubs, with players who have gone on to the Volleyroos, professional contracts and college programs overseas.",
+    // Achievements are from the club's own accomplishments and news pages
+    // (Dec 2026). Longer write-up parked in docs/copy/provolley-writeup.md.
     detail: [
-      { heading: "ProVolley" },
-      "ProVolley Academy is one of Sydney's most reputable volleyball clubs, with teams across the Premier and Sydney Volleyball Leagues and Volleyball Australia-accredited coaches. Its pathways run from junior development through to state, national and overseas college programs. Live at provolley.com.au since September 2026.",
-      { heading: "Inner West Volley" },
-      "ProVolley's Inner West club: inclusive indoor and beach volleyball for juniors through to seniors. Live at innerwestvolley.com.au since September 2026.",
+      "ProVolley Academy is one of Sydney's most reputable volleyball clubs, with men's and women's teams in the Premier Volleyball League and coaches accredited by Volleyball Australia.",
+      "Its players have gone on to the Volleyroos, junior Australian teams, professional contracts and college programs overseas. In 2026, five were named in the NSW Phoenix women's squad for the Australian Volleyball Super League.",
+      "We rebuilt the website to match that standing. Ladders and results come straight from Volleyball NSW, so each team's page shows its real season record. Live at provolley.com.au since September 2026.",
     ],
     preview: provolleyPreview,
     liveUrl: "https://provolley.com.au",
     liveLabel: "provolley.com.au",
-    moreLiveLinks: [{ label: "innerwestvolley.com.au", href: "https://innerwestvolley.com.au" }],
     gallery: [
       { id: "01", alt: "ProVolley home page on desktop and phone", node: provolleyPreview },
       {
@@ -492,33 +487,6 @@ const projectsUnordered: Project[] = [
           <ImagePreview
             src="/projects/provolley/desktop-rankings.jpg"
             alt="ProVolley team rankings and statistics table on desktop with played, wins, losses, win rate, points and ladder position for every team"
-            width={2560}
-            height={1600}
-            background={SHOWCASE_BG}
-          />
-        ),
-      },
-      { id: "05", alt: "Inner West Volley home page on desktop and phone", node: innerwestPreview },
-      {
-        id: "06",
-        alt: "home, programs and teams pages on phones",
-        node: (
-          <ImagePreview
-            src="/projects/innerwest/mobile.jpg"
-            alt="Inner West Volley on three phones: the Your favourite volleyball club in Sydney home page, the programs page and the teams page"
-            width={2560}
-            height={1600}
-            background={SHOWCASE_BG}
-          />
-        ),
-      },
-      {
-        id: "07",
-        alt: "teams page with season records",
-        node: (
-          <ImagePreview
-            src="/projects/innerwest/desktop-teams.jpg"
-            alt="Inner West Volley teams page on desktop, with each team's season record fed from Volleyball NSW"
             width={2560}
             height={1600}
             background={SHOWCASE_BG}
@@ -584,32 +552,46 @@ const projectsUnordered: Project[] = [
   {
     id: "innerwest",
     brand: "Inner West Volley",
+    subtitle: "Volleyball club website",
     category: "client work",
-    // Merged into the ProVolley card 18 Oct 2026; /innerwest redirects there.
-    archived: true,
     description:
       "Sydney's Inner West volleyball club, inclusive indoor and beach volleyball for juniors through to seniors.",
-    detail: ["Live at innerwestvolley.com.au since September 2026."],
+    detail: [
+      "ProVolley's Inner West club: inclusive indoor and beach volleyball for juniors through to seniors. Live at innerwestvolley.com.au since September 2026.",
+    ],
     preview: innerwestPreview,
     liveUrl: "https://innerwestvolley.com.au",
     liveLabel: "innerwestvolley.com.au",
     gallery: [
-      { id: "01", alt: "Inner West Volley homepage hero", node: innerwestPreview },
+      { id: "01", alt: "Inner West Volley home page on desktop and phone", node: innerwestPreview },
       {
         id: "02",
-        alt: "programs section with junior and camp cards",
+        alt: "home, programs and teams pages on phones",
         node: (
           <ImagePreview
-            src="/projects/innerwest/programs.jpg"
-            alt="Inner West Volley programs section: Junior Advanced Program, Junior Development Program and School Holiday Camps cards"
+            src="/projects/innerwest/mobile.jpg"
+            alt="Inner West Volley on three phones: the Your favourite volleyball club in Sydney home page, the programs page and the teams page"
             width={2560}
             height={1600}
-            background={INNERWEST_PAGE_BG}
+            background={SHOWCASE_BG}
           />
         ),
       },
       {
         id: "03",
+        alt: "teams page with season records",
+        node: (
+          <ImagePreview
+            src="/projects/innerwest/desktop-teams.jpg"
+            alt="Inner West Volley teams page on desktop, with each team's season record fed from Volleyball NSW"
+            width={2560}
+            height={1600}
+            background={SHOWCASE_BG}
+          />
+        ),
+      },
+      {
+        id: "04",
         alt: "events calendar",
         node: (
           <ImagePreview
@@ -618,19 +600,6 @@ const projectsUnordered: Project[] = [
             width={2560}
             height={1600}
             background="#ffffff"
-          />
-        ),
-      },
-      {
-        id: "04",
-        alt: "teams page with season records",
-        node: (
-          <ImagePreview
-            src="/projects/innerwest/teams.jpg"
-            alt="Inner West Volley teams page with each team's season record fed from Volleyball NSW"
-            width={2560}
-            height={1600}
-            background={INNERWEST_PAGE_BG}
           />
         ),
       },
@@ -1133,12 +1102,13 @@ const WORK_ORDER = [
   // More from the folder.
   "framed",
   "caat",
+  // Eighth, which is the box under ProVolley, its parent club, on the grid.
+  "innerwest",
   "volleytube",
   "moup",
   "lunch-dossier",
   "terminl",
   "purpl-hq",
-  "innerwest",
 ];
 
 /**

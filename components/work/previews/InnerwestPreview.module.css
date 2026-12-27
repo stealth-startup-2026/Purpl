@@ -13,3 +13,18 @@
   object-position: center;
   display: block;
 }
+
+/* Moved by background position: a transform would soften the shot meanwhile. */
+.wipe {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 50%, #0aa5dc 50.1%) 0 0 / 250% 100% no-repeat;
+}
+
+@media (hover: hover) {
+  :global(a):is(:hover, :focus-visible) .wipe { background-position: 100% 0; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .wipe { transition: background-position 700ms cubic-bezier(.4, 0, .2, 1); }
+}

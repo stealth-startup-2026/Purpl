@@ -7,6 +7,7 @@ import styles from "./InnerwestPreview.module.css";
  * Preview tile for Inner West Volley (client work, live at innerwestvolley.com.au).
  * The home page on desktop and phone, captured from the live site and framed on
  * a ground in the brand colour (desktop 1440x900 @2x, phone 390x844 @3x).
+ * On hover the ground wipes to the club's bright blue, behind the screens.
  */
 export function InnerwestPreview() {
   return (
@@ -19,6 +20,7 @@ export function InnerwestPreview() {
         className={styles.image}
         priority
       />
+      <span className={base.shotGround}><span className={styles.wipe} /></span>
     </div>
   );
 }
