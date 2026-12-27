@@ -40,9 +40,9 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
   const items = useMemo<Item[]>(() => (DEV ? withPlaceholders(projects, testSize) : projects), [projects, testSize]);
 
   // The best card fades in alone at the top centre with the rest stacked behind
-  // it. Then it splits down the centre line and the stack spreads in one motion,
-  // each card going straight to its own cell, the left half mirroring the
-  // right. Better work lies over the rest, and cards keep their size throughout.
+  // it. The stack then fans out sideways, the left half mirroring the right, and
+  // starts to drop shortly after, so the two movements overlap. Every card stays
+  // whole, with better work lying over the rest.
   useLayoutEffect(() => {
     if (!open || !grid.current) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -52,38 +52,34 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
     const cards = Array.from(element.children)
       .map((card) => ({ card, box: card.getBoundingClientRect() }));
     const appear = { delay: 80, duration: 240 };
-    const spread = { delay: appear.delay + appear.duration, duration: 950 };
-    const total = spread.delay + spread.duration;
+    const across = { delay: appear.delay + appear.duration, duration: 760 };
+    const down = { delay: across.delay + 200, duration: 800 };
+    const total = down.delay + down.duration;
+    const easing = "cubic-bezier(.45,0,.15,1)";
     const drops = cards.flatMap(({ card, box }) => {
       const fromMiddle = box.left + box.width / 2 - middle;
       const outer = Math.abs(fromMiddle) > box.width;
       const left = fromMiddle < 0;
       const y = bounds.top - box.top;
-      const stacked = `translate(${-fromMiddle}px, ${y}px)`;
       // Held to the end, so no card changes layer while others are moving.
       const rowsBelow = Math.round((bounds.bottom - box.bottom) / box.height);
-      const zIndex = 4 + 4 * rowsBelow + (outer ? 0 : 2) + (left ? 0 : 1);
+      const zIndex = 4 + 4 * rowsBelow + (outer ? 0 : 2) + (left ? 1 : 0);
       const layer = card.animate([{ zIndex }, { zIndex }], total);
-      const move = card.animate(
-        // The right card of a middle pair lies over the left one but is cut at
-        // the centre line, so each half opens out by the same amount.
-        left || outer
-          ? [{ transform: stacked }, { transform: "none" }]
-          : [
-            { transform: stacked, clipPath: `inset(-1px -1px -1px ${box.width / 2}px)` },
-            { transform: "none", clipPath: "inset(-1px)" },
-          ],
-        { ...spread, easing: "cubic-bezier(.5,0,.15,1)", fill: "backwards" },
+      const slide = card.animate(
+        [{ translate: `${-fromMiddle}px` }, { translate: "0px" }],
+        { ...across, easing, fill: "backwards" },
+      );
+      const drop = card.animate(
+        [{ transform: `translateY(${y}px)` }, { transform: "none" }],
+        { ...down, easing, fill: "backwards" },
       );
       // The rest stay hidden until the first card is solid enough to cover them.
-      const top = Math.abs(y) < 1 && !outer;
-      const reveal = !top ? { delay: spread.delay, duration: 1 }
-        : left ? appear : { delay: spread.delay - 40, duration: 200 };
+      const lead = left && !outer && Math.abs(y) < 1;
       const show = card.animate(
         [{ opacity: 0 }, { opacity: 1 }],
-        { ...reveal, easing: "ease-out", fill: "backwards" },
+        { ...(lead ? appear : { delay: across.delay, duration: 1 }), easing: "ease-out", fill: "backwards" },
       );
-      return [layer, move, show];
+      return [layer, slide, drop, show];
     });
     // Cards ignore the pointer's hover until the last row has landed.
     element.dataset.opening = "";
