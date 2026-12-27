@@ -231,6 +231,7 @@ const projectsUnordered: Project[] = [
   {
     id: "caat",
     brand: "caat",
+    subtitle: "University application tracker",
     category: "in-house",
     description:
       "A college application platform where students track every deadline, essay, scholarship, and document, all in one place.",
@@ -308,6 +309,7 @@ const projectsUnordered: Project[] = [
   {
     id: "moup",
     brand: "moup",
+    subtitle: "Head-to-head film ranking app",
     category: "in-house",
     description:
       "Movies Ordered Using Pairwise. A film ranking app that replaces broken star ratings with head-to-head comparisons. Pick this or that, and build an ordered list of your favourites.",
@@ -364,6 +366,7 @@ const projectsUnordered: Project[] = [
   {
     id: "volleytube",
     brand: "volleytube",
+    subtitle: "Sydney volleyball results app",
     category: "in-house",
     description:
       "A community sports app for Sydney volleyball: match results, video clips, and player profiles across the PVL, SVL, and YSVL leagues.",
@@ -697,6 +700,7 @@ const projectsUnordered: Project[] = [
   {
     id: "lunch-dossier",
     brand: "the lunch dossier",
+    subtitle: "Team lunch picker and archive",
     category: "in-house",
     description:
       "A small dossier for the team-lunch ritual: rotate who picks, run quick votes, and keep an honest archive of where your team has eaten.",
@@ -757,7 +761,7 @@ const projectsUnordered: Project[] = [
   },
   {
     id: "maxe",
-    brand: "MAXe website",
+    brand: "MAXe Website",
     subtitle: "3D website for a modular shelving system",
     category: "client work",
     description:
