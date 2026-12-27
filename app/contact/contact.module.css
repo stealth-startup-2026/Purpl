@@ -13,9 +13,9 @@
 .channel:first-child .arrow { top: 34px; right: 36px; }
 .channel:first-child .label, .channel:first-child .label svg, .channel:first-child .arrow { color: #d8cbe3; }
 
-a.channel:hover { background: #310c5d; color: #fff; }
+/* Lighter than the solid cell, so a hovered card never runs into it. */
+a.channel:hover, a.channel:first-child:hover { background: #582b85; color: #fff; }
 a.channel:hover .label, a.channel:hover .label svg, a.channel:hover .arrow { color: #d8cbe3; }
-a.channel:first-child:hover { background: #582b85; }
 a.channel:hover .arrow { transform: translate(3px, -3px); }
 .channels a.channel:focus-visible { outline: 2px solid #6b3f94; outline-offset: -7px; border-radius: 0; }
 .channels a.channel:first-child:focus-visible { outline-color: #fff; }
