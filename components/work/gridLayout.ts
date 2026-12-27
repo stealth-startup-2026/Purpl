@@ -1,5 +1,5 @@
 /**
- * Where each project goes on the desktop grid, and how strongly it is tinted.
+ * Where each project goes on the desktop grid, and how heavy its border is.
  * The order of WORK_ORDER in `projects.tsx` is the only input: rows of four
  * identical boxes fill from the top, each from the middle outwards.
  */

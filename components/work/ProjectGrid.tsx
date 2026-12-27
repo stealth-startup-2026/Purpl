@@ -15,11 +15,9 @@ interface Item {
   placeholder?: boolean;
 }
 
-/* Development only: compare the two tints, and see the grid hold more projects. */
+/* Development only: see how the grid holds more projects. */
 const DEV = process.env.NODE_ENV === "development";
 const TEST_SIZES = [0, 14, 18, 24];
-type Tint = "purple" | "grey";
-const TINTS: [Tint, string][] = [["purple", "Purple"], ["grey", "Grey"]];
 function withPlaceholders(projects: Item[], total: number): Item[] {
   const extra = Array.from({ length: Math.max(0, total - projects.length) }, (_, index): Item => ({
     id: `placeholder-${index}`,
@@ -34,11 +32,10 @@ function withPlaceholders(projects: Item[], total: number): Item[] {
 /**
  * Desktop view of the project folder: a flat, ruled grid with the best work at
  * the top and in the middle (see `gridLayout.ts`). Every box is identical,
- * a whole picture over a title, on a tint that fades out from the top centre.
+ * a whole picture over a title, in a border that gets lighter out from the top centre.
  */
 export function ProjectGrid({ projects, open }: { projects: Project[]; open: boolean }) {
   const [testSize, setTestSize] = useState(0);
-  const [tint, setTint] = useState<Tint>("purple");
   const grid = useRef<HTMLDivElement>(null);
   const items = useMemo<Item[]>(() => (DEV ? withPlaceholders(projects, testSize) : projects), [projects, testSize]);
 
@@ -78,7 +75,7 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
 
   return (
     <div className={styles.root}>
-      <div ref={grid} className={styles.grid} data-tint={tint}>
+      <div ref={grid} className={styles.grid}>
         {items.map((item, index) => {
           return (
             <Link
@@ -105,13 +102,7 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
       </div>
 
       {DEV && open && (
-        <div className={styles.dev} role="group" aria-label="Preview options (development only)">
-          {TINTS.map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={tint === value} onClick={() => setTint(value)}>
-              {label}
-            </button>
-          ))}
-          <i aria-hidden="true" />
+        <div className={styles.dev} role="group" aria-label="Preview more projects (development only)">
           {TEST_SIZES.map((size) => (
             <button key={size} type="button" aria-pressed={testSize === size} onClick={() => setTestSize(size)}>
               {size || projects.length} projects
