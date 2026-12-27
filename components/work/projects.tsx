@@ -768,7 +768,10 @@ const projectsUnordered: Project[] = [
       "One modular shelving system for shop floors, stockrooms, garages and walk-in wardrobes, built around 40 mm slotted posts.",
     detail: [
       "Live at maxe.com.au.",
-      "Nine spaces fitted out in 3D, from fashion retail to a pharmacy.",
+      { heading: "3D and rendering" },
+      "MAXe's Revit and CAD files became a library of 3D parts, shared by the website and the Visualiser. The shelving you see is the real system, down to the slots in the posts.",
+      "The home page film is a 142-second loop: a crate opens, the parts lift out and assemble in the order an installer would fit them, then it all packs away for the next space. We rendered it frame by frame in Blender, 4,272 frames in all.",
+      "We also rendered nine spaces, from fashion retail to a pharmacy, with the same lens, eye-level height and camera angle, so they sit together as one set.",
     ],
     archived: !MAXE_NAMED,
     preview: maxePreview,
