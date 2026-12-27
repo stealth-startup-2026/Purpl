@@ -1,6 +1,6 @@
 .tile { background: #e9e8e8; }
 
-.styled { clip-path: inset(0 0 0 50%); }
+.after { clip-path: inset(0 0 0 50%); }
 
 .line {
   position: absolute;
@@ -14,11 +14,11 @@
 }
 
 @media (hover: hover) {
-  :global(a):is(:hover, :focus-visible) .styled { clip-path: inset(0); }
+  :global(a):is(:hover, :focus-visible) .after { clip-path: inset(0); }
   :global(a):is(:hover, :focus-visible) .line { left: -2%; }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .styled { transition: clip-path 800ms cubic-bezier(.4, 0, .2, 1); }
+  .after { transition: clip-path 800ms cubic-bezier(.4, 0, .2, 1); }
   .line { transition: left 800ms cubic-bezier(.4, 0, .2, 1); }
 }

@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import base from "./preview-base.module.css";
@@ -10,7 +13,12 @@ import styles from "./MaxeVisualiserPreview.module.css";
  *
  * "Placing a bay": a whole store built in the app, cut out like a scale
  * model, with one bay held above the floor over its footprint. On hover the
- * bay lowers into place. The client's logo sits top left, as on the MAXe tile.
+ * bay lowers into place, then the room turns 14 degrees. The client's logo sits
+ * top left.
+ *
+ * The turn is 24 frames of the same scene in one tall picture, stepped through
+ * by background position. It is fetched on the first hover; until it is there
+ * the bay just lowers.
  *
  * Both layers are the app's own 3D scene rendered from one camera with a
  * transparent background: the store (with the bay's floor shadow) and the
@@ -42,54 +50,84 @@ const BAY_TOP: Points = [
 
 const polygon = (points: Points) => points.map((point) => point.join(",")).join(" ");
 
+const TURN = "/projects/maxe-visualiser/thumb-turn.webp";
+
 export function MaxeVisualiserPreview() {
+  const tile = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const card = tile.current?.closest("a");
+    if (!card) return;
+    const load = () => {
+      if (!matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) return;
+      stopListening();
+      const frames = new window.Image();
+      frames.src = TURN;
+      frames.decode().then(
+        () => tile.current?.setAttribute("data-turns", ""),
+        () => {},
+      );
+    };
+    const stopListening = () => {
+      card.removeEventListener("pointerenter", load);
+      card.removeEventListener("focus", load);
+    };
+    card.addEventListener("pointerenter", load);
+    card.addEventListener("focus", load);
+    return stopListening;
+  }, []);
+
   return (
     <div
+      ref={tile}
       className={cn(base.tile, family.tile, family.neutral, family.grain, styles.tile)}
       aria-hidden="true"
     >
       <div className={cn(family.contact, styles.contact)} />
-      <Image
-        src="/projects/maxe-visualiser/thumb-store.webp"
-        alt=""
-        fill
-        unoptimized
-        sizes="716px"
-        className={family.fill}
-      />
-      <svg className={styles.overlay} viewBox="0 0 100 62.5">
-        <polygon className={styles.footprint} points={polygon(FOOTPRINT)} />
-        <g className={styles.drops}>
-          {FOOTPRINT.map(([x, y], i) => (
-            <line key={x} x1={x} y1={y} x2={BAY_BOTTOM[i][0]} y2={BAY_BOTTOM[i][1]} />
-          ))}
-        </g>
-      </svg>
-      <div className={styles.bay}>
+      <div className={styles.still}>
         <Image
-          src="/projects/maxe-visualiser/thumb-bay.webp"
+          src="/projects/maxe-visualiser/thumb-store.webp"
           alt=""
           fill
           unoptimized
           sizes="716px"
           className={family.fill}
         />
-        {/* The app's selection box; the back edges stay hidden by the bay. */}
         <svg className={styles.overlay} viewBox="0 0 100 62.5">
-          <polygon className={styles.box} points={polygon(BAY_TOP)} />
-          <polyline className={styles.box} points={polygon(BAY_BOTTOM.slice(1))} />
-          {BAY_BOTTOM.slice(1).map(([x, y], i) => (
-            <line
-              key={x}
-              className={styles.box}
-              x1={x}
-              y1={y}
-              x2={BAY_TOP[i + 1][0]}
-              y2={BAY_TOP[i + 1][1]}
-            />
-          ))}
+          <polygon className={styles.footprint} points={polygon(FOOTPRINT)} />
+          <g className={styles.drops}>
+            {FOOTPRINT.map(([x, y], i) => (
+              <line key={x} x1={x} y1={y} x2={BAY_BOTTOM[i][0]} y2={BAY_BOTTOM[i][1]} />
+            ))}
+          </g>
         </svg>
+        <div className={styles.bay}>
+          <Image
+            src="/projects/maxe-visualiser/thumb-bay.webp"
+            alt=""
+            fill
+            unoptimized
+            sizes="716px"
+            className={family.fill}
+          />
+          {/* The app's selection box; the back edges stay hidden by the bay. */}
+          <svg className={styles.overlay} viewBox="0 0 100 62.5">
+            <polygon className={styles.box} points={polygon(BAY_TOP)} />
+            <polyline className={styles.box} points={polygon(BAY_BOTTOM.slice(1))} />
+            {BAY_BOTTOM.slice(1).map(([x, y], i) => (
+              <line
+                key={x}
+                className={styles.box}
+                x1={x}
+                y1={y}
+                x2={BAY_TOP[i + 1][0]}
+                y2={BAY_TOP[i + 1][1]}
+              />
+            ))}
+          </svg>
+        </div>
       </div>
+      <div className={styles.turn} />
       <div className={styles.logo}>
         <Image
           src="/projects/maxe/logo.png"

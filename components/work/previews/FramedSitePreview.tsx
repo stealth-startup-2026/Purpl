@@ -1,4 +1,4 @@
-import { SiteOnMonitor } from "./SiteOnMonitor";
+import { SiteAndProduct } from "./SiteAndProduct";
 
 /*
  * Preview tile for Framed (client work, live at maxe.com.au/framed): the
@@ -10,11 +10,13 @@ import { SiteOnMonitor } from "./SiteOnMonitor";
  */
 export function FramedSitePreview() {
   return (
-    <SiteOnMonitor
+    <SiteAndProduct
       still="/projects/framed/thumb-frame.webp"
       clip="/projects/framed/thumb-walk.mp4"
       page="/projects/framed/thumb-page.webp"
       headline="/projects/framed/thumb-headline.webp"
+      product={{ src: "/projects/framed/thumb-product.webp", width: 670, height: 900 }}
+      logo={{ src: "/projects/framed/wordmark.svg", width: 555, height: 68 }}
     />
   );
 }

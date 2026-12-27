@@ -5,27 +5,31 @@ import Image from "next/image";
 import { cn } from "@/lib/utils";
 import base from "./preview-base.module.css";
 import family from "./maxe-family.module.css";
-import styles from "./SiteOnMonitor.module.css";
+import styles from "./SiteAndProduct.module.css";
 
 /*
- * A client site on a desktop screen, on the MAXe family's grey ground: a still
- * of its hero under a simplified page. On hover the hero plays, as on the real
+ * A client site top left with a 3D model of the product in front, bottom right
+ * (where the club and shop tiles have the phone), and the client's logo below.
+ * The site is a still of its hero under a simplified page. On hover the hero plays, as on the real
  * site. The clip starts and ends on the still, so it loops without a jump. It
  * is only fetched on the first hover, and never for touch or reduced motion.
  */
-interface SiteOnMonitorProps {
+interface SiteAndProductProps {
   still: string;
   clip: string;
   /** What stays put over the hero: the site's bar, menu and so on. */
   page: string;
   /** A headline that clears once the clip is moving, and is back for its start. */
   headline?: string;
+  /** The product, rendered from its 3D model with a transparent background. */
+  product: { src: string; width: number; height: number };
+  logo: { src: string; width: number; height: number };
 }
 
 /** Seconds at each end of the clip where the headline shows. */
 const HEADLINE_IN = 0.35;
 
-export function SiteOnMonitor({ still, clip: clipSrc, page, headline }: SiteOnMonitorProps) {
+export function SiteAndProduct({ still, clip: clipSrc, page, headline, product, logo }: SiteAndProductProps) {
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -78,7 +82,8 @@ export function SiteOnMonitor({ still, clip: clipSrc, page, headline }: SiteOnMo
 
   return (
     <div className={cn(base.tile, family.tile, family.neutral, family.grain)} aria-hidden="true">
-      <div className={styles.monitor}>
+      <div className={styles.site}>
+        <div className={styles.bar}><i /><i /><i /></div>
         <div className={styles.screen}>
           <Image src={still} alt="" fill unoptimized sizes="608px" className={family.fill} />
           <video
@@ -97,6 +102,9 @@ export function SiteOnMonitor({ still, clip: clipSrc, page, headline }: SiteOnMo
           <Image src={page} alt="" fill unoptimized sizes="608px" className={family.fill} />
         </div>
       </div>
+      <Image {...logo} alt="" unoptimized className={styles.logo} />
+      <div className={cn(family.contact, styles.contact)} />
+      <Image {...product} alt="" unoptimized className={styles.product} />
     </div>
   );
 }

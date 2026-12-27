@@ -1,4 +1,4 @@
-import { SiteOnMonitor } from "./SiteOnMonitor";
+import { SiteAndProduct } from "./SiteAndProduct";
 
 /*
  * Preview tile for MAXe (client work, live at maxe.com.au): a finished wall
@@ -10,10 +10,12 @@ import { SiteOnMonitor } from "./SiteOnMonitor";
  */
 export function MaxeSitePreview() {
   return (
-    <SiteOnMonitor
+    <SiteAndProduct
       still="/projects/maxe/thumb-wall.webp"
       clip="/projects/maxe/thumb-build.mp4"
       page="/projects/maxe/thumb-page.webp"
+      product={{ src: "/projects/maxe/thumb-product.webp", width: 702, height: 900 }}
+      logo={{ src: "/projects/maxe/logo.png", width: 366, height: 80 }}
     />
   );
 }

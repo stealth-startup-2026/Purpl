@@ -15,8 +15,8 @@ export function cellFor(place: number): Cell {
   return { gridColumn: MIDDLE_OUT[place % 4], gridRow: 1 + Math.floor(place / 4) };
 }
 
-/** 1 is top centre, 2 the four boxes around it, 3 everything further out. */
+/** 1 is top centre and the box under the first, 2 the boxes around them, 3 the rest. */
 export function tierFor(place: number): 1 | 2 | 3 {
-  if (place < 2) return 1;
+  if (place < 2 || place === 4) return 1;
   return place < 6 ? 2 : 3;
 }

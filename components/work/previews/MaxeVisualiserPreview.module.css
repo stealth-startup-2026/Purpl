@@ -52,6 +52,19 @@
   inset: 0;
 }
 
+/* The room before it turns, and the frames that take over once the bay is down. */
+.still {
+  position: absolute;
+  inset: 0;
+}
+
+.turn {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: 0 0 / 100% 2400% no-repeat;
+}
+
 /* The client's logo file, black as they use it. */
 .logo {
   position: absolute;
@@ -94,4 +107,30 @@
   :global(a):hover .drops {
     opacity: 0;
   }
+}
+
+/* Down first, then round. Leaving plays it backwards. The frames ease in and
+   out themselves, so the steps are even. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tile[data-turns] .turn {
+    background-image: url("/projects/maxe-visualiser/thumb-turn.webp");
+    transition: background-position 900ms steps(23), opacity 0s 900ms;
+  }
+
+  .tile[data-turns] .still { transition: opacity 0s 900ms; }
+  .tile[data-turns] .bay { transition-delay: 900ms; }
+  .tile[data-turns] .drops { transition-delay: 1100ms; }
+
+  :global(a):is(:hover, :focus-visible) .tile[data-turns] .turn {
+    opacity: 1;
+    background-position: 0 100%;
+    transition: background-position 900ms steps(23) 640ms, opacity 0s 640ms;
+  }
+
+  :global(a):is(:hover, :focus-visible) .tile[data-turns] .still {
+    opacity: 0;
+    transition: opacity 0s 640ms;
+  }
+
+  :global(a):is(:hover, :focus-visible) .tile[data-turns] :is(.bay, .drops) { transition-delay: 0s; }
 }

@@ -1,0 +1,85 @@
+/*
+ * A site with its product in front (MAXe Website, Framed).
+ *
+ * Layout (cqw, tile is 100 x 62.5), after the desktop + phone shots:
+ *   site     x 5.8 to 79.4, y 6 to 49.9: a browser bar over a 16:9 page
+ *   product  right 4, bottom 3.5, 41 high
+ *   logo     x 5.8, centred in the strip under the site
+ */
+
+.site {
+  position: absolute;
+  top: 6cqw;
+  left: 5.8cqw;
+  width: 73.6cqw;
+  overflow: hidden;
+  border-radius: 1.1cqw;
+  box-shadow: 0 2.4cqw 5cqw -1cqw rgba(20, 20, 22, 0.5);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6cqw;
+  height: 2.5cqw;
+  padding-left: 1.4cqw;
+  background: #fff;
+}
+
+.bar i {
+  width: 0.8cqw;
+  height: 0.8cqw;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+.bar i:nth-child(2) { background: #febc2e; }
+.bar i:nth-child(3) { background: #28c840; }
+
+.logo {
+  position: absolute;
+  left: 5.8cqw;
+  bottom: 4.2cqw;
+  width: auto;
+  height: 4.8cqw;
+  max-width: 28cqw;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.product {
+  position: absolute;
+  right: 4cqw;
+  bottom: 3.5cqw;
+  width: auto;
+  height: 41cqw;
+}
+
+.contact {
+  right: 2cqw;
+  bottom: 1.5cqw;
+  width: 36cqw;
+  height: 9cqw;
+}
+
+.screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #8d8782;
+}
+
+/* The still stays underneath, so the clip can fade in over it. */
+.clip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.clip[data-playing] { opacity: 1; }
+
+.headline { transition: opacity 350ms ease; }
+.clip[data-moving] ~ .headline { opacity: 0; }

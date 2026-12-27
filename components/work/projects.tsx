@@ -844,17 +844,17 @@ const projectsUnordered: Project[] = [
   {
     id: "3d-rendering",
     brand: "3D Rendering",
-    subtitle: "Photoreal product renders and film",
+    subtitle: "Custom photoreal product renders",
     category: "client work",
     description:
-      "Photoreal stills, styled spaces and film, made from a product's own engineering files.",
+      "Your product in a photoreal scene, styled in any space you can picture. No photoshoot needed.",
     detail: [
-      "We turn a product's engineering files into photoreal images and film, so a brand can show it in any setting without building a set or booking a shoot.",
+      "We place your product in a custom photoreal scene: a busy shop floor, a finished home, a clean studio. You choose the space, the styling and the light, with no set to build and no photoshoot to book.",
       { heading: "MAXe" },
       "MAXe's Revit and CAD files became a library of 3D parts. From it we styled and rendered nine spaces, from a pharmacy to a wine cellar, with the same lens, eye-level height and camera angle, so they sit together as one set.",
       "The home page film is a 142-second loop: a crate opens, the parts lift out and assemble in the order an installer would fit them, then it all packs away for the next space. We rendered it frame by frame in Blender, 4,272 frames in all.",
       { heading: "For your product" },
-      "It works for anything with a 3D model or technical drawings, from furniture to equipment. One set of models can supply a website, a catalogue, ads and an interactive planner.",
+      "Send us a 3D model or technical drawings and we take it from there, whether you make furniture or equipment. The same model can then be used for your website, catalogue, ads, film and an interactive planner.",
     ],
     archived: !MAXE_NAMED,
     preview: renderingPreview,
@@ -881,6 +881,19 @@ const projectsUnordered: Project[] = [
       },
       {
         id: "02",
+        alt: "sports shop",
+        node: (
+          <ImagePreview
+            src="/projects/3d-rendering/sports-shop.jpg"
+            alt="3D render of a sports shop with a full wall of shoe boxes, jerseys and gear, a bench and evening light"
+            width={2000}
+            height={1125}
+            background={RENDER_BG}
+          />
+        ),
+      },
+      {
+        id: "03",
         alt: "pharmacy",
         node: (
           <ImagePreview
@@ -893,7 +906,7 @@ const projectsUnordered: Project[] = [
         ),
       },
       {
-        id: "03",
+        id: "04",
         alt: "wine cellar",
         node: (
           <ImagePreview
@@ -906,7 +919,7 @@ const projectsUnordered: Project[] = [
         ),
       },
       {
-        id: "04",
+        id: "05",
         alt: "sports store",
         node: (
           <ImagePreview
@@ -919,7 +932,7 @@ const projectsUnordered: Project[] = [
         ),
       },
       {
-        id: "05",
+        id: "06",
         alt: "garage",
         node: (
           <ImagePreview
@@ -932,7 +945,7 @@ const projectsUnordered: Project[] = [
         ),
       },
       {
-        id: "06",
+        id: "07",
         alt: "walk-in wardrobe",
         node: (
           <ImagePreview
@@ -945,7 +958,7 @@ const projectsUnordered: Project[] = [
         ),
       },
       {
-        id: "07",
+        id: "08",
         alt: "boutique",
         node: (
           <ImagePreview
