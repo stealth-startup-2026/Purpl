@@ -2,10 +2,10 @@
    They stay side by side at every width, so nobody is ever below anyone else. */
 .stage { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; }
 .member { display: flex; flex-direction: column; min-width: 0; background: #fff; box-shadow: 0 0 0 1px #310c5d; }
-.art { aspect-ratio: 1; background: #f4f0fa; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.art { aspect-ratio: 4 / 3; background: #f4f0fa; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .art[data-held] { cursor: grabbing; }
 /* Lies over all three pictures: a third of the width each, and just as tall. */
-.canvas { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 3; pointer-events: none; opacity: 0; transition: opacity 400ms ease; }
+.canvas { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 4; pointer-events: none; opacity: 0; transition: opacity 400ms ease; }
 .stage[data-state='ready'] .canvas { opacity: 1; }
 .stage[data-state='unavailable'] .art, .stage[data-state='unavailable'] .canvas { display: none; }
 
