@@ -13,19 +13,25 @@
 .icon, .arrow { flex-shrink: 0; }
 .arrow { margin-left: auto; color: #a593b4; transition: transform 200ms ease, color 200ms ease; }
 .copy { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
-.copy strong { font-size: 19px; font-weight: 500; letter-spacing: -.045em; line-height: 1.15; }
+.copy strong { font-size: 19px; font-weight: 500; letter-spacing: -.045em; line-height: 1.15; white-space: nowrap; }
 .copy small { color: #665375; font-size: 12px; line-height: 1.35; transition: color 180ms ease; }
 .link:hover { background: #310c5d; color: #fff; }
 .link:hover .copy small, .link:hover .arrow { color: #d8cbe3; }
 .link:hover .arrow { transform: translate(3px, -3px); }
 .stage .link:focus-visible { outline: 2px solid #6b3f94; outline-offset: -5px; border-radius: 0; }
 
+@media (max-width: 720px) {
+  .link { gap: 10px; padding: 18px 14px; }
+}
 @media (max-width: 640px) {
   .art { aspect-ratio: 1 / 1.15; }
   .canvas { aspect-ratio: 3 / 1.15; }
-  .link { padding: 11px 9px; }
-  .icon, .arrow { display: none; }
+  /* Too narrow for one line: the name, then the icon and arrow under it. The
+     icon says LinkedIn, so the word isn't repeated three times. */
+  .link { position: relative; flex-direction: column-reverse; align-items: flex-start; gap: 9px; padding: 11px 9px 10px; }
+  .icon { width: 18px; height: 18px; }
+  .arrow { position: absolute; right: 8px; bottom: 11px; width: 16px; height: 16px; }
   .copy strong { font-size: 15px; }
-  .copy small { font-size: 11px; }
+  .copy small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .canvas, .link, .arrow, .copy small { transition: none; } }
