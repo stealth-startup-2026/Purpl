@@ -1,14 +1,17 @@
 /* A flat ruled grid: square cells, no gaps, one shared hairline. The padding
    clears the small open folder above it. */
-.root { width: 100%; padding: 78px 1px 1px; font-family: var(--font-inter), sans-serif; }
-/* Two sets of columns share these tracks: 1 : φ : φ : 1 for the top row, lines
-   1 3 5 7 9, and sixths for the rows below, lines 1 2 4 5 6 8 9. */
-.grid { display: grid; grid-template-columns: minmax(0, .16667fr) minmax(0, .02431fr) minmax(0, .14235fr) minmax(0, .16667fr) minmax(0, .16667fr) minmax(0, .14235fr) minmax(0, .02431fr) minmax(0, .16667fr); }
+.root { width: 100%; padding: 78px 1px 1px; font-family: var(--font-inter), sans-serif; container-type: inline-size; }
+/* Rows are a fixed share of the column width, so every box keeps one shape and a
+   box of two by two is exactly the small one doubled. */
+.grid { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-auto-rows: calc(100cqw / var(--columns) * var(--ratio)); --columns: 6; --ratio: 1; }
+.grid[data-kind='one-size'] { --columns: 4; --ratio: .85; }
 
 /* Every card draws its own full outline, half over its neighbour's, so the line
    stays whole while the card is moving and is never doubled once it lands. */
-.card { position: relative; display: flex; flex-direction: column; min-width: 0; margin: 0 1px 1px 0; background: #fff; color: #310c5d; box-shadow: 0 0 0 1px #d8cbe3; outline: none; transition: background 240ms ease; padding: var(--inset); --inset: 12px; --zoom: 3; }
-.card[data-size='large'] { --inset: 16px; --zoom: 2; }
+.card { position: relative; display: flex; flex-direction: column; min-width: 0; margin: 0 1px 1px 0; background: #fff; color: #310c5d; box-shadow: 0 0 0 1px #d8cbe3; outline: none; transition: background 240ms ease; padding: calc(10px * var(--scale)); --scale: 1; --zoom: 3; }
+/* One scale drives padding and type, so the sizes are true copies. */
+.card[data-size='large'] { --scale: 2; --zoom: 1.5; }
+.grid[data-kind='one-size'] .card { --scale: 1.2; --zoom: 2.4; }
 
 /* Pictures stay inside their cell. Edge to edge, two dark ones side by side
    read as one card. */
@@ -20,32 +23,26 @@
 .artScale > * { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
 .placeholder { display: block; aspect-ratio: 16 / 10; background: linear-gradient(135deg, #e4d8ef, #cdb9dd); }
 
-.copy { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 11px 0 0; }
-.copy strong { font-size: 17px; font-weight: 500; letter-spacing: -.045em; line-height: 1.15; }
-.copy small { margin-top: 4px; color: #806d8e; font-size: 12px; letter-spacing: -.01em; line-height: 1.35; text-wrap: pretty; }
-.description { margin-top: 9px; color: #806d8e; font-size: 12px; line-height: 1.5; letter-spacing: -.01em; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
-.card[data-size='medium'] strong { font-size: 19px; }
-.card[data-size='medium'] small { color: #5f4a70; }
-.card[data-size='large'] .copy { padding: 15px 0 0; }
-.card[data-size='large'] strong { font-size: 24px; }
-.card[data-size='large'] small { font-size: 13px; }
+.copy { display: flex; flex: 1; flex-direction: column; min-width: 0; padding-top: calc(9px * var(--scale)); }
+.copy strong { font-size: calc(16px * var(--scale)); font-weight: 500; letter-spacing: -.045em; line-height: 1.15; }
+.copy small { margin-top: calc(3px * var(--scale)); color: #806d8e; font-size: max(11.5px, 9.5px * var(--scale)); letter-spacing: -.01em; line-height: 1.35; text-wrap: pretty; }
 
 .card:hover, .card:focus-visible { z-index: 1; }
 .card:hover, .card:focus-visible { background: #f6f1fa; }
 .card:focus-visible { box-shadow: 0 0 0 2px #79529a; }
 
 @media (max-width: 1240px) {
-  .card { --inset: 10px; }
-  .card[data-size='large'] { --inset: 13px; }
-  .copy strong { font-size: 15px; }
-  .copy small { font-size: 11px; }
-  .card[data-size='large'] strong { font-size: 20px; }
-  .card[data-size='medium'] strong { font-size: 16px; }
-  .description { font-size: 11px; -webkit-line-clamp: 4; }
+  .grid { --ratio: 1.04; }
+  .grid[data-kind='one-size'] { --ratio: .91; }
+  .card { --scale: .86; }
+  .card[data-size='large'] { --scale: 1.72; }
+  .grid[data-kind='one-size'] .card { --scale: 1; }
+  .copy small { font-size: max(11px, 9.5px * var(--scale)); }
 }
 
 /* Development only. */
 .dev { display: flex; gap: 2px; width: max-content; margin: 26px auto 0; padding: 4px; border: 1px solid #e9e3ef; border-radius: 999px; background: #fff; }
+.dev i { width: 1px; margin: 4px 6px; background: #e9e3ef; }
 .dev button { padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; color: #705c7e; font: inherit; font-size: 12px; cursor: pointer; }
 .dev button[aria-pressed='true'] { background: #310c5d; color: #fff; }
 .dev button:focus-visible { outline: 2px solid #79529a; outline-offset: 2px; }

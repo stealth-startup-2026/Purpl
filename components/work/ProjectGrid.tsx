@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Project } from "./projects";
-import { cellFor } from "./gridLayout";
+import { cellFor, type GridKind } from "./gridLayout";
 import styles from "./ProjectGrid.module.css";
 
 interface Item {
@@ -11,14 +11,14 @@ interface Item {
   brand: string;
   subtitle?: string;
   category: string;
-  description?: string;
   preview: ReactNode;
   placeholder?: boolean;
 }
 
-/* Development only: see how the grid holds more projects. */
+/* Development only: compare the two layouts, and see them hold more projects. */
 const DEV = process.env.NODE_ENV === "development";
 const TEST_SIZES = [0, 14, 18, 24];
+const KINDS: [GridKind, string][] = [["two-sizes", "Two sizes"], ["one-size", "One size"]];
 function withPlaceholders(projects: Item[], total: number): Item[] {
   const extra = Array.from({ length: Math.max(0, total - projects.length) }, (_, index): Item => ({
     id: `placeholder-${index}`,
@@ -37,6 +37,7 @@ function withPlaceholders(projects: Item[], total: number): Item[] {
  */
 export function ProjectGrid({ projects, open }: { projects: Project[]; open: boolean }) {
   const [testSize, setTestSize] = useState(0);
+  const [kind, setKind] = useState<GridKind>("two-sizes");
   const grid = useRef<HTMLDivElement>(null);
   const items = useMemo<Item[]>(() => (DEV ? withPlaceholders(projects, testSize) : projects), [projects, testSize]);
 
@@ -76,9 +77,9 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
 
   return (
     <div className={styles.root}>
-      <div ref={grid} className={styles.grid}>
+      <div ref={grid} className={styles.grid} data-kind={kind}>
         {items.map((item, index) => {
-          const { size, ...cell } = cellFor(index);
+          const { size, ...cell } = cellFor(index, kind);
           return (
             <Link
               key={item.id}
@@ -97,8 +98,6 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
                 {/* Some names carry non-breaking spaces, too long for a small cell. */}
                 <strong>{item.brand.replace(/\u00a0/g, " ")}</strong>
                 <small>{item.subtitle ?? item.category}</small>
-                {/* Beside the wide cards there is height to spare, so say more. */}
-                {size === "medium" && <span className={styles.description}>{item.description}</span>}
               </span>
             </Link>
           );
@@ -106,7 +105,13 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
       </div>
 
       {DEV && open && (
-        <div className={styles.dev} role="group" aria-label="Preview more projects (development only)">
+        <div className={styles.dev} role="group" aria-label="Preview layouts (development only)">
+          {KINDS.map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={kind === value} onClick={() => setKind(value)}>
+              {label}
+            </button>
+          ))}
+          <i aria-hidden="true" />
           {TEST_SIZES.map((size) => (
             <button key={size} type="button" aria-pressed={testSize === size} onClick={() => setTestSize(size)}>
               {size || projects.length} projects
