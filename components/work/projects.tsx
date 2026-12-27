@@ -864,24 +864,6 @@ const projectsUnordered: Project[] = [
     gallery: [
       {
         id: "01",
-        alt: "film of a wall building itself",
-        node: (
-          <ImagePreview
-            src="/projects/3d-rendering/film-poster.jpg"
-            alt="Rendered film, a crate opening and its parts assembling into a dressed black and oak wardrobe wall"
-            width={1440}
-            height={810}
-            background={RENDER_BG}
-          />
-        ),
-        video: {
-          src: "/projects/3d-rendering/film.mp4",
-          poster: "/projects/3d-rendering/film-poster.jpg",
-          loop: true,
-        },
-      },
-      {
-        id: "02",
         alt: "sports shop",
         node: (
           <ImagePreview
@@ -894,7 +876,7 @@ const projectsUnordered: Project[] = [
         ),
       },
       {
-        id: "03",
+        id: "02",
         alt: "pharmacy",
         node: (
           <ImagePreview
@@ -907,7 +889,7 @@ const projectsUnordered: Project[] = [
         ),
       },
       {
-        id: "04",
+        id: "03",
         alt: "walk-in wardrobe",
         node: (
           <ImagePreview
@@ -920,7 +902,7 @@ const projectsUnordered: Project[] = [
         ),
       },
       {
-        id: "05",
+        id: "04",
         alt: "exhibition",
         node: (
           <ImagePreview
@@ -933,7 +915,7 @@ const projectsUnordered: Project[] = [
         ),
       },
       {
-        id: "06",
+        id: "05",
         alt: "exhibition, along the shelves",
         node: (
           <ImagePreview
@@ -946,7 +928,7 @@ const projectsUnordered: Project[] = [
         ),
       },
       {
-        id: "07",
+        id: "06",
         alt: "workwear store",
         node: (
           <ImagePreview
@@ -959,7 +941,7 @@ const projectsUnordered: Project[] = [
         ),
       },
       {
-        id: "08",
+        id: "07",
         alt: "garage",
         node: (
           <ImagePreview
@@ -972,7 +954,7 @@ const projectsUnordered: Project[] = [
         ),
       },
       {
-        id: "09",
+        id: "08",
         alt: "garage, hanging bay",
         node: (
           <ImagePreview
@@ -985,7 +967,7 @@ const projectsUnordered: Project[] = [
         ),
       },
       {
-        id: "10",
+        id: "09",
         alt: "office stockroom",
         node: (
           <ImagePreview
@@ -998,7 +980,7 @@ const projectsUnordered: Project[] = [
         ),
       },
       {
-        id: "11",
+        id: "10",
         alt: "sports shop, apparel run",
         node: (
           <ImagePreview
@@ -1011,7 +993,7 @@ const projectsUnordered: Project[] = [
         ),
       },
       {
-        id: "12",
+        id: "11",
         alt: "plant shop",
         node: (
           <ImagePreview
@@ -1024,7 +1006,7 @@ const projectsUnordered: Project[] = [
         ),
       },
       {
-        id: "13",
+        id: "12",
         alt: "pantry and laundry",
         node: (
           <ImagePreview
