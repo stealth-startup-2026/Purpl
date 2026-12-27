@@ -14,8 +14,9 @@ import styles from "./ProjectGrid.module.css";
 export function ProjectGrid({ projects, open }: { projects: Project[]; open: boolean }) {
   const grid = useRef<HTMLDivElement>(null);
 
-  // The best card fades in alone at the top centre with the rest stacked behind
-  // it. The stack then fans out sideways, the left half mirroring the right, and
+  // The best card comes in alone at the top centre as a blank sheet from the
+  // folder, with the rest stacked behind it, then fades into its project as it
+  // moves off. The stack then fans out sideways, the left half mirroring the right, and
   // starts to drop shortly after, so the two movements overlap. The middle
   // columns lead and the outer ones follow a step behind. Every card stays
   // whole, with better work lying over the rest.
@@ -31,6 +32,7 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
     const across = { delay: appear.delay + appear.duration, duration: 760 };
     const down = { delay: across.delay + 200, duration: 800 };
     const outerStep = 140;
+    const reveal = { delay: across.delay + 120, duration: 620 };
     const total = down.delay + down.duration + outerStep;
     const easing = "cubic-bezier(.45,0,.15,1)";
     const drops = cards.flatMap(({ card, box }) => {
@@ -57,7 +59,12 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
         [{ opacity: 0 }, { opacity: 1 }],
         { ...(lead ? appear : { delay: across.delay, duration: 1 }), easing: "ease-out", fill: "backwards" },
       );
-      return [layer, slide, drop, show];
+      if (!lead) return [layer, slide, drop, show];
+      const sheet = card.animate(
+        [{ opacity: 1 }, { opacity: 0 }],
+        { ...reveal, easing: "ease-in-out", fill: "backwards", pseudoElement: "::after" },
+      );
+      return [layer, slide, drop, show, sheet];
     });
     // Cards ignore the pointer's hover until the last row has landed.
     element.dataset.opening = "";

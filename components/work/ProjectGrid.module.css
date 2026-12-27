@@ -22,6 +22,9 @@
    stays whole while the card is moving and is never doubled once it lands. The
    last half pixel is drawn inside the card, clear of its neighbours. */
 .card { position: relative; display: flex; flex-direction: column; min-width: 0; margin: 0 1px 1px 0; background: #fff; color: #310c5d; box-shadow: 0 0 0 1px var(--line), inset 0 0 0 .5px var(--line); outline: none; padding: 12px; --zoom: 2.4; }
+/* A blank sheet, the colour of the ones in the folder. Only the opening shows
+   it, over the first card. */
+.card::after { content: ''; position: absolute; inset: .5px; background: #f1eff2; opacity: 0; pointer-events: none; }
 /* Pictures stay inside their cell. Edge to edge, two dark ones side by side
    read as one card. */
 .art { position: relative; flex: none; display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; }
