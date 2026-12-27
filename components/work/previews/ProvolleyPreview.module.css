@@ -14,18 +14,18 @@
   display: block;
 }
 
-/* Moved by background position: a transform would soften the shot meanwhile. */
-.rise {
+/* The star from the club's logo. Moved by background position: a transform would
+   soften the shot meanwhile. */
+.star {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, transparent 40%, #6f9bff2e 48.6%, #6f9bff4d 49.6%, #ffcf1fe6 49.8%, #ffcf1fe6 50.3%, transparent 50.6%) 0 0 / 100% 300% no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 200'%3E%3Cpath fill='%23fff' d='M132 5L142 71L212 74L147 118L151 186L101 147L33 186L67 118L22 74L93 71z'/%3E%3C/svg%3E") -8% 1.6% / 6% auto no-repeat;
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :global(a):is(:hover, :focus-visible) .rise { animation: rise 1100ms cubic-bezier(.4, 0, .3, 1); }
+  :global(a):is(:hover, :focus-visible) .star { animation: star 1300ms cubic-bezier(.35, 0, .4, 1); }
 }
 
-@keyframes rise {
-  from { background-position: 0 0; }
-  to { background-position: 0 100%; }
+@keyframes star {
+  to { background-position: 108% 1.6%; }
 }
