@@ -1,0 +1,13 @@
+/* The last row of a ruled sheet: two equal cells, each a link to another page. */
+.next { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin-top: 1px; }
+.next a { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 34px 32px; background: #fff; box-shadow: 0 0 0 1px #a57fcb; color: #310c5d; font-size: clamp(22px, 2.6vw, 32px); font-weight: 450; letter-spacing: -.05em; line-height: 1.2; text-decoration: none; transition: background 180ms ease, color 180ms ease; }
+.next svg { flex-shrink: 0; color: #a593b4; transition: transform 200ms ease, color 200ms ease; }
+.next a:hover { background: #310c5d; color: #fff; }
+.next a:hover svg { color: #d8cbe3; transform: translate(3px, -3px); }
+.next a.link:focus-visible { outline: 2px solid #6b3f94; outline-offset: -7px; border-radius: 0; }
+
+@media (max-width: 640px) {
+  .next a { gap: 8px; padding: 22px 14px; font-size: 17px; white-space: nowrap; }
+  .next svg { width: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .next a, .next svg { transition: none; } }

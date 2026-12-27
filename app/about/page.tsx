@@ -1,6 +1,5 @@
-import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { ContentPage } from "@/components/brand/ContentPage";
+import { NextLinks } from "@/components/brand/NextLinks";
 import { TeamStage, type Member } from "@/components/team/TeamStage";
 import styles from "./about.module.css";
 
@@ -54,14 +53,7 @@ export default function AboutPage() {
           </section>
         </div>
 
-        <nav className={styles.next} aria-label="Next">
-          <Link href="/#folder-projects">
-            see our work <ArrowUpRight size={26} strokeWidth={1.4} aria-hidden="true" />
-          </Link>
-          <Link href="/contact">
-            get in touch <ArrowUpRight size={26} strokeWidth={1.4} aria-hidden="true" />
-          </Link>
-        </nav>
+        <NextLinks links={[{ label: "see our work", href: "/#folder-projects" }, { label: "get in touch", href: "/contact" }]} />
       </div>
     </ContentPage>
   );

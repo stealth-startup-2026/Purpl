@@ -1,0 +1,35 @@
+/* Same ruled sheet as the About page. The email is the one to use, so it gets
+   the solid cell and most of the width. */
+.sheet { padding: 1px; }
+.channels { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); grid-template-rows: repeat(2, minmax(190px, 1fr)); gap: 1px; }
+.channel { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 36px; min-width: 0; padding: 26px 28px 28px; background: #fff; box-shadow: 0 0 0 1px #310c5d; color: #310c5d; text-decoration: none; transition: background 180ms ease, color 180ms ease; }
+.channel strong { font-size: 26px; font-weight: 450; letter-spacing: -.05em; line-height: 1.15; }
+.label { display: flex; align-items: center; gap: 11px; color: #665375; font-size: 14px; letter-spacing: -.01em; transition: color 180ms ease; }
+.label svg { flex-shrink: 0; color: #310c5d; transition: color 180ms ease; }
+.arrow { position: absolute; top: 26px; right: 26px; color: #a593b4; transition: transform 200ms ease, color 200ms ease; }
+
+.channel:first-child { grid-row: span 2; padding: 36px 40px 38px; background: #310c5d; color: #fff; }
+.channel:first-child strong { font-size: clamp(25px, 5.4vw, 68px); letter-spacing: -.06em; line-height: 1.05; }
+.channel:first-child .arrow { top: 34px; right: 36px; }
+.channel:first-child .label, .channel:first-child .label svg, .channel:first-child .arrow { color: #d8cbe3; }
+
+a.channel:hover { background: #310c5d; color: #fff; }
+a.channel:hover .label, a.channel:hover .label svg, a.channel:hover .arrow { color: #d8cbe3; }
+a.channel:first-child:hover { background: #582b85; }
+a.channel:hover .arrow { transform: translate(3px, -3px); }
+.channels a.channel:focus-visible { outline: 2px solid #6b3f94; outline-offset: -7px; border-radius: 0; }
+.channels a.channel:first-child:focus-visible { outline-color: #fff; }
+
+@media (max-width: 860px) {
+  .channels { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; }
+  .channel:first-child { grid-row: auto; grid-column: 1 / -1; min-height: 260px; }
+  .channel:first-child strong { font-size: clamp(25px, 8vw, 62px); }
+}
+@media (max-width: 640px) {
+  .channel { gap: 30px; padding: 16px 14px 18px; }
+  .channel strong { font-size: 18px; }
+  .channel:first-child { min-height: 200px; padding: 22px; }
+  .channel:first-child .arrow { top: 20px; right: 20px; }
+  .arrow { top: 15px; right: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .channel, .label, .label svg, .arrow { transition: none; } }

@@ -3,14 +3,6 @@
 .wide { width: min(100% - 72px, 1152px); }
 .eyebrow { margin: 0 0 14px; color: #8b779c; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
 .title { margin: 0 0 48px; font-size: clamp(48px, 7vw, 80px); font-weight: 450; letter-spacing: -.065em; line-height: 1.05; }
-.profileIcon { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 11px; background: #f3edf7; color: #582b85; }
-/* Contact: icon, value and label, stacked without boxes. */
-.channels { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
-.channel { display: flex; align-items: center; gap: 16px; min-width: 0; max-width: 100%; color: #310c5d; text-decoration: none; }
-.channelCopy { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
-.channelCopy strong { font-size: 22px; font-weight: 450; letter-spacing: -.035em; line-height: 1.25; overflow-wrap: anywhere; transition: color 180ms ease; }
-.channelCopy > span { color: #80698f; font-size: 12px; line-height: 1.4; }
-a.channel:hover strong { color: #582b85; }
 .contactIntro { max-width: 510px; margin: 0 0 36px; color: #705c7e; font-size: 18px; line-height: 1.75; }
 .email { display: inline-block; color: #310c5d; font-size: clamp(26px, 3.6vw, 40px); font-weight: 450; letter-spacing: -.055em; line-height: 1.5; text-decoration: underline; text-decoration-color: #d8cadd; text-decoration-thickness: 1px; text-underline-offset: 10px; transition: text-decoration-color 180ms ease; }
 .email:hover { text-decoration-color: #310c5d; }
@@ -20,7 +12,5 @@ a.channel:hover strong { color: #582b85; }
   .wide { width: calc(100% - 44px); }
   .title { margin-bottom: 34px; }
   .contactIntro { font-size: 16px; margin-bottom: 28px; }
-  .channels { gap: 18px; }
-  .channelCopy strong { font-size: 19px; }
 }
 @media (prefers-reduced-motion: reduce) { .email { transition: none; } }
