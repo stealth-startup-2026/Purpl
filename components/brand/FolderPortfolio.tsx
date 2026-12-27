@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { projects } from '@/components/work/projects';
-import { SemanticGrid } from '@/components/work/SemanticGrid';
+import { ProjectGrid } from '@/components/work/ProjectGrid';
 import { PurplModel } from './PurplModel';
 import { ScrollCue } from './ScrollCue';
 import { BottomFade, PortfolioHeader } from './PortfolioChrome';
@@ -17,7 +17,7 @@ const FEATURED_COUNT = 5;
 const featuredProjects = projects.slice(0, FEATURED_COUNT);
 const moreProjects = projects.slice(FEATURED_COUNT);
 
-// Wide screens open the folder into the semantic grid; narrower ones keep the
+// Wide screens open the folder into the project grid; narrower ones keep the
 // list. Matches the grid's media query in the CSS.
 const GRID_QUERY = '(min-width: 1024px)';
 function subscribeToGrid(onChange: () => void) {
@@ -150,7 +150,7 @@ export function FolderPortfolio() {
       <div className={styles.spill} data-open={open} inert={!open} aria-hidden={!open}>
         <div className={styles.spillClip}>
           <section id="folder-projects" className={styles.projects} aria-label="Our work">
-            {showGrid ? <SemanticGrid projects={projects} open={open} /> : <>
+            {showGrid ? <ProjectGrid projects={projects} open={open} /> : <>
             <div ref={featured} className={styles.featured} aria-label="Featured projects">
               {featuredProjects.map((project, index) => (
                 <Link

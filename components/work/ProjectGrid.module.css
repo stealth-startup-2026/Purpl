@@ -1,0 +1,54 @@
+/* A flat ruled grid: square cells, no gaps, one shared hairline. The padding
+   clears the small open folder above it. */
+.root { width: 100%; padding: 78px 1px 1px; font-family: var(--font-inter), sans-serif; }
+.grid { display: grid; grid-template-columns: repeat(48, minmax(0, 1fr)); }
+
+/* Every card draws its own full outline, half over its neighbour's, so the line
+   stays whole while the card is moving and is never doubled once it lands. */
+.card { position: relative; container-type: inline-size; display: flex; min-width: 0; margin: 0 1px 1px 0; background: #fff; color: #310c5d; box-shadow: 0 0 0 1px #d8cbe3; outline: none; --zoom: 3; }
+.card::before { content: ''; position: absolute; inset: 0; background: #f6f1fa; opacity: 0; transition: opacity 240ms ease; }
+.copy { position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 15px 14px 14px 16px; }
+.copy strong { font-size: 18px; font-weight: 500; letter-spacing: -.045em; line-height: 1.12; text-wrap: balance; }
+.copy small { margin-top: 6px; color: #806d8e; font-size: 12px; letter-spacing: -.01em; line-height: 1.35; text-wrap: pretty; }
+
+/* Pictures sit flush in the bottom right corner. */
+.art { position: relative; flex: none; align-self: flex-end; display: block; width: min(56%, 244px); aspect-ratio: 16 / 10; overflow: hidden; }
+/* Same trick as the list rows: draw the preview large, then shrink it whole. */
+.artScale { position: absolute; top: 0; left: 0; width: calc(100% * var(--zoom)); transform: scale(calc(1 / var(--zoom))); transform-origin: 0 0; }
+.artScale > * { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.placeholder { display: block; aspect-ratio: 16 / 10; background: linear-gradient(135deg, #e4d8ef, #cdb9dd); }
+
+/* The top row stands upright, titles on one line and pictures on another. */
+.card[data-size='large'], .card[data-size='medium'] { flex-direction: column; justify-content: space-between; }
+.card[data-size='large'] .art, .card[data-size='medium'] .art { width: 100%; }
+.card[data-size='large'] .copy, .card[data-size='medium'] .copy { flex: none; padding: 18px 18px 20px; }
+.card[data-size='large'] { --zoom: 2; }
+.card[data-size='large'] strong { font-size: 25px; }
+.card[data-size='large'] small { font-size: 13px; }
+/* Smaller type starts lower, so all four titles share a baseline. */
+.card[data-size='medium'] .copy { padding-top: 22px; }
+.card[data-size='medium'] strong { font-size: 20px; }
+
+.card:hover, .card:focus-visible { z-index: 1; }
+.card:hover::before, .card:focus-visible::before { opacity: 1; }
+.card:focus-visible { box-shadow: 0 0 0 2px #79529a; }
+
+@container (max-width: 270px) {
+  .copy strong { font-size: 15px; }
+}
+@media (max-width: 1240px) {
+  .copy { padding: 12px 10px 10px 12px; }
+  .copy strong { font-size: 16px; }
+  .copy small { font-size: 11px; }
+  .card[data-size='large'] strong { font-size: 21px; }
+  .card[data-size='medium'] strong { font-size: 17px; }
+}
+
+/* Development only. */
+.dev { display: flex; gap: 2px; width: max-content; margin: 26px auto 0; padding: 4px; border: 1px solid #e9e3ef; border-radius: 999px; background: #fff; }
+.dev button { padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; color: #705c7e; font: inherit; font-size: 12px; cursor: pointer; }
+.dev button[aria-pressed='true'] { background: #310c5d; color: #fff; }
+.dev button:focus-visible { outline: 2px solid #79529a; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .card::before { transition: none; }
+}
