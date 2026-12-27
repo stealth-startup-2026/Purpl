@@ -28,10 +28,20 @@ export function GrainOverlay({ className }: GrainOverlayProps) {
     const resize = () => {
       canvas.width = size;
       canvas.height = size;
+      // resizing clears the canvas; repaint the current tile straight away
+      if (tiles.length) ctx.drawImage(tiles[tileIndex % tiles.length], 0, 0);
     };
 
-    const drawGrain = () => {
-      const imageData = ctx.createImageData(size, size);
+    // Four noise tiles are baked once (one per refresh until there are
+    // four) and then cycled with drawImage, so no per-pixel JS runs per frame.
+    const tiles: HTMLCanvasElement[] = [];
+    const bakeTile = () => {
+      const tile = document.createElement("canvas");
+      tile.width = size;
+      tile.height = size;
+      const tctx = tile.getContext("2d");
+      if (!tctx) return null;
+      const imageData = tctx.createImageData(size, size);
       const data = imageData.data;
       for (let i = 0; i < data.length; i += 4) {
         const v = Math.random() * 255;
@@ -40,13 +50,27 @@ export function GrainOverlay({ className }: GrainOverlayProps) {
         data[i + 2] = v;
         data[i + 3] = patternAlpha;
       }
-      ctx.putImageData(imageData, 0, 0);
+      tctx.putImageData(imageData, 0, 0);
+      return tile;
+    };
+    let tileIndex = 0;
+    const drawGrain = () => {
+      if (tiles.length < 4) {
+        const t = bakeTile();
+        if (t) tiles.push(t);
+      }
+      const tile = tiles[tileIndex++ % tiles.length];
+      if (!tile) return;
+      ctx.clearRect(0, 0, size, size);
+      ctx.drawImage(tile, 0, 0);
     };
 
     let frame = 0;
     let raf = 0;
     const loop = () => {
-      if (frame % patternRefreshInterval === 0) drawGrain();
+      // the build-history stage sets this while it runs; a still grain at
+      // alpha 8 looks the same and frees the main thread for the stage
+      if (document.documentElement.dataset.proof !== "1" && frame % patternRefreshInterval === 0) drawGrain();
       frame++;
       raf = window.requestAnimationFrame(loop);
     };

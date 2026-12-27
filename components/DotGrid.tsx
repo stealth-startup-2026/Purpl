@@ -100,6 +100,11 @@ export function DotGrid({ interactive = false }: { interactive?: boolean }) {
     };
 
     const draw = () => {
+      // the build-history stage sets this while it runs: hold the dots still
+      if (document.documentElement.dataset.proof === "1") {
+        raf = window.requestAnimationFrame(draw);
+        return;
+      }
       if (!reduceMotion) t += 0.016;
       ctx.clearRect(0, 0, W, H);
 
