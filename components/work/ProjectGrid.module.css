@@ -4,9 +4,9 @@
 /* Rows are a fixed share of the column width, so every box keeps one shape. */
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: calc(25cqw * var(--ratio)); --ratio: .875; }
 
-/* Two small tabs standing on the grid's top edge, ruled like the cards. They
+/* Two small buttons just clear of the grid's top edge, ruled like the cards. They
    appear once the cards have fanned out past them. */
-.links { position: absolute; top: 118px; left: 1px; display: flex; gap: 1px; translate: 0 calc(-100% - 1px); opacity: 0; }
+.links { position: absolute; top: 118px; left: 1px; display: flex; gap: 1px; translate: 0 calc(-100% - 9px); opacity: 0; }
 .links[data-open='true'] { opacity: 1; transition: opacity 400ms ease 1200ms; }
 .links a { padding: 10px 16px 11px; background: #fff; box-shadow: 0 0 0 1px #a57fcb; color: #310c5d; font-size: 14px; font-weight: 500; letter-spacing: -.025em; line-height: 1.2; text-decoration: none; transition: background 180ms ease, color 180ms ease; }
 .links a:hover { background: #310c5d; color: #fff; }
