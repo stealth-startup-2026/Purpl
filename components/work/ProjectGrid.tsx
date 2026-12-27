@@ -39,55 +39,63 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
   const grid = useRef<HTMLDivElement>(null);
   const items = useMemo<Item[]>(() => (DEV ? withPlaceholders(projects, testSize) : projects), [projects, testSize]);
 
-  // The top row comes first and stays in front: its middle pair fades in, then
-  // the outer pair slides out from behind it in mirror image. The other rows
-  // wait hidden behind that row and drop into place from there, lowest first,
-  // so better work always lies over the rest. Cards keep their size throughout.
+  // The best card fades in alone at the top centre with the rest stacked behind
+  // it. Then it splits down the centre line and the stack spreads in one motion,
+  // each card going straight to its own cell, the left half mirroring the
+  // right. Better work lies over the rest, and cards keep their size throughout.
   useLayoutEffect(() => {
     if (!open || !grid.current) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const bounds = grid.current.getBoundingClientRect();
-    const cards = Array.from(grid.current.children)
+    const element = grid.current;
+    const bounds = element.getBoundingClientRect();
+    const middle = bounds.left + bounds.width / 2;
+    const cards = Array.from(element.children)
       .map((card) => ({ card, box: card.getBoundingClientRect() }));
-    const rows = [...new Set(cards.map(({ box }) => Math.round(box.top)))].sort((a, b) => b - a);
-    const rowGap = Math.min(130, 500 / rows.length);
-    const start = 100;
-    const spread = 520;
-    const fall = 700;
-    const total = start + spread + rows.length * rowGap + fall;
+    const appear = { delay: 80, duration: 240 };
+    const spread = { delay: appear.delay + appear.duration, duration: 950 };
+    const total = spread.delay + spread.duration;
     const drops = cards.flatMap(({ card, box }) => {
-      const row = rows.indexOf(Math.round(box.top));
-      const toMiddle = bounds.left + bounds.width / 2 - (box.left + box.width / 2);
-      const outer = Math.abs(toMiddle) > box.width;
-      // Held until every row has landed, or the top row would slip to the back.
-      const zIndex = 4 + row * 2 + (outer ? 0 : 1);
+      const fromMiddle = box.left + box.width / 2 - middle;
+      const outer = Math.abs(fromMiddle) > box.width;
+      const left = fromMiddle < 0;
+      const y = bounds.top - box.top;
+      const stacked = `translate(${-fromMiddle}px, ${y}px)`;
+      // Held to the end, so no card changes layer while others are moving.
+      const rowsBelow = Math.round((bounds.bottom - box.bottom) / box.height);
+      const zIndex = 4 + 4 * rowsBelow + (outer ? 0 : 2) + (left ? 0 : 1);
       const layer = card.animate([{ zIndex }, { zIndex }], total);
-      if (row === rows.length - 1) {
-        const tucked = `translateX(${outer ? Math.sign(toMiddle) * box.width : 0}px)`;
-        return [layer, card.animate(
-          [
-            { transform: tucked, opacity: 0, easing: "ease-out" },
-            { transform: tucked, opacity: outer ? 0 : 1, offset: 0.4, easing: "cubic-bezier(.3,0,.2,1)" },
-            { transform: "none", opacity: 1 },
+      const move = card.animate(
+        // The right card of a middle pair lies over the left one but is cut at
+        // the centre line, so each half opens out by the same amount.
+        left || outer
+          ? [{ transform: stacked }, { transform: "none" }]
+          : [
+            { transform: stacked, clipPath: `inset(-1px -1px -1px ${box.width / 2}px)` },
+            { transform: "none", clipPath: "inset(-1px)" },
           ],
-          { duration: spread, delay: start, fill: "backwards" },
-        )];
-      }
-      const behind = `translateY(${bounds.top - box.top}px)`;
-      return [layer, card.animate(
-        [
-          { transform: behind, opacity: 0, easing: "step-start" },
-          { transform: behind, opacity: 1, offset: 0.01, easing: "cubic-bezier(.45,0,.15,1)" },
-          { transform: "none", opacity: 1 },
-        ],
-        { duration: fall, delay: start + spread - 60 + row * rowGap, fill: "backwards" },
-      )];
+        { ...spread, easing: "cubic-bezier(.5,0,.15,1)", fill: "backwards" },
+      );
+      // The rest stay hidden until the first card is solid enough to cover them.
+      const top = Math.abs(y) < 1 && !outer;
+      const reveal = !top ? { delay: spread.delay, duration: 1 }
+        : left ? appear : { delay: spread.delay - 40, duration: 200 };
+      const show = card.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { ...reveal, easing: "ease-out", fill: "backwards" },
+      );
+      return [layer, move, show];
     });
+    // Cards ignore the pointer's hover until the last row has landed.
+    element.dataset.opening = "";
+    // A moment after they land, so a hover already under way eases in.
+    const landed = window.setTimeout(() => delete element.dataset.opening, total + 60);
     const settle = () => drops.forEach((drop) => drop.finish());
     window.addEventListener("resize", settle);
     return () => {
       window.removeEventListener("resize", settle);
       drops.forEach((drop) => drop.cancel());
+      window.clearTimeout(landed);
+      delete element.dataset.opening;
     };
   }, [open]);
 

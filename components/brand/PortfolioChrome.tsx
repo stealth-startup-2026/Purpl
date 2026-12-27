@@ -16,6 +16,6 @@ export function PortfolioHeader({ home = false, onWork, onHome }: { home?: boole
   );
 }
 
-export function BottomFade() {
-  return <div className={styles.bottomFade} aria-hidden="true" />;
+export function BottomFade({ short = false }: { short?: boolean }) {
+  return <div className={styles.bottomFade} data-short={short} aria-hidden="true" />;
 }

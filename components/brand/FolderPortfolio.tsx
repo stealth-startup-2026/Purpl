@@ -200,8 +200,7 @@ export function FolderPortfolio() {
           </section>
         </div>
       </div>
-      {/* Over the grid the fade would read as switched-off cards. */}
-      {!(showGrid && open) && <BottomFade />}
+      <BottomFade short={showGrid && open} />
       {!open && <ScrollCue />}
     </main>
   );

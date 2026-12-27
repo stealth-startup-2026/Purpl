@@ -15,9 +15,10 @@
 .featured { display: flex; flex-direction: column; gap: 26px; }
 .card, .row { color: #310c5d; background: #fff; border: 1px solid #e9e3ef; box-shadow: 0 18px 38px -12px #310c5d2e, 0 5px 12px -4px #310c5d1a, 0 1px 3px #310c5d08; opacity: 0; transform: translateY(calc(-65px - var(--card-index) * 85px)); transform-origin: 50% 0; transition: opacity 220ms, transform 400ms, box-shadow 280ms; }
 /* Each later sheet passes over the earlier cards during the cascade. */
-.card { position: relative; z-index: calc(1 + var(--card-index)); display: block; width: 100%; padding: 12px 12px 0; overflow: hidden; border-radius: 18px; }
-.artwork { width: 100%; overflow: hidden; border-radius: 11px; }
-.artwork > * { width: 100%; box-shadow: none; }
+.card { position: relative; z-index: calc(1 + var(--card-index)); display: block; width: 100%; padding: 12px 12px 0; overflow: hidden; border-radius: 0; }
+.artwork { width: 100%; overflow: hidden; }
+/* Two classes, to beat the previews' own rounding whatever order styles load. */
+.card .artwork > * { width: 100%; border-radius: 0; box-shadow: none; }
 .cardCopy { padding: 24px 12px 26px; }
 .cardHeading { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .cardHeading h2 { margin: 0; color: #310c5d; font-family: var(--font-inter), sans-serif; font-size: clamp(1.75rem, 4vw, 2.6rem); font-weight: 450; letter-spacing: -.06em; line-height: 1; }
@@ -35,11 +36,11 @@
 .moreLabel { margin-bottom: 12px; color: #8a7698; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
 .row { display: grid; grid-template-columns: 96px minmax(0,1fr) 22px; align-items: center; gap: 18px; min-height: 100px; padding: 12px 16px 12px 10px; border: 0; border-bottom: 1px solid #e9e3ef; border-radius: 0; box-shadow: none; }
 .row:hover { background: #faf8fc; }
-.rowPreview { position: relative; display: block; width: 96px; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 8px; border: 1px solid #e9e3ef; }
+.rowPreview { position: relative; display: block; width: 96px; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid #e9e3ef; }
 /* Render the full-size card artwork, then shrink it, so mockup previews stay
    whole instead of showing a cropped corner at thumbnail size. */
 .rowPreviewScale { position: absolute; top: 0; left: 0; width: 700%; transform: scale(calc(1 / 7)); transform-origin: 0 0; pointer-events: none; }
-.rowPreviewScale > * { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.row .rowPreviewScale > * { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
 .rowCopy { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
 .rowCopy strong { overflow: hidden; font-family: var(--font-inter), sans-serif; font-size: 1.25rem; font-weight: 500; letter-spacing: -.04em; text-overflow: ellipsis; white-space: nowrap; }
 .rowCopy small { color: #806d8e; font-size: .72rem; letter-spacing: .035em; }
@@ -49,7 +50,7 @@
   .page { --model-height: min(90vw, 64svh); --open-model-scale: .82; --open-model-shift: calc(var(--hero-viewport-height) * .12); --project-gap: 44px; --project-top-padding: 24px; }
   .projects { width: 100%; padding: var(--project-top-padding) 22px 88px; }
   .featured { gap: 22px; }
-  .card { padding: 9px 9px 0; border-radius: 14px; }
+  .card { padding: 9px 9px 0; }
   .cardCopy { padding: 18px 8px 20px; }
   .cardHeading h2 { font-size: 1.8rem; }
   .cardHeading .subtitle { margin-top: 6px; font-size: 15px; }

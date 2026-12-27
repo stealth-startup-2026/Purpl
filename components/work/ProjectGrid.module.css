@@ -30,7 +30,7 @@
 
 /* Lift the card off the page and leave its line as it is. The rise is half the
    growth, so the bottom edge stays on the grid line and no gap opens. */
-.card:hover, .card:focus-visible { z-index: 3; transform: translateY(-1%) scale(1.02); box-shadow: 0 0 0 1px var(--line), 0 14px 22px -12px #310c5d59; }
+:where(.grid:not([data-opening])) .card:hover, .card:focus-visible { z-index: 3; transform: translateY(-1%) scale(1.02); box-shadow: 0 0 0 1px var(--line), 0 14px 22px -12px #310c5d59; }
 .card:focus-visible { outline: 2px solid #6b3f94; outline-offset: -7px; }
 
 @media (max-width: 1240px) {
