@@ -32,7 +32,7 @@ function withPlaceholders(projects: Item[], total: number): Item[] {
 /**
  * Desktop view of the project folder: a flat, ruled grid with the best work at
  * the top and in the middle (see `gridLayout.ts`). Every box is identical,
- * a whole picture over a title, in a border that gets lighter out from the top centre.
+ * a whole picture over a title, in a thin border whose purple fades out from the top centre.
  */
 export function ProjectGrid({ projects, open }: { projects: Project[]; open: boolean }) {
   const [testSize, setTestSize] = useState(0);
