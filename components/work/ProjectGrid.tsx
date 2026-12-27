@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Project } from "./projects";
-import { cellFor, type GridKind } from "./gridLayout";
+import { cellFor, tierFor } from "./gridLayout";
 import styles from "./ProjectGrid.module.css";
 
 interface Item {
@@ -15,10 +15,11 @@ interface Item {
   placeholder?: boolean;
 }
 
-/* Development only: compare the two layouts, and see them hold more projects. */
+/* Development only: compare the two tints, and see the grid hold more projects. */
 const DEV = process.env.NODE_ENV === "development";
 const TEST_SIZES = [0, 14, 18, 24];
-const KINDS: [GridKind, string][] = [["two-sizes", "Two sizes"], ["one-size", "One size"]];
+type Tint = "purple" | "grey";
+const TINTS: [Tint, string][] = [["purple", "Purple"], ["grey", "Grey"]];
 function withPlaceholders(projects: Item[], total: number): Item[] {
   const extra = Array.from({ length: Math.max(0, total - projects.length) }, (_, index): Item => ({
     id: `placeholder-${index}`,
@@ -32,12 +33,12 @@ function withPlaceholders(projects: Item[], total: number): Item[] {
 
 /**
  * Desktop view of the project folder: a flat, ruled grid with the best work at
- * the top and in the middle (see `gridLayout.ts`). Every card is built the same
- * way, a whole picture over a title strip, and only its size changes.
+ * the top and in the middle (see `gridLayout.ts`). Every box is identical,
+ * a whole picture over a title, on a tint that fades out from the top centre.
  */
 export function ProjectGrid({ projects, open }: { projects: Project[]; open: boolean }) {
   const [testSize, setTestSize] = useState(0);
-  const [kind, setKind] = useState<GridKind>("two-sizes");
+  const [tint, setTint] = useState<Tint>("purple");
   const grid = useRef<HTMLDivElement>(null);
   const items = useMemo<Item[]>(() => (DEV ? withPlaceholders(projects, testSize) : projects), [projects, testSize]);
 
@@ -77,18 +78,17 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
 
   return (
     <div className={styles.root}>
-      <div ref={grid} className={styles.grid} data-kind={kind}>
+      <div ref={grid} className={styles.grid} data-tint={tint}>
         {items.map((item, index) => {
-          const { size, ...cell } = cellFor(index, kind);
           return (
             <Link
               key={item.id}
               href={item.placeholder ? "/" : `/${item.id}`}
               aria-label={`View ${item.brand} project`}
               className={styles.card}
-              style={cell}
+              style={cellFor(index)}
               data-card={item.id}
-              data-size={size}
+              data-tier={tierFor(index)}
               onClick={item.placeholder ? (event) => event.preventDefault() : undefined}
             >
               <span className={styles.art}>
@@ -105,9 +105,9 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
       </div>
 
       {DEV && open && (
-        <div className={styles.dev} role="group" aria-label="Preview layouts (development only)">
-          {KINDS.map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={kind === value} onClick={() => setKind(value)}>
+        <div className={styles.dev} role="group" aria-label="Preview options (development only)">
+          {TINTS.map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={tint === value} onClick={() => setTint(value)}>
               {label}
             </button>
           ))}
