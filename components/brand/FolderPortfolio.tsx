@@ -14,8 +14,13 @@ import styles from './FolderPortfolio.module.css';
 // The rows' reveal delay in the CSS (`.spill[data-open='true'] .row`) counts
 // from this same number.
 const FEATURED_COUNT = 5;
-const featuredProjects = projects.slice(0, FEATURED_COUNT);
-const moreProjects = projects.slice(FEATURED_COUNT);
+// The list keeps the shared order except for 3D Rendering, which comes third.
+// The grid isn't affected: there the shared order decides each card's cell.
+const RENDERING_PLACE = 2;
+const listProjects = projects.filter(project => project.id !== '3d-rendering');
+listProjects.splice(RENDERING_PLACE, 0, ...projects.filter(project => project.id === '3d-rendering'));
+const featuredProjects = listProjects.slice(0, FEATURED_COUNT);
+const moreProjects = listProjects.slice(FEATURED_COUNT);
 
 // Wide screens open the folder into the project grid; narrower ones keep the
 // list. Matches the grid's media query in the CSS.
