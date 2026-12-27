@@ -1,0 +1,29 @@
+/* One ruled sheet under the title: sharp cells, no gaps, a shared thin line.
+   The purple of the line is strongest at the top, as in the projects grid. */
+.sheet { padding: 1px; }
+.statement { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin-top: 1px; }
+.lead { display: flex; align-items: flex-end; margin: 0; padding: 40px; background: #310c5d; box-shadow: 0 0 0 1px #310c5d; color: #fff; font-size: clamp(24px, 2.7vw, 34px); font-weight: 450; letter-spacing: -.045em; line-height: 1.28; text-wrap: pretty; }
+.approach { display: grid; gap: 1px; min-width: 0; }
+.step { padding: 30px 32px 32px; background: #fff; box-shadow: 0 0 0 1px #a57fcb; }
+.step h2 { margin: 0 0 10px; color: #310c5d; font-size: 22px; font-weight: 500; letter-spacing: -.045em; line-height: 1.15; }
+.step p { margin: 0; color: #665375; font-size: 16px; line-height: 1.6; text-wrap: pretty; }
+
+.next { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin-top: 1px; }
+.next a { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 34px 32px; background: #fff; box-shadow: 0 0 0 1px #a57fcb; color: #310c5d; font-size: clamp(22px, 2.6vw, 32px); font-weight: 450; letter-spacing: -.05em; line-height: 1.2; text-decoration: none; transition: background 180ms ease, color 180ms ease; }
+.next svg { flex-shrink: 0; color: #a593b4; transition: transform 200ms ease, color 200ms ease; }
+.next a:hover { background: #310c5d; color: #fff; }
+.next a:hover svg { color: #d8cbe3; transform: translate(3px, -3px); }
+.sheet .next a:focus-visible { outline: 2px solid #6b3f94; outline-offset: -7px; border-radius: 0; }
+
+@media (max-width: 860px) {
+  .statement { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .lead { padding: 28px 22px 30px; }
+  .step { padding: 22px 22px 24px; }
+  .step h2 { font-size: 20px; }
+  .step p { font-size: 15px; }
+  .next a { gap: 8px; padding: 22px 14px; font-size: 17px; white-space: nowrap; }
+  .next svg { width: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .next a, .next svg { transition: none; } }

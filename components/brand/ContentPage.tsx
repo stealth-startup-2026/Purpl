@@ -14,9 +14,9 @@ export function PageShell({ wide = false, children }: { wide?: boolean; children
   );
 }
 
-export function ContentPage({ title, eyebrow, children }: { title: string; eyebrow?: string; children: ReactNode }) {
+export function ContentPage({ title, eyebrow, wide, children }: { title: string; eyebrow?: string; wide?: boolean; children: ReactNode }) {
   return (
-    <PageShell>
+    <PageShell wide={wide}>
       {eyebrow && <p className={styles.eyebrow}>{eyebrow}</p>}
       <h1 className={styles.title}>{title}</h1>
       {children}

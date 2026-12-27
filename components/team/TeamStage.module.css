@@ -1,0 +1,31 @@
+/* Three equal cells with one shared line between them, as in the projects grid.
+   They stay side by side at every width, so nobody is ever below anyone else. */
+.stage { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; }
+.member { display: flex; flex-direction: column; min-width: 0; background: #fff; box-shadow: 0 0 0 1px #310c5d; }
+.art { aspect-ratio: 1; background: #f4f0fa; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.art[data-held] { cursor: grabbing; }
+/* Lies over all three pictures: a third of the width each, and just as tall. */
+.canvas { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 3; pointer-events: none; opacity: 0; transition: opacity 400ms ease; }
+.stage[data-state='ready'] .canvas { opacity: 1; }
+.stage[data-state='unavailable'] .art, .stage[data-state='unavailable'] .canvas { display: none; }
+
+.link { display: flex; flex: 1; align-items: center; gap: 14px; padding: 18px; border-top: 1px solid #310c5d; color: #310c5d; text-decoration: none; transition: background 180ms ease, color 180ms ease; }
+.icon, .arrow { flex-shrink: 0; }
+.arrow { margin-left: auto; color: #a593b4; transition: transform 200ms ease, color 200ms ease; }
+.copy { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.copy strong { font-size: 19px; font-weight: 500; letter-spacing: -.045em; line-height: 1.15; }
+.copy small { color: #665375; font-size: 12px; line-height: 1.35; transition: color 180ms ease; }
+.link:hover { background: #310c5d; color: #fff; }
+.link:hover .copy small, .link:hover .arrow { color: #d8cbe3; }
+.link:hover .arrow { transform: translate(3px, -3px); }
+.stage .link:focus-visible { outline: 2px solid #6b3f94; outline-offset: -5px; border-radius: 0; }
+
+@media (max-width: 640px) {
+  .art { aspect-ratio: 1 / 1.15; }
+  .canvas { aspect-ratio: 3 / 1.15; }
+  .link { padding: 11px 9px; }
+  .icon, .arrow { display: none; }
+  .copy strong { font-size: 15px; }
+  .copy small { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .canvas, .link, .arrow, .copy small { transition: none; } }
