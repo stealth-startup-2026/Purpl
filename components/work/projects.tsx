@@ -617,7 +617,7 @@ const projectsUnordered: Project[] = [
     brand: "Laniel Studio",
     subtitle: "Portfolio website concept for a Sydney photographer",
     category: "concept",
-    description: "One open canvas of photos to drag around, zoom and filter by subject.",
+    description: "One open canvas of photos to drag around, zoom and filter by subject. The images are placeholder stock photos for now.",
     preview: lanielStudioPreview,
     liveUrl: "https://lanielstudio.vercel.app",
     liveLabel: "lanielstudio.vercel.app",
