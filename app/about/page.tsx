@@ -39,9 +39,8 @@ export default function AboutPage() {
 
         <div className={styles.statement}>
           <p className={styles.lead}>
-            purpl solutions is a small team that believes the hardest part of building software isn&apos;t the building,
-            it&apos;s knowing what to build. we fill the gap between knowing what&apos;s needed and knowing what&apos;s
-            technically possible.
+            we&apos;re a small team that believes the hardest part of software isn&apos;t building it, it&apos;s knowing
+            what to build.
           </p>
           <section className={styles.approach} aria-label="How we work">
             {approach.map(({ title, body }) => (
