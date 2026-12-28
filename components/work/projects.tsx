@@ -870,7 +870,7 @@ const projectsUnordered: Project[] = [
   },
   {
     id: "3d-rendering",
-    brand: "3D Rendering",
+    brand: "3D Render Studio",
     subtitle: "Photorealistic 3D renders and film of your product, made to order",
     category: "client work",
     description:
@@ -1155,19 +1155,39 @@ const projectsUnordered: Project[] = [
   {
     id: "framed",
     brand: "Framed",
-    subtitle: "Launch website for Framed, MAXe's shelving for design-led shops",
+    subtitle: "Marketing website for Framed shelving, told as one long 3D walkthrough",
     category: "client work",
     description:
-      "Modular metal shelving for design-led shops, drawn fine enough that the product is what people see.",
+      "A marketing website for MAXe's Framed shelving, built as one unbroken 3D shot. Scroll, and you walk from room to room without a single cut.",
     detail: [
-      "Live at maxe.com.au/framed.",
-      "Framed is a new product line from MAXe. Eight rendered shop spaces, from fashion to a cafe.",
+      "Framed is MAXe's new range of modular metal shelving for design-led shops. We built the marketing website that launches it.",
+      "The page is one long 3D shot, and scrolling moves the camera. You go through a picture frame into a fashion store, on through homewares, beauty and footwear, under an archway to a bay that comes apart piece by piece, then past the finishes and out to a courtyard. There are no cuts, and it all runs live in the browser.",
+      "Every stop sells the product: what it holds, its sizes and finishes, and a button to book a call. Eight rendered shop spaces, from fashion to a cafe, carry the story on. Live at maxe.com.au/framed.",
     ],
     archived: !FRAMED_LIVE,
     preview: framedPreview,
     liveUrl: "https://maxe.com.au/framed",
     liveLabel: "maxe.com.au/framed",
     gallery: [
+      {
+        id: "00",
+        alt: "the whole walkthrough",
+        node: (
+          <ImagePreview
+            src="/projects/framed/walkthrough-poster.jpg"
+            alt="Framed home page: a spotlit picture frame looking into a fashion store, beside the headline Whatever you put on it becomes the picture"
+            width={1440}
+            height={810}
+            background="#000000"
+          />
+        ),
+        video: {
+          poster: "/projects/framed/walkthrough-poster.jpg",
+          src: "/projects/framed/walkthrough.mp4",
+          loop: true,
+          background: "#000000",
+        },
+      },
       {
         id: "01",
         alt: "fashion space",
@@ -1297,22 +1317,24 @@ const projectsUnordered: Project[] = [
 // the literal definitions above can stay in any order.
 const WORK_ORDER = [
   // The first four lead everywhere: the grid's top row, left to right, with the
-  // strongest borders. They and the next three are the big cards on phones.
+  // strongest borders. They and the next five are the big cards on phones.
   // "maxe" and "3d-configurator" are the same job under two names. The naming
   // switch keeps exactly one of them in the list. Turning it off also drops
   // "maxe-visualiser" and "3d-rendering", so FEATURED_COUNT in FolderPortfolio
-  // goes down to 5.
+  // goes down to 7.
   "3d-rendering",
   "maxe",
   "3d-configurator",
   "maxe-visualiser",
   "framed",
-  // The second tier: the middle of the grid's second row, then its left.
-  "laniel-studio",
+  // The second tier: the grid's second row from the middle out, then the middle
+  // of the third.
   "prosporter",
-  "provolley",
+  "laniel-studio",
   "beta-one",
+  "provolley",
   "welcome-blossom",
+  // The third tier.
   "innerwest",
   "volleytube",
   "moup",

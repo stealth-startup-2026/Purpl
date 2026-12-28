@@ -15,7 +15,7 @@ import { useLiveCards } from './useLiveCards';
 import styles from './FolderPortfolio.module.css';
 
 // Big cards on phones; the rest are small rows.
-const FEATURED_COUNT = 7;
+const FEATURED_COUNT = 9;
 const featuredProjects = projects.slice(0, FEATURED_COUNT);
 const moreProjects = projects.slice(FEATURED_COUNT);
 

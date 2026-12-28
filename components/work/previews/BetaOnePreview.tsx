@@ -7,20 +7,22 @@ import styles from "./BetaOnePreview.module.css";
  * Preview tile for Beta One (unofficial concept, live at beta-one-ten.vercel.app).
  * The home page on desktop and phone, captured from the live site and framed on
  * the teal of the gym's walls (desktop 1440x900 @2x, phone 390x844 @3x), with the
- * site's own 3D crimp hold in front. On hover the hold hops and settles.
+ * site's own 3D crimp hold in front. On hover it punches in.
  */
 export function BetaOnePreview() {
   return (
     <div className={cn(base.tile, styles.tile)} aria-hidden="true">
-      <Image
-        src="/projects/beta-one/responsive.jpg"
-        alt="Beta One website concept on desktop and phone"
-        width={2560}
-        height={1600}
-        className={styles.image}
-        priority
-      />
-      <Image src="/projects/beta-one/crimp.webp" alt="" width={969} height={375} className={styles.hold} priority />
+      <div className={styles.shot}>
+        <Image
+          src="/projects/beta-one/responsive.jpg"
+          alt="Beta One website concept on desktop and phone"
+          width={2560}
+          height={1600}
+          className={styles.image}
+          priority
+        />
+        <Image src="/projects/beta-one/crimp.webp" alt="" width={969} height={375} className={styles.hold} priority />
+      </div>
     </div>
   );
 }

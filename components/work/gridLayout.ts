@@ -17,8 +17,8 @@ export function cellFor(place: number): Cell {
   return { gridColumn: place < 4 ? column + 1 : MIDDLE_OUT[column], gridRow: 1 + Math.floor(place / 4) };
 }
 
-/** 1 is the four leading projects, 2 the three after them, 3 the rest. */
+/** 1 is the four leading projects, 2 the five after them, 3 the rest. */
 export function tierFor(place: number): 1 | 2 | 3 {
   if (place < 4) return 1;
-  return place < 7 ? 2 : 3;
+  return place < 9 ? 2 : 3;
 }

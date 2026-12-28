@@ -20,17 +20,12 @@ interface SiteAndProductProps {
   clip: string;
   /** What stays put over the hero: the site's bar, menu and so on. */
   page: string;
-  /** A headline that clears once the clip is moving, and is back for its start. */
-  headline?: string;
   /** The product and its floor shadow, one picture rendered from the 3D model. */
   product: { src: string; width: number; height: number };
   logo: { src: string; width: number; height: number };
 }
 
-/** Seconds at each end of the clip where the headline shows. */
-const HEADLINE_IN = 0.35;
-
-export function SiteAndProduct({ still, clip: clipSrc, page, headline, product, logo }: SiteAndProductProps) {
+export function SiteAndProduct({ still, clip: clipSrc, page, product, logo }: SiteAndProductProps) {
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -39,10 +34,6 @@ export function SiteAndProduct({ still, clip: clipSrc, page, headline, product, 
     if (!clip || !card) return;
     const allowed = matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)");
     let rewind = 0;
-    const markMoving = () => {
-      const moving = clip.currentTime > HEADLINE_IN && clip.currentTime < clip.duration - HEADLINE_IN;
-      clip.toggleAttribute("data-moving", moving && clip.hasAttribute("data-playing"));
-    };
 
     const play = () => {
       if (!allowed.matches && !card.hasAttribute("data-onscreen")) return;
@@ -54,7 +45,6 @@ export function SiteAndProduct({ still, clip: clipSrc, page, headline, product, 
       // Lifting a finger also counts as the pointer leaving.
       if (card.hasAttribute("data-onscreen")) return;
       clip.removeAttribute("data-playing");
-      clip.removeAttribute("data-moving");
       window.clearTimeout(rewind);
       // Once the still has faded back over it.
       rewind = window.setTimeout(() => {
@@ -73,7 +63,6 @@ export function SiteAndProduct({ still, clip: clipSrc, page, headline, product, 
     card.addEventListener("focus", play);
     card.addEventListener("blur", stop);
     clip.addEventListener("playing", show);
-    clip.addEventListener("timeupdate", markMoving);
     return () => {
       window.clearTimeout(rewind);
       card.removeEventListener("pointerenter", play);
@@ -83,7 +72,6 @@ export function SiteAndProduct({ still, clip: clipSrc, page, headline, product, 
       card.removeEventListener("focus", play);
       card.removeEventListener("blur", stop);
       clip.removeEventListener("playing", show);
-      clip.removeEventListener("timeupdate", markMoving);
     };
   }, []);
 
@@ -103,9 +91,6 @@ export function SiteAndProduct({ still, clip: clipSrc, page, headline, product, 
             preload="none"
             tabIndex={-1}
           />
-          {headline && (
-            <Image src={headline} alt="" fill unoptimized sizes="608px" className={cn(family.fill, styles.headline)} />
-          )}
           <Image src={page} alt="" fill unoptimized sizes="608px" className={family.fill} />
         </div>
       </div>

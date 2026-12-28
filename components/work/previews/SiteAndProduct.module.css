@@ -73,6 +73,3 @@
 }
 
 .clip[data-playing] { opacity: 1; }
-
-.headline { transition: opacity 350ms ease; }
-.clip[data-moving] ~ .headline { opacity: 0; }
