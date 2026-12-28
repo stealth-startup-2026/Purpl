@@ -81,7 +81,7 @@ export function StudioIndex({ onWork }: { onWork?: () => void }) {
               about us
             </Link>
             <span className={styles.item} aria-disabled="true">
-              case studies
+              pricing
             </span>
             <Link href="/contact" className={styles.item} onClick={close}>
               contact

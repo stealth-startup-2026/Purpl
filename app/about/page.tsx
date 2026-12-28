@@ -17,7 +17,7 @@ const team: Member[] = [
 const approach = [
   {
     title: "find the friction",
-    body: "by working closely with different businesses and clients, we find the day-to-day friction they've stopped noticing, the workarounds they've come to adopt, and the small inefficiencies that quietly cost them time and money.",
+    body: "we work closely with you to find the workarounds and small inefficiencies you've stopped noticing, the ones quietly costing you time and money.",
   },
   {
     title: "build what's useful",
@@ -39,9 +39,8 @@ export default function AboutPage() {
 
         <div className={styles.statement}>
           <p className={styles.lead}>
-            purpl solutions is a small team that believes the hardest part of building software isn&apos;t the building,
-            it&apos;s knowing what to build. we fill the gap between knowing what&apos;s needed and knowing what&apos;s
-            technically possible.
+            we&apos;re a small team that believes the hardest part of software is knowing what to build. we fill the gap
+            between what&apos;s needed and what&apos;s technically possible.
           </p>
           <section className={styles.approach} aria-label="How we work">
             {approach.map(({ title, body }) => (
