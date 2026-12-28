@@ -13,6 +13,7 @@ import { MaxeVisualiserPreview } from "./previews/MaxeVisualiserPreview";
 import { FramedSitePreview } from "./previews/FramedSitePreview";
 import { RenderingPreview } from "./previews/RenderingPreview";
 import { LanielStudioPreview } from "./previews/LanielStudioPreview";
+import { BetaOnePreview } from "./previews/BetaOnePreview";
 import { ImagePreview } from "./previews/ImagePreview";
 import { PhoneShowcase, VolleytubeThumb } from "../volleytube/PhoneShowcase";
 
@@ -118,6 +119,7 @@ const maxeVisualiserPreview = <MaxeVisualiserPreview />;
 const framedPreview = <FramedSitePreview />;
 const renderingPreview = <RenderingPreview />;
 const lanielStudioPreview = <LanielStudioPreview />;
+const betaOnePreview = <BetaOnePreview />;
 
 // Real VolleyTube app screens (device-framed PNGs), grouped into the gallery
 // in themed pairs/trios.
@@ -620,6 +622,18 @@ const projectsUnordered: Project[] = [
     liveUrl: "https://lanielstudio.vercel.app",
     liveLabel: "lanielstudio.vercel.app",
     gallery: [{ id: "01", alt: "Laniel Studio name card surrounded by photos", node: lanielStudioPreview }],
+  },
+  {
+    id: "beta-one",
+    brand: "Beta One",
+    // Not commissioned by the gym, so every card says it is unofficial.
+    subtitle: "Unofficial website concept for a Sydney bouldering gym",
+    category: "concept",
+    description: "A self-initiated concept, not affiliated with Beta One.",
+    preview: betaOnePreview,
+    liveUrl: "https://beta-one-ten.vercel.app",
+    liveLabel: "beta-one-ten.vercel.app",
+    gallery: [{ id: "01", alt: "Low poly 3D model of a bouldering gym", node: betaOnePreview }],
   },
   {
     id: "prosporter",
@@ -1297,6 +1311,7 @@ const WORK_ORDER = [
   "laniel-studio",
   "prosporter",
   "provolley",
+  "beta-one",
   "welcome-blossom",
   "innerwest",
   "volleytube",
