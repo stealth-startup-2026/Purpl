@@ -12,6 +12,7 @@ import { MaxeSitePreview } from "./previews/MaxeSitePreview";
 import { MaxeVisualiserPreview } from "./previews/MaxeVisualiserPreview";
 import { FramedSitePreview } from "./previews/FramedSitePreview";
 import { RenderingPreview } from "./previews/RenderingPreview";
+import { LanielStudioPreview } from "./previews/LanielStudioPreview";
 import { ImagePreview } from "./previews/ImagePreview";
 import { PhoneShowcase, VolleytubeThumb } from "../volleytube/PhoneShowcase";
 
@@ -116,6 +117,7 @@ const maxePreview = <MaxeSitePreview />;
 const maxeVisualiserPreview = <MaxeVisualiserPreview />;
 const framedPreview = <FramedSitePreview />;
 const renderingPreview = <RenderingPreview />;
+const lanielStudioPreview = <LanielStudioPreview />;
 
 // Real VolleyTube app screens (device-framed PNGs), grouped into the gallery
 // in themed pairs/trios.
@@ -607,6 +609,17 @@ const projectsUnordered: Project[] = [
         ),
       },
     ],
+  },
+  {
+    id: "laniel-studio",
+    brand: "Laniel Studio",
+    subtitle: "Portfolio website concept for a Sydney photographer",
+    category: "concept",
+    description: "One open canvas of photos to drag around, zoom and filter by subject.",
+    preview: lanielStudioPreview,
+    liveUrl: "https://lanielstudio.vercel.app",
+    liveLabel: "lanielstudio.vercel.app",
+    gallery: [{ id: "01", alt: "Laniel Studio name card surrounded by photos", node: lanielStudioPreview }],
   },
   {
     id: "prosporter",
@@ -1270,22 +1283,23 @@ const projectsUnordered: Project[] = [
 // the literal definitions above can stay in any order.
 const WORK_ORDER = [
   // The first four lead everywhere: the grid's top row, left to right, with the
-  // strongest borders. They and the next two are the big cards on phones.
+  // strongest borders. They and the next three are the big cards on phones.
   // "maxe" and "3d-configurator" are the same job under two names. The naming
   // switch keeps exactly one of them in the list. Turning it off also drops
   // "maxe-visualiser" and "3d-rendering", so FEATURED_COUNT in FolderPortfolio
-  // goes down to 4.
+  // goes down to 5.
   "3d-rendering",
   "maxe",
   "3d-configurator",
   "maxe-visualiser",
   "framed",
-  // The middle of the grid's second row.
+  // The second tier: the middle of the grid's second row, then its left.
   "prosporter",
   "provolley",
-  "welcome-blossom",
+  "laniel-studio",
   // Next to ProVolley, its parent club, on the grid.
   "innerwest",
+  "welcome-blossom",
   "volleytube",
   "moup",
   "caat",

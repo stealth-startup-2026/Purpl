@@ -291,7 +291,7 @@ export function ProjectModal({ project, onClose }: Props) {
             {/* Thumbnail strip. Up to 4 shots fill the row; with more (e.g. a
                demo video pushed in front) it becomes a horizontal scroller so
                the first ~4 stay full-size and the rest peek to signal scroll. */}
-            <div className={styles.thumbWrap}>
+            {renderProject.gallery.length > 1 && <div className={styles.thumbWrap}>
             {thumbScroll.prev && (
               <button
                 type="button"
@@ -389,7 +389,7 @@ export function ProjectModal({ project, onClose }: Props) {
                 <ChevronRight size={16} strokeWidth={1.8} />
               </button>
             )}
-            </div>
+            </div>}
           </div>
 
           <div className={styles.writeup}>
