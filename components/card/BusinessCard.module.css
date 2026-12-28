@@ -1,0 +1,97 @@
+/* One --u is one pixel of the 1240 by 1744 layout. */
+:global(html):has(.page) {
+  background: #f1efeb;
+}
+
+.page {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  overflow: hidden;
+  font-family: var(--font-jetbrains), monospace;
+  font-weight: 500;
+  background: #f8f6f2 url("/team/card-paper.webp") 0 0 / 256px;
+}
+
+.stage {
+  container-type: size;
+  position: relative;
+  width: min(100vw, 100dvh * 1240 / 1744);
+  aspect-ratio: 1240 / 1744;
+}
+
+.panel,
+.code {
+  --u: calc(100cqw / 1240);
+  position: absolute;
+}
+
+.panel {
+  left: calc(64 * var(--u));
+  top: calc(203 * var(--u));
+  width: calc(1112 * var(--u));
+  height: calc(690 * var(--u));
+  border-radius: calc(48 * var(--u));
+  background: #4b1391 url("/team/card-grain.webp") center / 100% 100%;
+  box-shadow:
+    0 calc(2 * var(--u)) calc(3 * var(--u)) #2a165026,
+    0 calc(18 * var(--u)) calc(40 * var(--u)) calc(-18 * var(--u)) #2a165066;
+  color: #f8f4ee;
+  text-transform: lowercase;
+}
+
+.name {
+  position: absolute;
+  left: calc(49 * var(--u));
+  top: calc(42 * var(--u));
+  font-size: calc(var(--name) * var(--u));
+  font-weight: 500;
+  line-height: calc(124 * var(--u));
+  letter-spacing: -0.046em;
+  white-space: nowrap;
+}
+
+.portrait {
+  position: absolute;
+  right: calc(56 * var(--u));
+  top: calc(56 * var(--u));
+  width: calc(324 * var(--u));
+  height: calc(324 * var(--u));
+  border-radius: calc(46 * var(--u));
+}
+
+.details {
+  position: absolute;
+  bottom: calc(126 * var(--u));
+  font-size: calc(34 * var(--u));
+  line-height: calc(50 * var(--u));
+  color: #dccbf2;
+  white-space: nowrap;
+}
+
+.details > * {
+  display: block;
+}
+
+.left {
+  left: calc(56 * var(--u));
+}
+
+.right {
+  right: calc(56 * var(--u));
+  text-align: right;
+}
+
+/* Bigger than the original tile: a full contact needs more squares than a link. */
+.code {
+  left: calc(278 * var(--u));
+  top: calc(823 * var(--u));
+  width: calc(684 * var(--u));
+  height: calc(684 * var(--u));
+  border-radius: calc(20 * var(--u));
+  background: #ffffff;
+  box-shadow: 0 calc(14 * var(--u)) calc(34 * var(--u)) calc(-18 * var(--u)) #2a165066;
+  fill: #2a1650;
+  shape-rendering: crispEdges;
+}
