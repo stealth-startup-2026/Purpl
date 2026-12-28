@@ -12,7 +12,8 @@ import styles from "./SiteAndProduct.module.css";
  * (where the club and shop tiles have the phone), and the client's logo below.
  * The site is a still of its hero under a simplified page. On hover the hero plays, as on the real
  * site. The clip starts and ends on the still, so it loops without a jump. It
- * is only fetched on the first hover, and never for touch or reduced motion.
+ * is only fetched on the first hover, or once on screen in the phone list (see
+ * useLiveCards), and never for reduced motion.
  */
 interface SiteAndProductProps {
   still: string;
@@ -44,12 +45,14 @@ export function SiteAndProduct({ still, clip: clipSrc, page, headline, product, 
     };
 
     const play = () => {
-      if (!allowed.matches) return;
+      if (!allowed.matches && !card.hasAttribute("data-onscreen")) return;
       window.clearTimeout(rewind);
       // Leaving before it has loaded rejects the promise; nothing to do then.
       clip.play().catch(() => {});
     };
     const stop = () => {
+      // Lifting a finger also counts as the pointer leaving.
+      if (card.hasAttribute("data-onscreen")) return;
       clip.removeAttribute("data-playing");
       clip.removeAttribute("data-moving");
       window.clearTimeout(rewind);
@@ -60,11 +63,13 @@ export function SiteAndProduct({ still, clip: clipSrc, page, headline, product, 
       }, 350);
     };
     const show = () => {
-      if (card.matches(":hover, :focus-visible")) clip.setAttribute("data-playing", "");
+      if (card.matches(":hover, :focus-visible, [data-onscreen]")) clip.setAttribute("data-playing", "");
     };
 
     card.addEventListener("pointerenter", play);
     card.addEventListener("pointerleave", stop);
+    card.addEventListener("cardenter", play);
+    card.addEventListener("cardleave", stop);
     card.addEventListener("focus", play);
     card.addEventListener("blur", stop);
     clip.addEventListener("playing", show);
@@ -73,6 +78,8 @@ export function SiteAndProduct({ still, clip: clipSrc, page, headline, product, 
       window.clearTimeout(rewind);
       card.removeEventListener("pointerenter", play);
       card.removeEventListener("pointerleave", stop);
+      card.removeEventListener("cardenter", play);
+      card.removeEventListener("cardleave", stop);
       card.removeEventListener("focus", play);
       card.removeEventListener("blur", stop);
       clip.removeEventListener("playing", show);

@@ -86,7 +86,8 @@
 /* Hover (and keyboard focus): the bay lowers onto its footprint, then the room
    turns. The frames ease in and out themselves, so the steps are even. On
    leaving, everything holds while the starting picture fades in, then resets. */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+/* Narrow screens run it from `data-live`, set by useLiveCards. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference), (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
   .start { transition: opacity 400ms ease-out; }
   .still { transition: opacity 0s 400ms; }
   .still .bay { transition: transform 0s 400ms; }
@@ -94,27 +95,27 @@
   .turn { transition: opacity 400ms ease-in, background-position 0s 400ms; }
   .tile[data-turns] .turn { background-image: url("/projects/maxe-visualiser/thumb-turn.webp"); }
 
-  :global(a):is(:hover, :focus-visible) .start {
+  :global(a):is(:hover, :focus-visible, [data-live]) .start {
     opacity: 0;
     transition: none;
   }
 
-  :global(a):is(:hover, :focus-visible) .still .bay {
+  :global(a):is(:hover, :focus-visible, [data-live]) .still .bay {
     transform: translateY(4.86cqw);
     transition: transform 620ms cubic-bezier(0.22, 0.8, 0.3, 1);
   }
 
-  :global(a):is(:hover, :focus-visible) .still .drops {
+  :global(a):is(:hover, :focus-visible, [data-live]) .still .drops {
     opacity: 0;
     transition: opacity 300ms ease;
   }
 
-  :global(a):is(:hover, :focus-visible) .tile[data-turns] .still {
+  :global(a):is(:hover, :focus-visible, [data-live]) .tile[data-turns] .still {
     opacity: 0;
     transition: opacity 0s 640ms;
   }
 
-  :global(a):is(:hover, :focus-visible) .tile[data-turns] .turn {
+  :global(a):is(:hover, :focus-visible, [data-live]) .tile[data-turns] .turn {
     opacity: 1;
     background-position: 0 100%;
     transition: background-position 900ms steps(23) 640ms, opacity 0s 640ms;

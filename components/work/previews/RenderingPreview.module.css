@@ -13,12 +13,13 @@
   box-shadow: 0 0 6px rgba(20, 20, 22, 0.45);
 }
 
-@media (hover: hover) {
-  :global(a):is(:hover, :focus-visible) .after { clip-path: inset(0); }
-  :global(a):is(:hover, :focus-visible) .line { left: -2%; }
+/* Narrow screens run it from `data-live`, set by useLiveCards. */
+@media (hover: hover), (max-width: 1023px) {
+  :global(a):is(:hover, :focus-visible, [data-live]) .after { clip-path: inset(0); }
+  :global(a):is(:hover, :focus-visible, [data-live]) .line { left: -2%; }
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (prefers-reduced-motion: no-preference), (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
   .after { transition: clip-path 800ms cubic-bezier(.4, 0, .2, 1); }
   .line { transition: left 800ms cubic-bezier(.4, 0, .2, 1); }
 }

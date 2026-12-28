@@ -24,8 +24,9 @@
   background: url("/projects/provolley/star.webp") 291.1% 0 / 153.9% 100% no-repeat;
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :global(a):is(:hover, :focus-visible) .star { animation: star 1300ms cubic-bezier(.35, .1, .5, .9); }
+/* Narrow screens run it from `data-live`, set by useLiveCards. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference), (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  :global(a):is(:hover, :focus-visible, [data-live]) .star { animation: star 1300ms cubic-bezier(.35, .1, .5, .9); }
 }
 
 @keyframes star {

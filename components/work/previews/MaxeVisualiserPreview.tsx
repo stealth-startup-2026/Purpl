@@ -109,7 +109,8 @@ export function MaxeVisualiserPreview() {
     const card = tile.current?.closest("a");
     if (!card) return;
     const load = () => {
-      if (!matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) return;
+      const hovers = matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches;
+      if (!hovers && !card.hasAttribute("data-onscreen")) return;
       stopListening();
       const frames = new window.Image();
       frames.src = TURN;
@@ -121,9 +122,11 @@ export function MaxeVisualiserPreview() {
     const stopListening = () => {
       card.removeEventListener("pointerenter", load);
       card.removeEventListener("focus", load);
+      card.removeEventListener("cardenter", load);
     };
     card.addEventListener("pointerenter", load);
     card.addEventListener("focus", load);
+    card.addEventListener("cardenter", load);
     return stopListening;
   }, []);
 

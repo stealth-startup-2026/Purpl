@@ -21,8 +21,9 @@
   background: linear-gradient(105deg, transparent 40%, #7be05a2e 47%, #b6ff9a66 50%, #7be05a2e 53%, transparent 60%) 100% 0 / 300% 100% no-repeat;
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :global(a):is(:hover, :focus-visible) .shine { animation: shine 1100ms cubic-bezier(.4, 0, .3, 1); }
+/* Narrow screens run it from `data-live`, set by useLiveCards. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference), (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  :global(a):is(:hover, :focus-visible, [data-live]) .shine { animation: shine 1100ms cubic-bezier(.4, 0, .3, 1); }
 }
 
 @keyframes shine {

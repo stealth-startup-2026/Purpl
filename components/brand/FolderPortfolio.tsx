@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { projects } from '@/components/work/projects';
 import { ProjectGrid } from '@/components/work/ProjectGrid';
 import { PurplModel } from './PurplModel';
@@ -9,10 +9,9 @@ import { ScrollCue } from './ScrollCue';
 import { BottomFade, PortfolioHeader } from './PortfolioChrome';
 import { heroScrollEnd } from './heroScroll';
 import { useHeroViewport } from './useHeroViewport';
+import { useLiveCards } from './useLiveCards';
 import styles from './FolderPortfolio.module.css';
 
-// The rows' reveal delay in the CSS (`.spill[data-open='true'] .row`) counts
-// from this same number.
 const FEATURED_COUNT = 5;
 // The list keeps the shared order except for 3D Rendering, which comes third.
 // The grid isn't affected: there the shared order decides each card's cell.
@@ -21,6 +20,8 @@ const listProjects = projects.filter(project => project.id !== '3d-rendering');
 listProjects.splice(RENDERING_PLACE, 0, ...projects.filter(project => project.id === '3d-rendering'));
 const featuredProjects = listProjects.slice(0, FEATURED_COUNT);
 const moreProjects = listProjects.slice(FEATURED_COUNT);
+// How purple a cell's border is, as on the grid: 1 is the strongest.
+const listTier = (place: number) => place < 3 ? 1 : place < FEATURED_COUNT ? 2 : 3;
 
 // Wide screens open the folder into the project grid; narrower ones keep the
 // list. Matches the grid's media query in the CSS.
@@ -58,7 +59,8 @@ export function FolderPortfolio() {
   const intro = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const modelPosition = useRef<HTMLDivElement>(null);
-  const featured = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useLiveCards(list, open && !showGrid);
   const scrollAnchor = useRef<{ scrollY: number; introHeight: number } | null>(null);
   const changeOpen = useCallback((next: boolean) => {
     if (next === openRef.current) return;
@@ -85,42 +87,56 @@ export function FolderPortfolio() {
   }, [heroReset]);
 
   useLayoutEffect(() => {
-    if (!open || !viewport.current || !modelPosition.current || !featured.current) return;
+    if (!open || !viewport.current || !modelPosition.current || !list.current) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const scene = viewport.current.getBoundingClientRect();
     const mobile = window.matchMedia('(max-width: 640px)').matches;
-    // All featured cards start at the same point behind the folder's lower
-    // edge. Measure final list positions so this also works on narrow screens.
-    const sourceY = scene.top + window.scrollY + scene.height * (mobile ? 0.38 : 0.37)
+    // Just behind the folder's lower edge.
+    const sourceY = scene.top + scene.height * (mobile ? 0.38 : 0.37)
       + modelPosition.current.offsetHeight * (mobile ? 0.82 : 0.78) * (folderBottom.current - 0.5) - 16;
-    const cards = Array.from(featured.current.children);
-    const targets = cards.map(card => card.getBoundingClientRect());
-    const firstCardDistance = Math.max(1, targets[0].top + window.scrollY - sourceY);
-    const smoothStep = (value: number) => value * value * (3 - 2 * value);
-    const animations = cards.map((card, index) => {
-      const target = targets[index];
-      const startY = sourceY - (target.top + window.scrollY);
-      const travelDistance = Math.max(1, -startY);
-      // One continuous descent, with gentle acceleration and deceleration.
-      // Longer flights get more time; every card stays at its final size.
-      const duration = 1250 + Math.max(0, travelDistance - firstCardDistance) * 0.65;
-      const frames = Array.from({ length: 61 }, (_, frame) => {
-        const time = frame / 60;
-        const progress = smoothStep(time);
-        // Straighten each sheet over the same distance from the folder.
-        const straighten = smoothStep(Math.min(1, progress * travelDistance / firstCardDistance));
-        return {
-          transform: `translateY(${startY * (1 - progress)}px) rotate(${-4 * (1 - straighten)}deg)`,
-          opacity: Math.min(1, time * duration / 160),
-          offset: time,
-        };
-      });
-      return card.animate(frames, {
-        duration, delay: 260 + index * 230, easing: 'linear', fill: 'backwards',
-      });
+    const cells = Array.from(list.current.querySelectorAll('[data-cell]'))
+      .map(cell => ({ cell, box: cell.getBoundingClientRect() }));
+    const lead = cells[0].box;
+    // As on the grid, one blank sheet leaves the folder and fades into the
+    // first project. The rest then drop out from behind it, each passing under
+    // the one above, until they lie edge to edge.
+    const leave = { delay: 80, duration: 640 };
+    const down = { delay: leave.delay + leave.duration, duration: 950 };
+    const reveal = { delay: down.delay - 60, duration: 620 };
+    const total = down.delay + down.duration;
+    const easing = 'cubic-bezier(.45,0,.15,1)';
+    const animations = cells.flatMap(({ cell, box }, index) => {
+      // Held to the end, so no cell changes layer while others are moving.
+      const zIndex = 4 + cells.length - index;
+      const layer = cell.animate([{ zIndex }, { zIndex }], total);
+      if (index === 0) return [
+        layer,
+        cell.animate([{ opacity: 0 }, { opacity: 1 }], { delay: leave.delay, duration: 160, fill: 'backwards' }),
+        cell.animate(
+          [{ transform: `translateY(${Math.min(0, sourceY - box.top)}px)` }, { transform: 'none' }],
+          { ...leave, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'backwards' },
+        ),
+        cell.animate(
+          [{ opacity: 1 }, { opacity: 0 }],
+          { ...reveal, easing: 'ease-in-out', fill: 'backwards', pseudoElement: '::after' },
+        ),
+      ];
+      // A cell taller than the first would show below it, so trim it to fit.
+      const spare = Math.max(-1, box.height - lead.height);
+      return [
+        layer,
+        cell.animate([{ opacity: 0 }, { opacity: 1 }], { delay: down.delay, duration: 1, fill: 'backwards' }),
+        cell.animate(
+          [
+            { transform: `translateY(${lead.top - box.top}px)`, clipPath: `inset(-1px -1px ${spare}px -1px)` },
+            { transform: 'none', clipPath: 'inset(-1px)' },
+          ],
+          { ...down, easing, fill: 'backwards' },
+        ),
+      ];
     });
-    // Resizing should immediately settle the cards into their responsive layout.
+    // Resizing should immediately settle the cells into their responsive layout.
     const settle = () => animations.forEach(animation => animation.finish());
     window.addEventListener('resize', settle);
     return () => {
@@ -155,8 +171,8 @@ export function FolderPortfolio() {
       <div className={styles.spill} data-open={open} inert={!open} aria-hidden={!open}>
         <div className={styles.spillClip}>
           <section id="folder-projects" className={styles.projects} aria-label="Our work">
-            {showGrid ? <ProjectGrid projects={projects} open={open} /> : <>
-            <div ref={featured} className={styles.featured} aria-label="Featured projects">
+            {showGrid ? <ProjectGrid projects={projects} open={open} /> : <div ref={list}>
+            <div aria-label="Featured projects">
               {featuredProjects.map((project, index) => (
                 <Link
                   key={project.id}
@@ -164,9 +180,10 @@ export function FolderPortfolio() {
                   scroll={false}
                   aria-label={`View ${project.brand} project`}
                   className={styles.card}
-                  style={{ '--card-index': index } as CSSProperties}
+                  data-cell
+                  data-tier={listTier(index)}
                 >
-                  <div className={styles.artwork}>{project.preview}</div>
+                  <div className={styles.artwork} data-live-art>{project.preview}</div>
                   <div className={styles.cardCopy}>
                     <div className={styles.cardHeading}>
                       <h2>
@@ -180,8 +197,8 @@ export function FolderPortfolio() {
                 </Link>
               ))}
             </div>
-            <div className={styles.more} aria-label="More projects">
-              <p className={styles.moreLabel}>More from the folder</p>
+            <div aria-label="More projects">
+              <p className={styles.moreLabel} data-cell data-tier={3}>More from the folder</p>
               {moreProjects.map((project, index) => (
                 <Link
                   key={project.id}
@@ -189,7 +206,8 @@ export function FolderPortfolio() {
                   scroll={false}
                   aria-label={`View ${project.brand} project`}
                   className={styles.row}
-                  style={{ '--card-index': index + FEATURED_COUNT } as CSSProperties}
+                  data-cell
+                  data-tier={listTier(index + FEATURED_COUNT)}
                 >
                   <span className={styles.rowPreview}><span className={styles.rowPreviewScale}>{project.preview}</span></span>
                   <span className={styles.rowCopy}>
@@ -203,7 +221,7 @@ export function FolderPortfolio() {
                 </Link>
               ))}
             </div>
-            </>}
+            </div>}
           </section>
         </div>
       </div>
