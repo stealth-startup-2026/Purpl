@@ -1,4 +1,4 @@
-.page { --hero-viewport-height: 100dvh; --model-height: min(76svh, 620px); --open-model-scale: .4; --open-model-shift: calc(var(--hero-viewport-height) * .5 - 165px); --folder-bottom-offset: .22; --project-gap: 28px; --project-top-padding: 30px; --open-folder-bottom: calc(var(--hero-viewport-height) * .5 - var(--open-model-shift) + var(--model-height) * var(--open-model-scale) * var(--folder-bottom-offset)); position: relative; width: 100%; min-width: 0; background: #fff; color: #310c5d; overflow-x: clip; }
+.page { --hero-viewport-height: 100dvh; --model-height: min(76svh, 620px); --open-model-scale: .4; --open-model-shift: calc(var(--hero-viewport-height) * .5 - 178px); --folder-bottom-offset: .22; --project-gap: 40px; --project-top-padding: 30px; --open-folder-bottom: calc(var(--hero-viewport-height) * .5 - var(--open-model-shift) + var(--model-height) * var(--open-model-scale) * var(--folder-bottom-offset)); position: relative; width: 100%; min-width: 0; background: #fff; color: #310c5d; overflow-x: clip; }
 .intro { position: relative; z-index: 3; height: calc(var(--hero-viewport-height) + 90svh); pointer-events: none; }
 .page[data-folder-open='true'] .intro { height: var(--hero-viewport-height); }
 /* The open folder shrinks to a small handle near the top, so there is room to
@@ -55,7 +55,7 @@
 .rowArrow { font-size: 1.1rem; transition: transform 220ms; }
 .row:hover .rowArrow { transform: translate(2px,-2px); }
 @media (max-width: 640px) {
-  .page { --model-height: min(90vw, 64svh); --open-model-scale: .5; --open-model-shift: calc(var(--hero-viewport-height) * .5 - 138px); --project-gap: 22px; --project-top-padding: 24px; }
+  .page { --model-height: min(90vw, 64svh); --open-model-scale: .5; --open-model-shift: calc(var(--hero-viewport-height) * .5 - 152px); --project-gap: 36px; --project-top-padding: 24px; }
   .projects { width: 100%; padding: var(--project-top-padding) 22px 88px; }
   .card { padding: 10px 10px 0; }
   .cardCopy { padding: 18px 8px 20px; }
