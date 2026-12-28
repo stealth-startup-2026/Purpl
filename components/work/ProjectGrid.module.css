@@ -4,8 +4,8 @@
 /* Rows are a fixed share of the column width, so every box keeps one shape. */
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: calc(25cqw * var(--ratio)); --ratio: .875; }
 
-/* One line weight throughout. Its purple is strongest where the eye lands
-   first, top centre; where two cards meet, the stronger colour lies on top. */
+/* One line weight throughout. Its purple is strongest on the leading
+   projects (see `tierFor`); where two cards meet, the stronger colour lies on top. */
 .card[data-tier='1'] { --line: #310c5d; z-index: 2; }
 .card[data-tier='2'] { --line: #a57fcb; z-index: 1; }
 .card[data-tier='3'] { --line: #d8cbe3; z-index: 0; }

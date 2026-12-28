@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { projects } from '@/components/work/projects';
+import { tierFor } from '@/components/work/gridLayout';
 import { ProjectGrid } from '@/components/work/ProjectGrid';
 import { ProjectLinks } from '@/components/work/ProjectLinks';
 import { PurplModel } from './PurplModel';
@@ -13,16 +14,10 @@ import { useHeroViewport } from './useHeroViewport';
 import { useLiveCards } from './useLiveCards';
 import styles from './FolderPortfolio.module.css';
 
-const FEATURED_COUNT = 5;
-// The list keeps the shared order except for 3D Rendering, which comes third.
-// The grid isn't affected: there the shared order decides each card's cell.
-const RENDERING_PLACE = 2;
-const listProjects = projects.filter(project => project.id !== '3d-rendering');
-listProjects.splice(RENDERING_PLACE, 0, ...projects.filter(project => project.id === '3d-rendering'));
-const featuredProjects = listProjects.slice(0, FEATURED_COUNT);
-const moreProjects = listProjects.slice(FEATURED_COUNT);
-// How purple a cell's border is, as on the grid: 1 is the strongest.
-const listTier = (place: number) => place < 3 ? 1 : place < FEATURED_COUNT ? 2 : 3;
+// Big cards on phones; the rest are small rows.
+const FEATURED_COUNT = 6;
+const featuredProjects = projects.slice(0, FEATURED_COUNT);
+const moreProjects = projects.slice(FEATURED_COUNT);
 
 // Wide screens open the folder into the project grid; narrower ones keep the
 // list. Matches the grid's media query in the CSS.
@@ -187,7 +182,7 @@ export function FolderPortfolio() {
                   aria-label={`View ${project.brand} project`}
                   className={styles.card}
                   data-cell
-                  data-tier={listTier(index)}
+                  data-tier={tierFor(index)}
                 >
                   <div className={styles.artwork} data-live-art>{project.preview}</div>
                   <div className={styles.cardCopy}>
@@ -212,7 +207,7 @@ export function FolderPortfolio() {
                   aria-label={`View ${project.brand} project`}
                   className={styles.row}
                   data-cell
-                  data-tier={listTier(index + FEATURED_COUNT)}
+                  data-tier={tierFor(index + FEATURED_COUNT)}
                 >
                   <span className={styles.rowPreview} data-live-art="tablet"><span className={styles.rowPreviewScale}>{project.preview}</span></span>
                   <span className={styles.rowCopy}>

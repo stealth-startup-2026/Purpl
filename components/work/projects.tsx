@@ -1269,23 +1269,22 @@ const projectsUnordered: Project[] = [
 // Display order for the "our work" gallery. Edit this list to reorder the cards;
 // the literal definitions above can stay in any order.
 const WORK_ORDER = [
-  // Featured: the first five become the big cards in the homepage folder.
+  // The first four lead everywhere: the grid's top row, left to right, with the
+  // strongest borders. They and the next two are the big cards on phones.
   // "maxe" and "3d-configurator" are the same job under two names. The naming
   // switch keeps exactly one of them in the list. Turning it off also drops
   // "maxe-visualiser" and "3d-rendering", so FEATURED_COUNT in FolderPortfolio
-  // goes back to 3.
+  // goes down to 4.
+  "3d-rendering",
   "maxe",
   "3d-configurator",
-  // The other half of the MAXe work, so it sits directly under it.
   "maxe-visualiser",
+  "framed",
+  // The middle of the grid's second row.
   "prosporter",
   "provolley",
-  // Under MAXe Website on the grid, as it grew out of that job.
-  "3d-rendering",
-  // More from the folder.
-  "framed",
   "welcome-blossom",
-  // Eighth, which is the box under ProVolley, its parent club, on the grid.
+  // Next to ProVolley, its parent club, on the grid.
   "innerwest",
   "volleytube",
   "moup",

@@ -8,14 +8,14 @@ import { cellFor, tierFor } from "./gridLayout";
 import styles from "./ProjectGrid.module.css";
 
 /**
- * Desktop view of the project folder: a flat, ruled grid with the best work at
- * the top and in the middle (see `gridLayout.ts`). Every box is identical,
- * a whole picture over a title, in a thin border whose purple fades out from the top centre.
+ * Desktop view of the project folder: a flat, ruled grid with the best work
+ * along the top (see `gridLayout.ts`). Every box is identical,
+ * a whole picture over a title, in a thin border whose purple fades down the page.
  */
 export function ProjectGrid({ projects, open }: { projects: Project[]; open: boolean }) {
   const grid = useRef<HTMLDivElement>(null);
 
-  // The best card comes in alone at the top centre as a blank sheet from the
+  // The second card comes in alone at the top centre as a blank sheet from the
   // folder, with the rest stacked behind it, then fades into its project as it
   // moves off. The stack then fans out sideways, the left half mirroring the right, and
   // starts to drop shortly after, so the two movements overlap. The middle
