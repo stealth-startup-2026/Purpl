@@ -1297,9 +1297,8 @@ const WORK_ORDER = [
   "prosporter",
   "provolley",
   "laniel-studio",
-  // Next to ProVolley, its parent club, on the grid.
-  "innerwest",
   "welcome-blossom",
+  "innerwest",
   "volleytube",
   "moup",
   "caat",
