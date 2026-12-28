@@ -4,16 +4,16 @@
 /* Rows are a fixed share of the column width, so every box keeps one shape. */
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: calc(25cqw * var(--ratio)); --ratio: .875; }
 
-/* One line weight throughout. Its purple is strongest on the leading
-   projects (see `tierFor`); where two cards meet, the stronger colour lies on top. */
-.card[data-tier='1'] { --line: #310c5d; z-index: 2; }
-.card[data-tier='2'] { --line: #a57fcb; z-index: 1; }
-.card[data-tier='3'] { --line: #d8cbe3; z-index: 0; }
+/* The leading projects have the strongest purple and a slightly heavier line
+   (see `tierFor`); where two cards meet, the stronger colour lies on top. */
+.card[data-tier='1'] { --line: #310c5d; --inner: 1px; z-index: 2; }
+.card[data-tier='2'] { --line: #8f60bd; z-index: 1; }
+.card[data-tier='3'] { --line: #e4dbec; z-index: 0; }
 
 /* Every card draws its own full outline, half over its neighbour's, so the line
    stays whole while the card is moving and is never doubled once it lands. The
-   last half pixel is drawn inside the card, clear of its neighbours. */
-.card { position: relative; display: flex; flex-direction: column; min-width: 0; margin: 0 1px 1px 0; background: #fff; color: #310c5d; box-shadow: 0 0 0 1px var(--line), inset 0 0 0 .5px var(--line); outline: none; padding: 12px; --zoom: 2.4; }
+   last part is drawn inside the card, clear of its neighbours. */
+.card { position: relative; display: flex; flex-direction: column; min-width: 0; margin: 0 1px 1px 0; background: #fff; color: #310c5d; box-shadow: 0 0 0 1px var(--line), inset 0 0 0 var(--inner, .5px) var(--line); outline: none; padding: 12px; --zoom: 2.4; }
 /* A blank sheet, the colour of the ones in the folder. Only the opening shows
    it, over the first card. */
 .card::after { content: ''; position: absolute; inset: .5px; background: #f1eff2; opacity: 0; pointer-events: none; }

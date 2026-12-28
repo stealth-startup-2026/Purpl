@@ -21,10 +21,10 @@
    and a shared thin line whose purple is strongest at the top. Where two cells
    meet, the stronger colour lies on top. */
 .list { --zoom: 1.2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
-.card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; gap: 0 20px; min-width: 0; margin: 0 1px 1px 0; padding: 12px 12px 0; background: #fff; box-shadow: 0 0 0 1px var(--line), inset 0 0 0 .5px var(--line); color: #310c5d; opacity: 0; transition: opacity 220ms; }
-.spill [data-tier='1'] { --line: #310c5d; z-index: 2; }
-.spill [data-tier='2'] { --line: #a57fcb; z-index: 1; }
-.spill [data-tier='3'] { --line: #d8cbe3; z-index: 0; }
+.card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; gap: 0 20px; min-width: 0; margin: 0 1px 1px 0; padding: 12px 12px 0; background: #fff; box-shadow: 0 0 0 1px var(--line), inset 0 0 0 var(--inner, .5px) var(--line); color: #310c5d; opacity: 0; transition: opacity 220ms; }
+.spill [data-tier='1'] { --line: #310c5d; --inner: 1px; z-index: 2; }
+.spill [data-tier='2'] { --line: #8f60bd; z-index: 1; }
+.spill [data-tier='3'] { --line: #e4dbec; z-index: 0; }
 /* The blank folder sheet, seen only over the first card as the folder opens. */
 .card::after { content: ''; position: absolute; inset: .5px; background: #f1eff2; opacity: 0; pointer-events: none; }
 .artwork { position: relative; display: block; grid-column: 1 / -1; aspect-ratio: 16 / 10; overflow: hidden; }
