@@ -193,7 +193,6 @@ export function FolderPortfolio() {
               ))}
             </div>
             <div aria-label="More projects">
-              <p className={styles.moreLabel} data-cell data-tier={3}>More from the folder</p>
               {moreProjects.map((project, index) => (
                 <Link
                   key={project.id}
