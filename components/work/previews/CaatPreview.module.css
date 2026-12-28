@@ -268,8 +268,9 @@
 }
 
 /* Hover (and keyboard focus): the dashboard squares itself up. */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+/* Tablets run it from `data-live`, set by useLiveCards. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference), (min-width: 641px) and (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
   .mockup, .shadow { transition: transform 480ms cubic-bezier(.22, .8, .3, 1); }
-  :global(a):is(:hover, :focus-visible) .mockup { transform: translateX(-2%); }
-  :global(a):is(:hover, :focus-visible) .shadow { transform: translate(4px, 4px); }
+  :global(a):is(:hover, :focus-visible, [data-live]) .mockup { transform: translateX(-2%); }
+  :global(a):is(:hover, :focus-visible, [data-live]) .shadow { transform: translate(4px, 4px); }
 }

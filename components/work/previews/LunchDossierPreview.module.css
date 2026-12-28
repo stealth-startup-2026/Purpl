@@ -12,8 +12,9 @@
   transform-origin: 0 50%;
 }
 
-@media (hover: hover) {
-  :global(a):is(:hover, :focus-visible) .marker { transform: none; }
+/* Tablets run it from `data-live`, set by useLiveCards. */
+@media (hover: hover), (min-width: 641px) and (max-width: 1023px) {
+  :global(a):is(:hover, :focus-visible, [data-live]) .marker { transform: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

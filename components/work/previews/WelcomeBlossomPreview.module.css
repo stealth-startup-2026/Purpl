@@ -23,8 +23,9 @@
   clip-path: circle(0% at 46% 50%);
 }
 
-@media (hover: hover) {
-  :global(a):is(:hover, :focus-visible) .bloom { clip-path: circle(75% at 46% 50%); }
+/* Tablets run it from `data-live`, set by useLiveCards. */
+@media (hover: hover), (min-width: 641px) and (max-width: 1023px) {
+  :global(a):is(:hover, :focus-visible, [data-live]) .bloom { clip-path: circle(75% at 46% 50%); }
 }
 
 @media (prefers-reduced-motion: no-preference) {

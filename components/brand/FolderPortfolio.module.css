@@ -68,6 +68,25 @@
   .rowCopy strong { font-size: 1.05rem; }
   .rowCopy small { font-size: .65rem; }
 }
+/* Tablets: two columns of matching boxes, a picture over a name, as on the
+   project grid. The big cards and the small rows look the same here. */
+@media (min-width: 641px) and (max-width: 1023px) {
+  .projects { width: min(100% - 64px, 960px); padding: var(--project-top-padding) 0 112px; }
+  .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+  .featured, .more { display: contents; }
+  .card, .row { width: auto; min-width: 0; margin: 0 1px 1px 0; padding: 12px 12px 0; }
+  .cardCopy { padding: 18px 4px 20px; }
+  .cardCopy > p, .rowCopy small { display: none; }
+  .cardHeading h2, .rowCopy strong { overflow: visible; font-size: 1.6rem; font-weight: 450; letter-spacing: -.05em; line-height: 1.05; white-space: normal; }
+  .cardHeading .subtitle, .rowCopy .subtitle { margin-top: 7px; font-size: 15px; letter-spacing: -.02em; line-height: 1.3; }
+  .cardHeading > span, .rowArrow { font-size: 1.3rem; font-weight: 300; }
+  .row { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; align-items: start; gap: 0 20px; }
+  .rowPreview { grid-column: 1 / -1; border: 0; }
+  .rowPreview::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px #310c5d12; pointer-events: none; }
+  .rowPreviewScale { width: 120%; transform: scale(calc(1 / 1.2)); }
+  .rowCopy { padding: 18px 0 20px 4px; }
+  .rowArrow { align-self: center; padding-right: 4px; }
+}
 /* Project grid (see GRID_QUERY). */
 @media (min-width: 1024px) {
   .page { --open-model-scale: .34; --open-model-shift: calc(var(--hero-viewport-height) * .5 - 165px); --project-gap: -58px; --project-top-padding: 0px; }

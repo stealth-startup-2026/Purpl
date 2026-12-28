@@ -92,21 +92,31 @@ export function FolderPortfolio() {
     const lead = cells[0].box;
     // The list hangs this far below the folder; start just behind its lower edge.
     const gap = parseFloat(getComputedStyle(page.current).getPropertyValue('--project-gap'));
+    const bounds = list.current.getBoundingClientRect();
+    const fromMiddle = (box: DOMRect) => box.left + box.width / 2 - (bounds.left + bounds.width / 2);
+    const columns = Math.abs(fromMiddle(lead)) > 1;
     // As on the grid, one blank sheet leaves the folder and fades into the
     // first project. The rest then drop out from behind it, each passing under
-    // the one above, until they lie edge to edge.
+    // the one above, until they lie edge to edge. With two columns the stack
+    // starts in the middle and also parts to either side, just ahead of the drop.
     // Once the folder has mostly reached the top.
     const leave = { delay: 300, duration: 520 };
-    const down = { delay: leave.delay + leave.duration, duration: 1150 };
-    const reveal = { delay: down.delay - 60, duration: 620 };
+    const across = { delay: leave.delay + leave.duration, duration: 760 };
+    const down = { delay: across.delay + (columns ? 200 : 0), duration: 1150 };
+    const reveal = { delay: across.delay - 60, duration: 620 };
     const total = down.delay + down.duration;
     const easing = 'cubic-bezier(.45,0,.15,1)';
     const animations = cells.flatMap(({ cell, box }, index) => {
       // Held to the end, so no cell changes layer while others are moving.
       const zIndex = 4 + cells.length - index;
       const layer = cell.animate([{ zIndex }, { zIndex }], total);
+      const slide = cell.animate(
+        [{ translate: `${-fromMiddle(box)}px` }, { translate: '0px' }],
+        { ...across, easing, fill: 'backwards' },
+      );
       if (index === 0) return [
         layer,
+        slide,
         cell.animate([{ opacity: 0 }, { opacity: 1 }], { delay: leave.delay, duration: 160, fill: 'backwards' }),
         cell.animate(
           [{ transform: `translateY(${-gap - 16}px)` }, { transform: 'none' }],
@@ -121,7 +131,8 @@ export function FolderPortfolio() {
       const spare = Math.max(-1, box.height - lead.height);
       return [
         layer,
-        cell.animate([{ opacity: 0 }, { opacity: 1 }], { delay: down.delay, duration: 1, fill: 'backwards' }),
+        slide,
+        cell.animate([{ opacity: 0 }, { opacity: 1 }], { delay: across.delay, duration: 1, fill: 'backwards' }),
         cell.animate(
           [
             { transform: `translateY(${lead.top - box.top}px)`, clipPath: `inset(-1px -1px ${spare}px -1px)` },
@@ -166,8 +177,8 @@ export function FolderPortfolio() {
       <div className={styles.spill} data-open={open} inert={!open} aria-hidden={!open}>
         <div className={styles.spillClip}>
           <section id="folder-projects" className={styles.projects} aria-label="Our work">
-            {showGrid ? <ProjectGrid projects={projects} open={open} /> : <div ref={list}>
-            <div aria-label="Featured projects">
+            {showGrid ? <ProjectGrid projects={projects} open={open} /> : <div ref={list} className={styles.list}>
+            <div className={styles.featured} aria-label="Featured projects">
               {featuredProjects.map((project, index) => (
                 <Link
                   key={project.id}
@@ -192,7 +203,7 @@ export function FolderPortfolio() {
                 </Link>
               ))}
             </div>
-            <div aria-label="More projects">
+            <div className={styles.more} aria-label="More projects">
               {moreProjects.map((project, index) => (
                 <Link
                   key={project.id}
@@ -203,7 +214,7 @@ export function FolderPortfolio() {
                   data-cell
                   data-tier={listTier(index + FEATURED_COUNT)}
                 >
-                  <span className={styles.rowPreview}><span className={styles.rowPreviewScale}>{project.preview}</span></span>
+                  <span className={styles.rowPreview} data-live-art="tablet"><span className={styles.rowPreviewScale}>{project.preview}</span></span>
                   <span className={styles.rowCopy}>
                     <strong>
                       {project.brand}

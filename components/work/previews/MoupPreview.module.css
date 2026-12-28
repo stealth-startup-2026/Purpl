@@ -4,8 +4,9 @@
 .passed { left: 56.45%; background: #0b0b0dad; }
 .picked { left: 77%; box-shadow: 0 0 0 .35cqw #f4f4f5; }
 
-@media (hover: hover) {
-  :global(a):is(:hover, :focus-visible) :is(.passed, .picked) { opacity: 1; }
+/* Tablets run it from `data-live`, set by useLiveCards. */
+@media (hover: hover), (min-width: 641px) and (max-width: 1023px) {
+  :global(a):is(:hover, :focus-visible, [data-live]) :is(.passed, .picked) { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
