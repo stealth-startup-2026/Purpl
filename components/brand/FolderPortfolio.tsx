@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { projects } from '@/components/work/projects';
 import { ProjectGrid } from '@/components/work/ProjectGrid';
+import { ProjectLinks } from '@/components/work/ProjectLinks';
 import { PurplModel } from './PurplModel';
 import { ScrollCue } from './ScrollCue';
 import { BottomFade, PortfolioHeader } from './PortfolioChrome';
@@ -50,15 +51,11 @@ export function FolderPortfolio() {
     // so the address bar stops claiming it and a reload starts from the hero.
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
   }, []);
-  const folderBottom = useRef(0.72);
   const updateFolderBottom = useCallback((ratio: number) => {
-    folderBottom.current = ratio;
     page.current?.style.setProperty('--folder-bottom-offset', String(ratio - 0.5));
   }, []);
   const openRef = useRef(false);
   const intro = useRef<HTMLDivElement>(null);
-  const viewport = useRef<HTMLDivElement>(null);
-  const modelPosition = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   useLiveCards(list, open && !showGrid);
   const scrollAnchor = useRef<{ scrollY: number; introHeight: number } | null>(null);
@@ -87,22 +84,20 @@ export function FolderPortfolio() {
   }, [heroReset]);
 
   useLayoutEffect(() => {
-    if (!open || !viewport.current || !modelPosition.current || !list.current) return;
+    if (!open || !page.current || !list.current) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const scene = viewport.current.getBoundingClientRect();
-    const mobile = window.matchMedia('(max-width: 640px)').matches;
-    // Just behind the folder's lower edge.
-    const sourceY = scene.top + scene.height * (mobile ? 0.38 : 0.37)
-      + modelPosition.current.offsetHeight * (mobile ? 0.82 : 0.78) * (folderBottom.current - 0.5) - 16;
     const cells = Array.from(list.current.querySelectorAll('[data-cell]'))
       .map(cell => ({ cell, box: cell.getBoundingClientRect() }));
     const lead = cells[0].box;
+    // The list hangs this far below the folder; start just behind its lower edge.
+    const gap = parseFloat(getComputedStyle(page.current).getPropertyValue('--project-gap'));
     // As on the grid, one blank sheet leaves the folder and fades into the
     // first project. The rest then drop out from behind it, each passing under
     // the one above, until they lie edge to edge.
-    const leave = { delay: 80, duration: 640 };
-    const down = { delay: leave.delay + leave.duration, duration: 950 };
+    // Once the folder has mostly reached the top.
+    const leave = { delay: 300, duration: 520 };
+    const down = { delay: leave.delay + leave.duration, duration: 1150 };
     const reveal = { delay: down.delay - 60, duration: 620 };
     const total = down.delay + down.duration;
     const easing = 'cubic-bezier(.45,0,.15,1)';
@@ -114,7 +109,7 @@ export function FolderPortfolio() {
         layer,
         cell.animate([{ opacity: 0 }, { opacity: 1 }], { delay: leave.delay, duration: 160, fill: 'backwards' }),
         cell.animate(
-          [{ transform: `translateY(${Math.min(0, sourceY - box.top)}px)` }, { transform: 'none' }],
+          [{ transform: `translateY(${-gap - 16}px)` }, { transform: 'none' }],
           { ...leave, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'backwards' },
         ),
         cell.animate(
@@ -161,8 +156,8 @@ export function FolderPortfolio() {
       }} />
 
       <div ref={intro} className={styles.intro} data-hero-intro>
-        <div ref={viewport} className={styles.viewport} data-hero-viewport>
-          <div ref={modelPosition} className={styles.modelPosition}>
+        <div className={styles.viewport} data-hero-viewport>
+          <div className={styles.modelPosition}>
             <PurplModel key={heroReset} onOpenChange={changeOpen} onFolderBottomChange={updateFolderBottom} controls="folder-projects" lockOpenMorph showHint openRequest={openRequest} />
           </div>
         </div>
@@ -225,7 +220,8 @@ export function FolderPortfolio() {
           </section>
         </div>
       </div>
-      <BottomFade short={showGrid && open} />
+      <BottomFade short={open} />
+      {!showGrid && <ProjectLinks open={open} pinned />}
       {!open && <ScrollCue />}
     </main>
   );

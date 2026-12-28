@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
 import type { Project } from "./projects";
+import { ProjectLinks } from "./ProjectLinks";
 import { cellFor, tierFor } from "./gridLayout";
 import styles from "./ProjectGrid.module.css";
 
@@ -81,10 +82,7 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
 
   return (
     <div className={styles.root}>
-      <nav className={styles.links} data-open={open} aria-label="About purpl">
-        <Link href="/about">about us</Link>
-        <Link href="/contact">contact</Link>
-      </nav>
+      <ProjectLinks open={open} />
       <div ref={grid} className={styles.grid}>
         {projects.map((item, index) => {
           return (

@@ -1,9 +1,10 @@
-.page { --hero-viewport-height: 100dvh; --model-height: min(76svh, 620px); --open-model-scale: .78; --open-model-shift: calc(var(--hero-viewport-height) * .13); --folder-bottom-offset: .22; --project-gap: 52px; --project-top-padding: 30px; --open-folder-bottom: calc(var(--hero-viewport-height) * .5 - var(--open-model-shift) + var(--model-height) * var(--open-model-scale) * var(--folder-bottom-offset)); position: relative; width: 100%; min-width: 0; background: #fff; color: #310c5d; overflow-x: clip; }
+.page { --hero-viewport-height: 100dvh; --model-height: min(76svh, 620px); --open-model-scale: .4; --open-model-shift: calc(var(--hero-viewport-height) * .5 - 165px); --folder-bottom-offset: .22; --project-gap: 28px; --project-top-padding: 30px; --open-folder-bottom: calc(var(--hero-viewport-height) * .5 - var(--open-model-shift) + var(--model-height) * var(--open-model-scale) * var(--folder-bottom-offset)); position: relative; width: 100%; min-width: 0; background: #fff; color: #310c5d; overflow-x: clip; }
 .intro { position: relative; z-index: 3; height: calc(var(--hero-viewport-height) + 90svh); pointer-events: none; }
 .page[data-folder-open='true'] .intro { height: var(--hero-viewport-height); }
-/* Over the grid the open folder sits near the top, so it goes in front of the
-   header's fade, which would wash out its sheets. */
-@media (min-width: 1024px) { .page[data-folder-open='true'] .intro { z-index: 5; } }
+/* The open folder shrinks to a small handle near the top, so there is room to
+   see the projects spread out under it. It goes in front of the header's fade,
+   which would wash out its sheets. */
+.page[data-folder-open='true'] .intro { z-index: 5; }
 .viewport { position: sticky; top: 0; width: 100%; height: var(--hero-viewport-height); display: grid; place-items: center; overflow: clip; }
 .modelPosition { pointer-events: none; transition: transform 700ms cubic-bezier(.22,.75,.25,1); }
 .page[data-folder-open='true'] .modelPosition { transform: translateY(calc(-1 * var(--open-model-shift))) scale(var(--open-model-scale)); }
@@ -42,12 +43,12 @@
 .card:focus-visible, .row:focus-visible { outline: 2px solid #6b3f94; outline-offset: -7px; }
 .spill[data-open='true'] :is(.card, .row, .moreLabel) { opacity: 1; transition: none; }
 .moreLabel { padding: 18px 12px 16px; color: #8a7698; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
-.row { display: grid; grid-template-columns: 96px minmax(0,1fr) 22px; align-items: center; gap: 18px; min-height: 100px; padding: 12px 16px 12px 12px; }
+.row { display: grid; grid-template-columns: 190px minmax(0,1fr) 22px; align-items: center; gap: 22px; padding: 12px 16px 12px 12px; }
 .row:hover { background: #faf8fc; }
-.rowPreview { position: relative; display: block; width: 96px; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid #e9e3ef; }
+.rowPreview { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid #e9e3ef; }
 /* Render the full-size card artwork, then shrink it, so mockup previews stay
    whole instead of showing a cropped corner at thumbnail size. */
-.rowPreviewScale { position: absolute; top: 0; left: 0; width: 700%; transform: scale(calc(1 / 7)); transform-origin: 0 0; pointer-events: none; }
+.rowPreviewScale { position: absolute; top: 0; left: 0; width: 350%; transform: scale(calc(1 / 3.5)); transform-origin: 0 0; pointer-events: none; }
 .row .rowPreviewScale > * { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
 .rowCopy { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
 .rowCopy strong { overflow: hidden; font-family: var(--font-inter), sans-serif; font-size: 1.25rem; font-weight: 500; letter-spacing: -.04em; text-overflow: ellipsis; white-space: nowrap; }
@@ -55,7 +56,7 @@
 .rowArrow { font-size: 1.1rem; transition: transform 220ms; }
 .row:hover .rowArrow { transform: translate(2px,-2px); }
 @media (max-width: 640px) {
-  .page { --model-height: min(90vw, 64svh); --open-model-scale: .82; --open-model-shift: calc(var(--hero-viewport-height) * .12); --project-gap: 44px; --project-top-padding: 24px; }
+  .page { --model-height: min(90vw, 64svh); --open-model-scale: .5; --open-model-shift: calc(var(--hero-viewport-height) * .5 - 138px); --project-gap: 22px; --project-top-padding: 24px; }
   .projects { width: 100%; padding: var(--project-top-padding) 22px 88px; }
   .card { padding: 10px 10px 0; }
   .cardCopy { padding: 18px 8px 20px; }
@@ -63,13 +64,13 @@
   .cardHeading .subtitle { margin-top: 6px; font-size: 15px; }
   .cardCopy > p { margin-top: 11px; font-size: .83rem; line-height: 1.5; }
   .moreLabel { padding: 16px 10px 14px; }
-  .row { grid-template-columns: 70px minmax(0,1fr) 20px; gap: 12px; min-height: 82px; padding: 10px 12px 10px 10px; }
-  .rowPreview { width: 70px; }
+  .row { grid-template-columns: 38% minmax(0,1fr); gap: 14px; padding: 10px 12px 10px 10px; }
+  /* In the corner, so the picture and the text get the full width. */
+  .rowArrow { position: absolute; right: 12px; bottom: 9px; line-height: 1; }
   .rowCopy strong { font-size: 1.05rem; }
   .rowCopy small { font-size: .65rem; }
 }
-/* Project grid (see GRID_QUERY). The open folder shrinks to a small handle at
-   the top so the whole grid fits under it. */
+/* Project grid (see GRID_QUERY). */
 @media (min-width: 1024px) {
   .page { --open-model-scale: .34; --open-model-shift: calc(var(--hero-viewport-height) * .5 - 165px); --project-gap: -58px; --project-top-padding: 0px; }
   .projects { width: min(100% - 72px, 1280px); padding: 0 0 112px; }

@@ -3,7 +3,7 @@ import { useEffect, type RefObject } from 'react';
 const PLAY = 3200;
 const REST = 1500;
 /** The folder's opening is over by now (see FolderPortfolio). */
-const OPENING = 1900;
+const OPENING = 2050;
 
 /**
  * Phones have no hover, so the big cards play their hover effect while they

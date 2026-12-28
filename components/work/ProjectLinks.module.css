@@ -1,0 +1,18 @@
+/* Two small buttons just clear of the grid's top edge, ruled like the cards. They
+   appear once the cards have fanned out past them. The grid sets `--cards-top`,
+   where its cards start. */
+.links { position: absolute; top: var(--cards-top); left: 1px; display: flex; gap: 1px; translate: 0 calc(-100% - 9px); opacity: 0; transition: opacity 160ms ease; font-family: var(--font-inter), sans-serif; }
+.links[data-open='true'] { opacity: 1; transition: opacity 400ms ease 1200ms; }
+/* In the list: in reach while scrolling, above the fade at the bottom. */
+.links[data-pinned='true'] { position: fixed; z-index: 5; top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); left: 22px; translate: none; }
+.links[data-pinned='true'] a { padding: 10px 13px 11px; font-size: 13px; }
+/* Out of the way of the cards while they move, solid again at rest. The opening
+   delay is long past, so only the first fade in waits. */
+.links[data-pinned='true'][data-open='true'] { animation: arrive 400ms ease 1200ms backwards; transition: opacity 240ms ease; }
+.links[data-pinned='true'][data-scrolling] { opacity: .4; }
+@keyframes arrive { from { opacity: 0; } }
+.links a { padding: 10px 16px 11px; background: #fff; box-shadow: 0 0 0 1px #a57fcb; color: #310c5d; font-size: 14px; font-weight: 500; letter-spacing: -.025em; line-height: 1.2; text-decoration: none; transition: background 180ms ease, color 180ms ease; }
+.links a:active { background: #310c5d; color: #fff; }
+@media (hover: hover) { .links a:hover { background: #310c5d; color: #fff; } }
+.links a:focus-visible { outline: 2px solid #6b3f94; outline-offset: -5px; }
+@media (prefers-reduced-motion: reduce) { .links.links[data-pinned][data-open], .links a { transition: none; animation: none; } }
