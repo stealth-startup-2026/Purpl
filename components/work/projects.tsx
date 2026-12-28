@@ -633,7 +633,7 @@ const projectsUnordered: Project[] = [
     preview: betaOnePreview,
     liveUrl: "https://beta-one-ten.vercel.app",
     liveLabel: "beta-one-ten.vercel.app",
-    gallery: [{ id: "01", alt: "Low poly 3D model of a bouldering gym", node: betaOnePreview }],
+    gallery: [{ id: "01", alt: "Beta One website concept on desktop and phone", node: betaOnePreview }],
   },
   {
     id: "prosporter",
