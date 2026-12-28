@@ -13,7 +13,7 @@ export function LanielStudioPreview() {
   return (
     <div className={cn(base.tile, styles.tile)} aria-hidden="true">
       <Image
-        src="/projects/laniel-studio/thumb.webp"
+        src="/projects/laniel-studio/cover.webp"
         alt="Laniel Studio name card surrounded by photos"
         width={2400}
         height={1500}
