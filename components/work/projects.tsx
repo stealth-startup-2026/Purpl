@@ -1317,11 +1317,11 @@ const projectsUnordered: Project[] = [
 // the literal definitions above can stay in any order.
 const WORK_ORDER = [
   // The first four lead everywhere: the grid's top row, left to right, with the
-  // strongest borders. They and the next five are the big cards on phones.
+  // strongest borders. The tiers are set in gridLayout.ts.
   // "maxe" and "3d-configurator" are the same job under two names. The naming
   // switch keeps exactly one of them in the list. Turning it off also drops
-  // "maxe-visualiser" and "3d-rendering", so FEATURED_COUNT in FolderPortfolio
-  // goes down to 7.
+  // "maxe-visualiser" and "3d-rendering", so the tiers in gridLayout.ts need
+  // two fewer places.
   "3d-rendering",
   "maxe",
   "3d-configurator",

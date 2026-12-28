@@ -14,11 +14,6 @@ import { useHeroViewport } from './useHeroViewport';
 import { useLiveCards } from './useLiveCards';
 import styles from './FolderPortfolio.module.css';
 
-// Big cards on phones; the rest are small rows.
-const FEATURED_COUNT = 9;
-const featuredProjects = projects.slice(0, FEATURED_COUNT);
-const moreProjects = projects.slice(FEATURED_COUNT);
-
 // Wide screens open the folder into the project grid; narrower ones keep the
 // list. Matches the grid's media query in the CSS.
 const GRID_QUERY = '(min-width: 1024px)';
@@ -173,8 +168,7 @@ export function FolderPortfolio() {
         <div className={styles.spillClip}>
           <section id="folder-projects" className={styles.projects} aria-label="Our work">
             {showGrid ? <ProjectGrid projects={projects} open={open} /> : <div ref={list} className={styles.list}>
-            <div className={styles.featured} aria-label="Featured projects">
-              {featuredProjects.map((project, index) => (
+              {projects.map((project, index) => (
                 <Link
                   key={project.id}
                   href={`/${project.id}`}
@@ -184,43 +178,17 @@ export function FolderPortfolio() {
                   data-cell
                   data-tier={tierFor(index)}
                 >
-                  <div className={styles.artwork} data-live-art>{project.preview}</div>
-                  <div className={styles.cardCopy}>
-                    <div className={styles.cardHeading}>
-                      <h2>
-                        {project.brand}
-                        {project.subtitle && <span className={styles.subtitle}>{project.subtitle}</span>}
-                      </h2>
-                      <span aria-hidden="true">↗</span>
-                    </div>
-                    <p>{project.description}</p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-            <div className={styles.more} aria-label="More projects">
-              {moreProjects.map((project, index) => (
-                <Link
-                  key={project.id}
-                  href={`/${project.id}`}
-                  scroll={false}
-                  aria-label={`View ${project.brand} project`}
-                  className={styles.row}
-                  data-cell
-                  data-tier={tierFor(index + FEATURED_COUNT)}
-                >
-                  <span className={styles.rowPreview} data-live-art="tablet"><span className={styles.rowPreviewScale}>{project.preview}</span></span>
-                  <span className={styles.rowCopy}>
-                    <strong>
-                      {project.brand}
-                      {project.subtitle && <span className={styles.subtitle}>{project.subtitle}</span>}
-                    </strong>
-                    <small>{project.category}</small>
+                  <span className={styles.artwork} data-live-art={tierFor(index) === 3 ? 'tablet' : ''}>
+                    <span className={styles.artScale}>{project.preview}</span>
                   </span>
-                  <span className={styles.rowArrow} aria-hidden="true">↗</span>
+                  <span className={styles.copy}>
+                    {/* Some names carry non-breaking spaces, too long for a small cell. */}
+                    <strong>{project.brand.replace(/\u00a0/g, ' ')}</strong>
+                    <small>{project.subtitle ?? project.category}</small>
+                  </span>
+                  <span className={styles.arrow} aria-hidden="true">↗</span>
                 </Link>
               ))}
-            </div>
             </div>}
           </section>
         </div>

@@ -5,15 +5,16 @@ const REST = 1500;
 /** The folder's opening is over by now (see FolderPortfolio). */
 const OPENING = 2250;
 
-/** Where the list has two columns of equal cards (see FolderPortfolio.module.css). */
+/** Wider than a phone. */
 const TABLET = '(min-width: 641px)';
 
 /**
- * Phones have no hover, so the big cards play their hover effect while they
+ * Phones have no hover, so the cards play their hover effect while they
  * are on screen instead. `data-onscreen` stays on for as long as the picture is
  * in view, with `cardenter` and `cardleave` at each end, for the clips, which
  * loop by themselves. `data-live` turns on and off, so the rest replay. The
- * phone's small rows (`data-live-art="tablet"`) stay still.
+ * last tier (`data-live-art="tablet"`) stays still on phones, where many cards
+ * are on screen at once.
  */
 export function useLiveCards(list: RefObject<HTMLElement | null>, active: boolean) {
   useEffect(() => {
