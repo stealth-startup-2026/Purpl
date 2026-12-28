@@ -13,8 +13,8 @@ export const WEBSITE = 'https://purpl.au';
 /** Names keep their capitals here for the saved contact; the card lowercases them. */
 export const cards: Record<Card['head'], Card> = {
   jaden: { head: 'jaden', first: 'Jaden', last: 'Khuu', role: 'co-founder', email: 'contact@purpl.au', phone: '+61 415 477 345' },
-  kevin: { head: 'kevin', first: 'Kevin', last: 'Hu' },
-  violet: { head: 'violet', first: 'Violet', last: 'Nwe' },
+  kevin: { head: 'kevin', first: 'Kevin', last: 'Hu', role: 'co-founder', email: 'contact@purpl.au' },
+  violet: { head: 'violet', first: 'Violet', last: 'Nwe', role: 'co-founder', email: 'contact@purpl.au' },
 };
 
 const escape = (value: string) => value.replace(/[\\;,]/g, '\\$&');
