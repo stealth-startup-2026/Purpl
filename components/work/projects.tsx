@@ -1294,9 +1294,9 @@ const WORK_ORDER = [
   "maxe-visualiser",
   "framed",
   // The second tier: the middle of the grid's second row, then its left.
+  "laniel-studio",
   "prosporter",
   "provolley",
-  "laniel-studio",
   "welcome-blossom",
   "innerwest",
   "volleytube",
