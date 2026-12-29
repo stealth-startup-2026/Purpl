@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { Metadata, Viewport } from 'next';
 import QRCode from 'qrcode';
-import { COMPANY, vCard, type Card } from './cards';
+import { COMPANY, QR_LINK, type Card } from './cards';
 import styles from './BusinessCard.module.css';
 
 const QUIET_ZONE = 4;
@@ -17,8 +17,8 @@ export function cardMetadata({ first, last }: Card): Metadata {
   return { title, robots: { index: false, follow: false }, openGraph: { title }, twitter: { title } };
 }
 
-function ContactCode({ card }: { card: Card }) {
-  const { modules } = QRCode.create(vCard(card), { errorCorrectionLevel: 'L' });
+function WorkCode() {
+  const { modules } = QRCode.create(QR_LINK, { errorCorrectionLevel: 'Q' });
   const size = modules.size + QUIET_ZONE * 2;
   let path = '';
   for (let y = 0; y < modules.size; y++) {
@@ -27,7 +27,7 @@ function ContactCode({ card }: { card: Card }) {
     }
   }
   return (
-    <svg className={styles.code} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`QR code that saves ${card.first} ${card.last} as a contact`}>
+    <svg className={styles.code} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="QR code for our work on purpl.solutions">
       <path d={path} />
     </svg>
   );
@@ -53,7 +53,7 @@ export function BusinessCard({ card }: { card: Card }) {
             {phone && <a href={`tel:${phone.replace(/\s/g, '')}`}>{phone}</a>}
           </p>
         </div>
-        <ContactCode card={card} />
+        <WorkCode />
       </div>
     </main>
   );

@@ -83,12 +83,11 @@
   text-align: right;
 }
 
-/* Bigger than the original tile: a full contact needs more squares than a link. */
 .code {
-  left: calc(278 * var(--u));
+  left: calc(361 * var(--u));
   top: calc(823 * var(--u));
-  width: calc(684 * var(--u));
-  height: calc(684 * var(--u));
+  width: calc(518 * var(--u));
+  height: calc(518 * var(--u));
   border-radius: calc(20 * var(--u));
   background: #ffffff;
   box-shadow: 0 calc(14 * var(--u)) calc(34 * var(--u)) calc(-18 * var(--u)) #2a165066;
