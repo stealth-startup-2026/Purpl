@@ -62,6 +62,8 @@ export interface Project {
   preview: ReactNode;
   liveUrl?: string;
   liveLabel?: string;
+  /** The card opens `liveUrl` in a new tab instead of the project's write-up. */
+  opensLive?: boolean;
   /** Further live sites shown in the same style beside the main one. */
   moreLiveLinks?: { label: string; href: string }[];
   /**
@@ -120,6 +122,15 @@ const framedPreview = <FramedSitePreview />;
 const renderingPreview = <RenderingPreview />;
 const lanielStudioPreview = <LanielStudioPreview />;
 const betaOnePreview = <BetaOnePreview />;
+const portfolioExamplesPreview = (
+  <ImagePreview
+    src="/projects/portfolio-examples/gallery.webp"
+    alt="Six portfolio website designs on a black and purple dithered background"
+    width={1920}
+    height={1200}
+    background="#000000"
+  />
+);
 
 // Real VolleyTube app screens (device-framed PNGs), grouped into the gallery
 // in themed pairs/trios.
@@ -614,6 +625,8 @@ const projectsUnordered: Project[] = [
   },
   {
     id: "laniel-studio",
+    // Shelved 29 Dec 2026: the design is in the portfolio examples now.
+    archived: true,
     brand: "Laniel Studio",
     subtitle: "Portfolio website concept for a Sydney photographer",
     category: "concept",
@@ -622,6 +635,19 @@ const projectsUnordered: Project[] = [
     liveUrl: "https://lanielstudio.vercel.app",
     liveLabel: "lanielstudio.vercel.app",
     gallery: [{ id: "01", alt: "Laniel Studio name card surrounded by photos", node: lanielStudioPreview }],
+  },
+  {
+    // Temporary, added 29 Dec 2026. To take it down, set `archived: true`.
+    id: "portfolio-examples",
+    brand: "Portfolio Examples",
+    subtitle: "Website designs for photographers and makers",
+    category: "in-house",
+    description: "A set of portfolio website designs to open and try, each a different way to show your work.",
+    preview: portfolioExamplesPreview,
+    liveUrl: "https://purpl-portfolio.vercel.app",
+    liveLabel: "purpl-portfolio.vercel.app",
+    opensLive: true,
+    gallery: [{ id: "01", alt: "portfolio website designs", node: portfolioExamplesPreview }],
   },
   {
     id: "beta-one",
@@ -1323,6 +1349,7 @@ const WORK_ORDER = [
   // "maxe-visualiser" and "3d-rendering", so the tiers in gridLayout.ts need
   // two fewer places.
   "3d-rendering",
+  "portfolio-examples",
   "maxe",
   "3d-configurator",
   "maxe-visualiser",
@@ -1343,6 +1370,13 @@ const WORK_ORDER = [
   "terminl",
   "purpl-hq",
 ];
+
+/** Where a project's card goes: its own page, or straight to the live site. */
+export function cardLink(project: Project) {
+  return project.opensLive && project.liveUrl
+    ? { href: project.liveUrl, target: "_blank", rel: "noopener noreferrer", "aria-label": `Open ${project.brand} in a new tab` }
+    : { href: `/${project.id}`, scroll: false, "aria-label": `View ${project.brand} project` };
+}
 
 /** Every slideshow opens on the project's own thumbnail; the rest follow, renumbered. */
 function withThumbnailFirst(project: Project): Project {

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { projects } from '@/components/work/projects';
+import { cardLink, projects } from '@/components/work/projects';
 import { tierFor } from '@/components/work/gridLayout';
 import { ProjectGrid } from '@/components/work/ProjectGrid';
 import { ProjectLinks } from '@/components/work/ProjectLinks';
@@ -171,9 +171,7 @@ export function FolderPortfolio() {
               {projects.map((project, index) => (
                 <Link
                   key={project.id}
-                  href={`/${project.id}`}
-                  scroll={false}
-                  aria-label={`View ${project.brand} project`}
+                  {...cardLink(project)}
                   className={styles.card}
                   data-cell
                   data-tier={tierFor(index)}

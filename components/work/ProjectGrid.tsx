@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
-import type { Project } from "./projects";
+import { cardLink, type Project } from "./projects";
 import { ProjectLinks } from "./ProjectLinks";
 import { cellFor, tierFor } from "./gridLayout";
 import styles from "./ProjectGrid.module.css";
@@ -88,9 +88,7 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
           return (
             <Link
               key={item.id}
-              href={`/${item.id}`}
-              scroll={false}
-              aria-label={`View ${item.brand} project`}
+              {...cardLink(item)}
               className={styles.card}
               style={cellFor(index)}
               data-card={item.id}
