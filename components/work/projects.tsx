@@ -639,10 +639,10 @@ const projectsUnordered: Project[] = [
   {
     // Temporary, added 29 Dec 2026. To take it down, set `archived: true`.
     id: "portfolio-examples",
-    brand: "Portfolio Examples",
-    subtitle: "Website designs for photographers and makers",
+    brand: "Portfolio Website Design",
+    subtitle: "Personal websites for any creative idea you can dream up",
     category: "in-house",
-    description: "A set of portfolio website designs to open and try, each a different way to show your work.",
+    description: "Portfolio and personal websites for artists, designers, musicians, writers, makers and anyone with something to show. Open a few designs and try them, then bring your own idea: anything creative can be done.",
     preview: portfolioExamplesPreview,
     liveUrl: "https://purpl-portfolio.vercel.app",
     liveLabel: "purpl-portfolio.vercel.app",
@@ -659,7 +659,28 @@ const projectsUnordered: Project[] = [
     preview: betaOnePreview,
     liveUrl: "https://beta-one-ten.vercel.app",
     liveLabel: "beta-one-ten.vercel.app",
-    gallery: [{ id: "01", alt: "Beta One website concept on desktop and phone", node: betaOnePreview }],
+    gallery: [
+      { id: "01", alt: "Beta One website concept on desktop and phone", node: betaOnePreview },
+      {
+        id: "02",
+        alt: "website walkthrough",
+        node: (
+          <ImagePreview
+            src="/projects/beta-one/walkthrough-poster.jpg"
+            alt="The Beta One home page in a desktop browser, with a 3D model of the gym beside the heading Come hang"
+            width={1440}
+            height={900}
+            background="#e5e2da"
+          />
+        ),
+        video: {
+          src: "/projects/beta-one/walkthrough.mp4",
+          poster: "/projects/beta-one/walkthrough-poster.jpg",
+          loop: true,
+          background: "#e5e2da",
+        },
+      },
+    ],
   },
   {
     id: "prosporter",
