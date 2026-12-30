@@ -16,6 +16,7 @@ import { LanielStudioPreview } from "./previews/LanielStudioPreview";
 import { BetaOnePreview } from "./previews/BetaOnePreview";
 import { ImagePreview } from "./previews/ImagePreview";
 import { PhoneShowcase, VolleytubeThumb } from "../volleytube/PhoneShowcase";
+import { UPGRADES } from "@/lib/upgrades";
 
 export interface GalleryItem {
   id: string;
@@ -42,6 +43,8 @@ export interface GalleryItem {
     loop?: boolean;
     background?: string;
   };
+  /** The slide does more than show its picture: `light` puts the render's lamps in the visitor's hands. */
+  stage?: "light";
 }
 
 export interface Project {
@@ -939,6 +942,7 @@ const projectsUnordered: Project[] = [
       {
         id: "01",
         alt: "sports shop",
+        stage: "light",
         node: (
           <ImagePreview
             src="/projects/3d-rendering/sports.jpg"
@@ -1403,6 +1407,8 @@ export function cardLink(project: Project) {
 function withThumbnailFirst(project: Project): Project {
   if (project.gallery[0]?.node === project.preview) return project;
   const slides = [{ alt: `${project.brand} main preview`, node: project.preview }, ...project.gallery];
+  // A picture that can be played with goes in front of the thumbnail.
+  if (UPGRADES.light && project.gallery[0]?.stage) slides.unshift(...slides.splice(1, 1));
   return {
     ...project,
     gallery: slides.map((slide, index) => ({ ...slide, id: String(index + 1).padStart(2, "0") })),

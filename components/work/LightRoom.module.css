@@ -1,0 +1,35 @@
+/* Lies exactly over the finished picture, in the same cell of the slide's grid. */
+.room { position: relative; z-index: 1; grid-area: 1 / 1; overflow: hidden; cursor: zoom-in; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.room[data-live='true']:is([data-over='day'], [data-over='track'], [data-over='shelves']) { cursor: ew-resize; }
+.room canvas { display: block; width: 100%; height: 100%; animation: arrive 200ms ease both; }
+@keyframes arrive { from { opacity: 0; } }
+
+.controls { display: flex; align-items: center; gap: 24px; min-height: 48px; opacity: 0; transition: opacity 300ms ease; }
+.controls[data-live='true'] { opacity: 1; }
+.lights { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; min-width: 0; }
+.light { display: flex; align-items: center; gap: 10px; min-width: 0; color: #310c5d; font-size: 14px; letter-spacing: -.015em; }
+.light input { flex: 1; width: 0; min-width: 0; height: 44px; margin: 0; background: transparent; appearance: none; cursor: ew-resize; touch-action: pan-y; }
+.light input::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(#310c5d, #310c5d) 0 / calc(var(--at) * 100%) 100% no-repeat #d9cde2; }
+.light input::-moz-range-track { height: 2px; background: #d9cde2; }
+.light input::-moz-range-progress { height: 2px; background: #310c5d; }
+.light input::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -8px; border: 0; border-radius: 50%; background: #310c5d; appearance: none; }
+.light input::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #310c5d; }
+.light input:focus-visible { outline: 2px solid #79529a; outline-offset: -4px; }
+.ends { display: flex; flex: none; gap: 18px; }
+.ends :is(button, a) { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: #310c5d; font: inherit; font-size: 14px; letter-spacing: -.015em; text-decoration: underline; text-decoration-color: #a57fcb; text-decoration-thickness: 1.5px; text-underline-offset: 6px; cursor: pointer; }
+.ends :is(button, a):hover { text-decoration-color: #310c5d; }
+
+/* Under 1024 the picture is narrow, so the word sits over its slider and the two ends go below. */
+@media (max-width: 1023px) {
+  .controls { flex-wrap: wrap; gap: 0 24px; padding-top: 10px; }
+  .lights { flex-basis: 100%; gap: 22px; }
+  .light { flex-direction: column; align-items: stretch; gap: 0; font-size: 15px; }
+  .light input { flex: none; width: 100%; margin-top: -4px; }
+  .light input::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -10px; }
+  .light input::-moz-range-thumb { width: 22px; height: 22px; }
+  .ends { gap: 28px; }
+  .ends :is(button, a) { font-size: 15px; }
+}
+@media (max-width: 640px) { .controls { padding-inline: 18px; } }
+@media (forced-colors: active) { .light input { appearance: auto; } }
+@media (prefers-reduced-motion: reduce) { .room canvas { animation: none; } }

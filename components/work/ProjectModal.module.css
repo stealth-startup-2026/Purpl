@@ -22,8 +22,15 @@
 .stageFrame { width: 100%; height: 100%; cursor: zoom-in; }
 /* Two classes, to beat the previews' own rounding whatever order styles load. */
 .stage .stageFrame > *, .stage > :first-child { width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
+/* The slide with lights: its picture at its own shape, and a row for the lights under it.
+   Beside the write-up the two come to about the height of the other slides. */
+.lit { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(48px, auto); }
+.litFrame { grid-area: 1 / 1; overflow: hidden; aspect-ratio: 16 / 9; background: #f7f4f9; }
+.lit .litFrame > * { width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
+@media (max-width: 1023px) { .lit { grid-template-rows: auto minmax(114px, auto); } }
+@media (max-width: 640px) { .lit { margin-inline: -18px; } }
 .expand { position: absolute; top: 0; right: 0; z-index: 6; display: grid; place-items: center; width: 40px; height: 40px; border: 0; background: #ffffffd9; color: #310c5d; cursor: zoom-in; opacity: .85; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: opacity 180ms ease, background 180ms ease; }
-.stage:hover .expand, .expand:focus-visible { opacity: 1; background: #fff; }
+.stage:hover .expand, .lit:hover .expand, .expand:focus-visible { opacity: 1; background: #fff; }
 .lightbox { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 64px 72px; background: #1a0d2bf2; cursor: zoom-out; }
 .lightboxImage { width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 128px); background: #f7f4f9; cursor: default; }
 .lightboxFrame { width: min(100%, calc((100dvh - 128px) * 1.6)); aspect-ratio: 16 / 10; overflow: hidden; background: #f7f4f9; cursor: default; }

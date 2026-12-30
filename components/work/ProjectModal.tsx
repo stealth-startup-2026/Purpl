@@ -1,14 +1,19 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { X, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
+import { UPGRADES } from "@/lib/upgrades";
 import { cn } from "@/lib/utils";
 import { YouTubeStage } from "./YouTubeStage";
 import { VideoStage } from "./VideoStage";
+import type { Levels } from "./LightRoom";
 import type { Project } from "./projects";
 import { ENTER_MS, useDialog } from "./useDialog";
 import styles from "./ProjectModal.module.css";
+
+const LightRoom = dynamic(() => import("./LightRoom").then((m) => m.LightRoom), { ssr: false });
 
 interface Props {
   project: Project | null;
@@ -33,6 +38,10 @@ export function ProjectModal({ project, onClose }: Props) {
   const [fullImage, setFullImage] = useState<{ src: string; alt: string; width: number; height: number } | null>(null);
   const stepRef = useRef<(dir: 1 | -1) => void>(() => {});
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  // The slide whose lights can be changed. `unlit` once this browser turns out not to be able to.
+  const [unlit, setUnlit] = useState(false);
+  const lightKept = useRef<Levels | null>(null);
+  const lightSnapshot = useRef<(() => string | null) | null>(null);
 
   // Reset gallery slot when switching projects
   useEffect(() => {
@@ -56,17 +65,19 @@ export function ProjectModal({ project, onClose }: Props) {
   useLayoutEffect(() => {
     if (!expanded) return;
     const tile = stageRef.current?.querySelector<HTMLElement>("[data-full-src]");
+    // The slide with lights opens as they have lit it, if they have.
+    const theirs = renderProject?.gallery[activeIdx]?.stage ? lightSnapshot.current?.() : null;
     setFullImage(
       tile
         ? {
-            src: tile.dataset.fullSrc!,
+            src: theirs ?? tile.dataset.fullSrc!,
             alt: tile.dataset.fullAlt ?? "",
             width: Number(tile.dataset.fullWidth),
             height: Number(tile.dataset.fullHeight),
           }
         : null,
     );
-  }, [expanded, activeIdx]);
+  }, [expanded, activeIdx, renderProject]);
 
   // Show the strip's arrows only while there are more thumbnails that way.
   useEffect(() => {
@@ -152,6 +163,7 @@ export function ProjectModal({ project, onClose }: Props) {
   // player controls.
   const stills = renderProject.gallery.flatMap((item, i) => (item.video ? [] : [i]));
   const stillPos = stills.indexOf(activeIdx);
+  const lit = UPGRADES.light && active.stage === "light" && !unlit;
   stepRef.current = (dir) => {
     if (stills.length < 2) return;
     setActiveIdx(stills[(stillPos + dir + stills.length) % stills.length]);
@@ -213,8 +225,26 @@ export function ProjectModal({ project, onClose }: Props) {
 
         <div className={styles.body} ref={bodyRef}>
           <div className={styles.gallery}>
-            <div className={styles.stage} key={active.id} ref={stageRef}>
-              {active.video ? (
+            <div className={lit ? styles.lit : styles.stage} key={active.id} ref={stageRef}>
+              {lit ? (
+                <>
+                  <div className={styles.litFrame}>{active.node}</div>
+                  <button
+                    type="button"
+                    onClick={() => setExpanded(true)}
+                    aria-label={`View ${active.alt} full size`}
+                    className={styles.expand}
+                  >
+                    <Maximize2 size={15} strokeWidth={1.6} />
+                  </button>
+                  <LightRoom
+                    onOpen={() => setExpanded(true)}
+                    onOff={() => setUnlit(true)}
+                    kept={lightKept}
+                    snapshot={lightSnapshot}
+                  />
+                </>
+              ) : active.video ? (
                 active.video.src ? (
                   <VideoStage
                     src={active.video.src}
