@@ -6,6 +6,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { readHeroScrollRange } from './heroScroll';
+import { UPGRADES } from '@/lib/upgrades';
+import type { Kind } from '@/components/enquiry/b2/sentence';
+import type { Clay } from './clayShapes';
 import { modelCoastDuration, modelFlickVelocity, modelReleaseVelocity, modelReturnStrength, modelScrollMoved, stepModelRotation, type RotationSample } from './modelRotation';
 
 export const finishes = {
@@ -15,11 +18,22 @@ export const finishes = {
 };
 export type Finish = keyof typeof finishes;
 
-export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: { lockOpenMorph?: boolean; onFolderBottomChange?: (ratio: number) => void } = {}) {
+/** What the page hears from the clay when it can take other shapes (see clayShapes.ts). */
+export interface ClayEvents {
+  /** Pressed, not dragged, while it is not a folder. */
+  onTap: () => void;
+  /** The job whose picture is on the clay now. */
+  onFace: (kind: Kind | null) => void;
+}
+
+export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, clayEvents }: { lockOpenMorph?: boolean; onFolderBottomChange?: (ratio: number) => void; clayEvents?: ClayEvents } = {}) {
   const host = useRef<HTMLDivElement>(null);
   const folderBottomCallback = useRef(onFolderBottomChange);
   folderBottomCallback.current = onFolderBottomChange;
-  const settings = useRef({ finish: 'clay' as Finish, paused: false, reset: 0, morph: 0, folderOpen: false, manualMorph: false });
+  const events = useRef(clayEvents);
+  events.current = clayEvents;
+  const settings = useRef({ finish: 'clay' as Finish, paused: false, reset: 0, morph: 0, folderOpen: false, manualMorph: false, shape: null as Kind | null });
+  const clayRef = useRef<Clay | null>(null);
   const [finish, setFinish] = useState<Finish>('clay');
   const [paused, setPaused] = useState(false);
   const [status, setStatus] = useState('Loading the shape…');
@@ -87,6 +101,9 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
     };
     material.onBeforeCompile = withGrain(bodyGrainLift);
     let model: THREE.Object3D | undefined;
+    let clay: Clay | null = null;
+    // Fetched beside the much larger model, so it is here before the pebble is.
+    const shapes = UPGRADES.blank && events.current ? import('./clayShapes') : null;
     const hitArea = container.querySelector<HTMLElement>('[data-model-hit-area]');
     const hitMeshes: { mesh: THREE.Mesh; blob: THREE.Box3; folder: THREE.Box3 }[] = [];
     const details = new THREE.Group();
@@ -98,7 +115,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
     const papers: THREE.Mesh[] = [];
     for (let i = 0; i < 3; i++) {
       const width = 1.35 + i * 0.12, height = [1.06, 0.98, 1.06][i];
-      const paperMaterial = new THREE.MeshStandardMaterial({ color: '#eee5f6', roughness: 1, transparent: true, opacity: 0 });
+      const paperMaterial = new THREE.MeshStandardMaterial({ color: '#eee5f6', roughness: 1, transparent: !UPGRADES.base, opacity: UPGRADES.base ? 1 : 0 });
       paperMaterial.onBeforeCompile = shader => {
         shader.uniforms.paperHalf = { value: new THREE.Vector2(width / 2, height / 2) };
         shader.uniforms.paperLineWidth = { value: PAPER_LINE_WIDTH };
@@ -121,9 +138,10 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
     }
     const coverMaterial = material.clone();
     coverMaterial.color.set('#582b85');
+    const bodyColor = material.color.clone(), coverColor = coverMaterial.color.clone();
     coverMaterial.onBeforeCompile = withGrain(coverGrainLift);
-    coverMaterial.transparent = true;
-    coverMaterial.opacity = 0;
+    coverMaterial.transparent = !UPGRADES.base;
+    coverMaterial.opacity = UPGRADES.base ? 1 : 0;
     const coverHinge = new THREE.Group();
     coverHinge.position.set(0, -0.67, 0.16);
     const cover = new THREE.Mesh(new RoundedBoxGeometry(1.98, 1.18, 0.06, 5, 0.05), coverMaterial);
@@ -177,6 +195,13 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
       scene.add(model);
       resize();
       setStatus('Drag to explore the shape');
+      void shapes?.then(({ createClay }) => {
+        if (disposed || !model || !hitMeshes[0]) return;
+        clay = createClay({ mesh: hitMeshes[0].mesh, model, scene, renderer, onFace: kind => events.current?.onFace(kind) });
+        clayRef.current = clay;
+      }).catch(() => {
+        // The words still work without the shapes.
+      });
     }, undefined, () => {
       if (!disposed) setStatus('The model could not load. Refresh to try again.');
     });
@@ -214,6 +239,12 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
     let pointer: number | null = null;
     let moved = false;
     const raycaster = new THREE.Raycaster();
+    const onModel = (event: PointerEvent) => {
+      if (!model) return false;
+      const rect = container.getBoundingClientRect();
+      raycaster.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), camera);
+      return raycaster.intersectObject(model, true).length > 0;
+    };
     const down = (event: PointerEvent) => {
       if (!event.isPrimary || event.button !== 0 || pointer !== null) return;
       pointer = event.pointerId;
@@ -226,11 +257,16 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
       dragSamples.length = 0;
       dragSamples.push({ x: event.clientX, y: event.clientY, time: event.timeStamp });
       downX = event.clientX; downY = event.clientY;
+      if (clay && displayedMorph < 0.1) {
+        const rect = (hitArea ?? container).getBoundingClientRect();
+        clay.press((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
+      }
       container.setPointerCapture(event.pointerId);
     };
     const move = (event: PointerEvent) => {
       if (!drag || event.pointerId !== pointer) return;
       moved ||= Math.hypot(event.clientX - downX, event.clientY - downY) >= 7;
+      if (moved) clay?.release();
       targetYaw += (event.clientX - lastX) * 0.014;
       targetPitch += (event.clientY - lastY) * 0.014;
       dragSamples.push({ x: event.clientX, y: event.clientY, time: event.timeStamp });
@@ -244,6 +280,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
       const isClick = drag && !moved && Math.hypot(event.clientX - downX, event.clientY - downY) < 7;
       pointer = null;
       drag = false;
+      clay?.release();
       if (container.hasPointerCapture(event.pointerId)) container.releasePointerCapture(event.pointerId);
       const releasedDrag = event.type === 'pointerup' && !isClick;
       const flick = releasedDrag
@@ -257,10 +294,13 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
       releasedFor = 0;
       returnAligned = false;
       scrollOrigin = window.scrollY;
-      if (!isClick || event.type !== 'pointerup' || !model || displayedMorph < 0.9) return;
-      const rect = container.getBoundingClientRect();
-      raycaster.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), camera);
-      if (raycaster.intersectObject(model, true).length) {
+      if (!isClick || event.type !== 'pointerup' || !model) return;
+      if (displayedMorph < 0.1 && events.current) {
+        if (onModel(event)) events.current.onTap();
+        return;
+      }
+      if (displayedMorph < 0.9) return;
+      if (onModel(event)) {
         settings.current.folderOpen = !settings.current.folderOpen;
         setFolderOpen(settings.current.folderOpen);
       }
@@ -305,6 +345,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
       for (const { mesh, blob, folder } of hitMeshes) {
         hitBox.min.copy(blob.min).lerp(folder.min, displayedMorph);
         hitBox.max.copy(blob.max).lerp(folder.max, displayedMorph);
+        clay?.fit(hitBox, displayedMorph);
         projectBox(hitBox, mesh.matrixWorld);
       }
       if (displayedMorph > 0.85) {
@@ -378,9 +419,23 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
           if (child instanceof THREE.Mesh && child.morphTargetInfluences) child.morphTargetInfluences[0] = displayedMorph;
         });
         details.visible = displayedMorph > 0.75;
-        const paperOpacity = THREE.MathUtils.smoothstep(displayedMorph, 0.82, 1);
-        paperMaterials.forEach(paper => { paper.opacity = paperOpacity; });
-        coverMaterial.opacity = THREE.MathUtils.smoothstep(displayedMorph, 0.75, 1);
+        if (UPGRADES.base) {
+          // Solid from the start, a little small and sunk inside the body. The
+          // body thins until they are what is left at the front.
+          const emerge = THREE.MathUtils.smoothstep(displayedMorph, 0.75, 1);
+          details.scale.set(0.8 + 0.2 * emerge, 0.8 + 0.2 * emerge, 1);
+          details.position.z = (emerge - 1) * 0.14;
+          // It starts as the body's own clay, so no edge shows where it breaks the surface.
+          if (lastFinish === 'clay') {
+            const lighten = THREE.MathUtils.smoothstep(displayedMorph, 0.86, 1);
+            coverMaterial.color.lerpColors(bodyColor, coverColor, lighten);
+            coverGrainLift.value = BODY_GRAIN_LIFT * (1 - lighten);
+          }
+        } else {
+          const paperOpacity = THREE.MathUtils.smoothstep(displayedMorph, 0.82, 1);
+          paperMaterials.forEach(paper => { paper.opacity = paperOpacity; });
+          coverMaterial.opacity = THREE.MathUtils.smoothstep(displayedMorph, 0.75, 1);
+        }
         coverHinge.rotation.x = displayedOpen * 0.65;
         papers.forEach((paper, i) => {
           // Fanned out, with every bottom edge still down inside the folder.
@@ -388,12 +443,15 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
           paper.position.y = -0.02 + [0.46, 0.44, 0.6][i] * displayedOpen;
           paper.rotation.z = [0.2, -0.2, -0.07][i] * displayedOpen;
         });
+        const lift = animate ? Math.sin(time * 0.8) * 0.035 : 0;
+        clay?.update({ delta, morph: displayedMorph, kind: settings.current.shape, lift, light: key.position, cut: motion.matches });
         model.rotation.set(
-          pitch + displayedMorph * (folderPitch + (animate ? Math.sin(time * 0.5) * 0.045 : 0)),
-          yaw + displayedMorph * folderYaw,
+          (clay?.pose.pitch ?? 0) + pitch + displayedMorph * (folderPitch + (animate ? Math.sin(time * 0.5) * 0.045 : 0)),
+          (clay?.pose.yaw ?? 0) + yaw + displayedMorph * folderYaw,
           0,
         );
-        model.position.y = animate ? Math.sin(time * 0.8) * 0.035 : 0;
+        model.position.y = lift;
+        if (clay) model.position.z = clay.pose.back;
       }
       updateHitArea();
       renderer.render(scene, camera);
@@ -408,6 +466,8 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
       container.removeEventListener('pointercancel', up);
       container.removeEventListener('lostpointercapture', up);
       window.removeEventListener('scroll', returnOnScroll);
+      clay?.dispose();
+      clayRef.current = null;
       if (model) disposeModel(model);
       else disposeModel(details);
       material.dispose();
@@ -451,5 +511,5 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
     };
   }, [lockOpenMorph]);
 
-  return { host, settings, finish, setFinish, paused, setPaused, status, morph, setMorph, folderOpen, setFolderOpen };
+  return { host, settings, clay: clayRef, finish, setFinish, paused, setPaused, status, morph, setMorph, folderOpen, setFolderOpen };
 }

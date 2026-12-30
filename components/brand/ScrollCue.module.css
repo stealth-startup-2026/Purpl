@@ -22,6 +22,8 @@
 .cue:focus-visible { outline: 1px solid #94879f; outline-offset: 2px; border-radius: 50%; }
 .cue[data-visible='false'] { opacity: 0; pointer-events: none; }
 .cue[data-visible='false'] svg { animation-play-state: paused; }
+/* The arrow alone, lower, to leave room for the words under the clay. */
+.cue[data-arrow='true'] { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); height: 44px; }
 @keyframes nudge {
   0%, 55%, 85%, 100% { transform: translateY(0); }
   70% { transform: translateY(4px); }

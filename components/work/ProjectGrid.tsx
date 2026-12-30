@@ -12,7 +12,7 @@ import styles from "./ProjectGrid.module.css";
  * along the top (see `gridLayout.ts`). Every box is identical,
  * a whole picture over a title, in a thin border whose purple fades down the page.
  */
-export function ProjectGrid({ projects, open }: { projects: Project[]; open: boolean }) {
+export function ProjectGrid({ projects, open, art = true }: { projects: Project[]; open: boolean; art?: boolean }) {
   const grid = useRef<HTMLDivElement>(null);
 
   // The second card comes in alone at the top centre as a blank sheet from the
@@ -95,7 +95,7 @@ export function ProjectGrid({ projects, open }: { projects: Project[]; open: boo
               data-tier={tierFor(index)}
             >
               <span className={styles.art}>
-                <span className={styles.artScale}>{item.preview}</span>
+                <span className={styles.artScale}>{art && item.preview}</span>
               </span>
               <span className={styles.copy}>
                 {/* Some names carry non-breaking spaces, too long for a small cell. */}

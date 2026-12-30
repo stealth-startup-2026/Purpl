@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Nunito_Sans, Playfair_Display, Source_Serif_4, JetBrains_Mono, Fraunces, Inter } from "next/font/google";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
+import { UPGRADES } from "@/lib/upgrades";
 import "./globals.css";
 
 const nunito = Nunito_Sans({
@@ -52,7 +53,7 @@ export const metadata: Metadata = {
   title: "purpl solutions",
   description: "Purpl is a Sydney-based dev studio. We build for the web and turn ideas into implementation, fast.",
   icons: {
-    icon: "/brand/purpl_grain_transparent.png",
+    icon: UPGRADES.base ? { url: "/brand/purpl_grain_64.png", sizes: "64x64", type: "image/png" } : "/brand/purpl_grain_transparent.png",
   },
   openGraph: {
     type: "website",

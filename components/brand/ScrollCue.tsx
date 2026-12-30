@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import styles from './ScrollCue.module.css';
+import { UPGRADES } from '@/lib/upgrades';
 import { heroScrollEnd } from './heroScroll';
 
 export function ScrollCue() {
@@ -30,6 +31,7 @@ export function ScrollCue() {
       type="button"
       className={styles.cue}
       data-visible={visible}
+      data-arrow={UPGRADES.blank}
       aria-label="Scroll to explore our work"
       aria-hidden={!visible}
       disabled={!visible}
@@ -39,7 +41,7 @@ export function ScrollCue() {
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
       })}
     >
-      <span className={styles.label}>scroll</span>
+      {!UPGRADES.blank && <span className={styles.label}>scroll</span>}
       <svg width="28" height="32" viewBox="0 0 18 22" fill="none" aria-hidden="true">
         <path d="M9 4v13m-5-5 5 5 5-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>

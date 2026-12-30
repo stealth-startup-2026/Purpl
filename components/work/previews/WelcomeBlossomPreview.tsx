@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { UPGRADES } from "@/lib/upgrades";
 import { cn } from "@/lib/utils";
 import base from "./preview-base.module.css";
 import styles from "./WelcomeBlossomPreview.module.css";
@@ -18,7 +19,7 @@ export function WelcomeBlossomPreview() {
         width={2560}
         height={1600}
         className={styles.image}
-        priority
+        {...(UPGRADES.base ? { sizes: "(min-width: 1024px) 50vw, 100vw", loading: "eager" as const } : { priority: true })}
       />
       <span className={base.shotGround}><span className={styles.bloom} /></span>
     </div>

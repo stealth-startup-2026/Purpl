@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UPGRADES } from "@/lib/upgrades";
 import styles from "./ProjectLinks.module.css";
 
 /**
@@ -7,7 +8,7 @@ import styles from "./ProjectLinks.module.css";
  */
 export function ProjectLinks({ open, pinned = false }: { open: boolean; pinned?: boolean }) {
   return (
-    <nav className={styles.links} data-open={open} data-pinned={pinned} inert={!open} aria-label="About purpl">
+    <nav className={styles.links} data-open={open} data-pinned={pinned} data-tall={UPGRADES.base} inert={!open} aria-label="About purpl">
       <Link href="/about">about us</Link>
       <Link href="/contact">contact</Link>
     </nav>

@@ -1,7 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { Kind } from '@/components/enquiry/b2/sentence';
+import { orderFor } from '@/lib/kinds';
+import { UPGRADES } from '@/lib/upgrades';
+import { writeYours } from '@/lib/yours';
 import { cardLink, projects } from '@/components/work/projects';
 import { tierFor } from '@/components/work/gridLayout';
 import { ProjectGrid } from '@/components/work/ProjectGrid';
@@ -23,6 +27,15 @@ function subscribeToGrid(onChange: () => void) {
   return () => query.removeEventListener('change', onChange);
 }
 
+/** Whether this page has been on screen before in this visit. */
+let shownBefore = false;
+
+/** Opened fresh, not reloaded, and the visitor scrolled before the scripts woke up. */
+function scrolledAhead() {
+  const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  return entry?.type === 'navigate' && new URL(entry.name).pathname === window.location.pathname && window.scrollY > 0;
+}
+
 export function FolderPortfolio() {
   const showGrid = useSyncExternalStore(subscribeToGrid, () => window.matchMedia(GRID_QUERY).matches, () => false);
   const [open, setOpen] = useState(false);
@@ -30,8 +43,12 @@ export function FolderPortfolio() {
   const [heroReset, setHeroReset] = useState(0);
   const page = useRef<HTMLElement>(null);
   useHeroViewport(page);
+  const firstShown = useRef<boolean | null>(null);
   useLayoutEffect(() => {
+    firstShown.current ??= !shownBefore;
+    shownBefore = true;
     if (window.location.hash !== '#folder-projects') {
+      if (UPGRADES.base && firstShown.current && scrolledAhead()) return;
       window.scrollTo({ top: 0, behavior: 'instant' });
       return;
     }
@@ -41,6 +58,23 @@ export function FolderPortfolio() {
     // so the address bar stops claiming it and a reload starts from the hero.
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
   }, []);
+  // The cards' pictures wait for the visitor's first move; their names and links do not.
+  const [art, setArt] = useState(!UPGRADES.base);
+  useEffect(() => {
+    if (art) return;
+    const show = (event?: Event) => {
+      if (event?.type === 'scroll' && window.scrollY < 1) return;
+      startTransition(() => setArt(true));
+    };
+    const moves = ['scroll', 'pointerdown', 'touchstart', 'keydown', 'wheel'];
+    moves.forEach(name => window.addEventListener(name, show, { passive: true }));
+    // Already on the move before this ran.
+    if (window.scrollY > 0) show();
+    return () => moves.forEach(name => window.removeEventListener(name, show));
+  }, [art]);
+  // What the visitor would like. It decides which work leaves the folder first.
+  const [kind, setKind] = useState<Kind | null>(null);
+  const work = UPGRADES.blank ? orderFor(kind, showGrid ? 4 : 2, projects) : projects;
   const updateFolderBottom = useCallback((ratio: number) => {
     page.current?.style.setProperty('--folder-bottom-offset', String(ratio - 0.5));
   }, []);
@@ -51,9 +85,17 @@ export function FolderPortfolio() {
   const scrollAnchor = useRef<{ scrollY: number; introHeight: number } | null>(null);
   const changeOpen = useCallback((next: boolean) => {
     if (next === openRef.current) return;
+    if (next) setArt(true);
     openRef.current = next;
     scrollAnchor.current = { scrollY: window.scrollY, introHeight: intro.current?.offsetHeight ?? 0 };
     setOpen(next);
+  }, []);
+
+  const choose = useCallback((next: Kind) => {
+    // Never reshuffles work the visitor is looking at.
+    if (openRef.current) return;
+    setKind(next);
+    writeYours({ kind: next });
   }, []);
 
   useLayoutEffect(() => {
@@ -159,7 +201,7 @@ export function FolderPortfolio() {
       <div ref={intro} className={styles.intro} data-hero-intro>
         <div className={styles.viewport} data-hero-viewport>
           <div className={styles.modelPosition}>
-            <PurplModel key={heroReset} onOpenChange={changeOpen} onFolderBottomChange={updateFolderBottom} controls="folder-projects" lockOpenMorph showHint openRequest={openRequest} />
+            <PurplModel key={heroReset} onOpenChange={changeOpen} onFolderBottomChange={updateFolderBottom} controls="folder-projects" lockOpenMorph showHint openRequest={openRequest} blank={UPGRADES.blank ? { kind, choose } : undefined} />
           </div>
         </div>
       </div>
@@ -167,8 +209,8 @@ export function FolderPortfolio() {
       <div className={styles.spill} data-open={open} inert={!open} aria-hidden={!open}>
         <div className={styles.spillClip}>
           <section id="folder-projects" className={styles.projects} aria-label="Our work">
-            {showGrid ? <ProjectGrid projects={projects} open={open} /> : <div ref={list} className={styles.list}>
-              {projects.map((project, index) => (
+            {showGrid ? <ProjectGrid projects={work} open={open} art={art} /> : <div ref={list} className={styles.list}>
+              {work.map((project, index) => (
                 <Link
                   key={project.id}
                   {...cardLink(project)}
@@ -177,7 +219,7 @@ export function FolderPortfolio() {
                   data-tier={tierFor(index)}
                 >
                   <span className={styles.artwork} data-live-art={tierFor(index) === 3 ? 'tablet' : ''}>
-                    <span className={styles.artScale}>{project.preview}</span>
+                    <span className={styles.artScale}>{art && project.preview}</span>
                   </span>
                   <span className={styles.copy}>
                     {/* Some names carry non-breaking spaces, too long for a small cell. */}
@@ -191,7 +233,8 @@ export function FolderPortfolio() {
           </section>
         </div>
       </div>
-      <BottomFade short={open} />
+      {/* The words under the clay reach lower than the tall fade allows. */}
+      <BottomFade short={open || UPGRADES.blank} />
       {!showGrid && <ProjectLinks open={open} pinned />}
       {!open && <ScrollCue />}
     </main>

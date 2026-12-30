@@ -2,16 +2,31 @@
 
 import Image from 'next/image';
 import { Pointer } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { KINDS, type Kind } from '@/components/enquiry/b2/sentence';
+import { UPGRADES } from '@/lib/upgrades';
 import { usePurplModel } from './usePurplModel';
 import styles from './PurplModel.module.css';
 
+const Blank = dynamic(() => import('./Blank').then(module => module.Blank));
+
 /** Self-contained model and interactions. The parent provides the scroll space. */
-export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockOpenMorph = false, showHint = false, openRequest = 0 }: { onOpenChange?: (open: boolean) => void; onFolderBottomChange?: (ratio: number) => void; controls?: string; lockOpenMorph?: boolean; showHint?: boolean; openRequest?: number }) {
-  const { host, settings, status, morph, setMorph, folderOpen, setFolderOpen } = usePurplModel({ lockOpenMorph, onFolderBottomChange });
+export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockOpenMorph = false, showHint = false, openRequest = 0, blank }: { blank?: { kind: Kind | null; choose: (kind: Kind) => void }; onOpenChange?: (open: boolean) => void; onFolderBottomChange?: (ratio: number) => void; controls?: string; lockOpenMorph?: boolean; showHint?: boolean; openRequest?: number }) {
+  // With `blank`, the clay is one of the six things purpl makes, and a press or an arrow key goes to the next.
+  const [face, setFace] = useState<Kind | null>(null);
+  const step = (by: number) => {
+    if (!blank) return;
+    const from = blank.kind ? KINDS.findIndex(({ kind }) => kind === blank.kind) : by > 0 ? -1 : 0;
+    blank.choose(KINDS[(from + by + KINDS.length) % KINDS.length].kind);
+  };
+  const { host, settings, clay, status, morph, setMorph, folderOpen, setFolderOpen } = usePurplModel({ lockOpenMorph, onFolderBottomChange, clayEvents: blank && { onTap: () => step(1), onFace: setFace } });
+  const setShape = useCallback((kind: Kind | null) => { settings.current.shape = kind; }, [settings]);
+  const preload = useCallback((kind: Kind) => { clay.current?.load(kind); }, [clay]);
   const isFolder = morph > 0.9;
   const ready = status === 'Drag to explore the shape';
-  const hintVisible = ready && isFolder && !folderOpen;
+  // The flat picture never folds, but the work behind it can still be opened.
+  const hintVisible = (ready || UPGRADES.base) && isFolder && !folderOpen;
   const dragHint = useRef<HTMLSpanElement>(null);
   const changeOpen = useRef(onOpenChange);
   changeOpen.current = onOpenChange;
@@ -70,7 +85,7 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
         className={styles.canvas}
         tabIndex={0}
         role="button"
-        aria-label={isFolder ? `${folderOpen ? 'Close' : 'Open'} project folder. Drag to rotate.` : 'Purpl logo. Scroll or press Enter to form a folder. Drag to rotate.'}
+        aria-label={isFolder ? `${folderOpen ? 'Close' : 'Open'} project folder. Drag to rotate.` : `Purpl logo. Scroll or press Enter to form a folder. ${blank ? 'Left and right arrow keys change what it is. ' : ''}Drag to rotate.`}
         aria-expanded={isFolder ? folderOpen : undefined}
         aria-controls={controls}
         onKeyDown={event => {
@@ -85,6 +100,10 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
               setFolderOpen(!folderOpen);
             }
           }
+          if (blank && morph < 0.1 && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+            event.preventDefault();
+            step(event.key === 'ArrowRight' ? 1 : -1);
+          }
           if (event.key === 'Escape') {
             settings.current.reset += 1;
             settings.current.folderOpen = false;
@@ -95,11 +114,13 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
         <div className={styles.hitArea} data-model-hit-area aria-hidden="true" />
         <span ref={dragHint} className={styles.dragHint} aria-hidden="true">drag me</span>
       </div>
+      {blank && <Blank chosen={blank.kind} onChoose={blank.choose} ready={ready} morph={morph} face={face} setShape={setShape} preload={preload} />}
       {showHint && (
         <button
           type="button"
           className={styles.hint}
           data-visible={hintVisible}
+          data-flat={UPGRADES.base && !ready}
           aria-hidden={!hintVisible}
           aria-label="Open folder to view our work"
           aria-controls={controls}

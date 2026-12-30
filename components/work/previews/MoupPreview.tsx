@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { UPGRADES } from "@/lib/upgrades";
 import { cn } from "@/lib/utils";
 import base from "./preview-base.module.css";
 import styles from "./MoupPreview.module.css";
@@ -13,7 +14,7 @@ export function MoupPreview() {
         width={1332}
         height={888}
         sizes="(min-width: 1024px) 50vw, 100vw"
-        priority
+        {...(UPGRADES.base ? { loading: "eager" as const } : { priority: true })}
         className="absolute inset-0 h-full w-full object-cover object-top"
       />
       <span className={styles.pair} aria-hidden="true">

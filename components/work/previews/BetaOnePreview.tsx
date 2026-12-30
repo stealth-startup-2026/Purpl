@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { UPGRADES } from "@/lib/upgrades";
 import { cn } from "@/lib/utils";
 import base from "./preview-base.module.css";
 import styles from "./BetaOnePreview.module.css";
@@ -19,9 +20,9 @@ export function BetaOnePreview() {
           width={2560}
           height={1600}
           className={styles.image}
-          priority
+          {...(UPGRADES.base ? { sizes: "(min-width: 1024px) 50vw, 100vw", loading: "eager" as const } : { priority: true })}
         />
-        <Image src="/projects/beta-one/crimp.webp" alt="" width={969} height={375} className={styles.hold} priority />
+        <Image src="/projects/beta-one/crimp.webp" alt="" width={969} height={375} className={styles.hold} {...(UPGRADES.base ? { sizes: "(min-width: 1024px) 30vw, 60vw", loading: "eager" as const } : { priority: true })} />
       </div>
     </div>
   );
