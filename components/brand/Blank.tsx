@@ -6,6 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { KINDS, isKind, labelOf, type Kind } from '@/components/enquiry/b2/sentence';
 import { cardLink, projects } from '@/components/work/projects';
 import { LEAD } from '@/lib/kinds';
+import { UPGRADES } from '@/lib/upgrades';
 import { readYours } from '@/lib/yours';
 import { WordMenu, useLive } from './WordMenu';
 import styles from './Blank.module.css';
@@ -105,14 +106,22 @@ export function Blank({ chosen, onChoose, ready, morph, face, hasClay, setShape,
   // The clay takes a moment to let go of what it was. The old words leave with the
   // old picture, and the new ones come as it starts on its new shape.
   const turned = face.kind ?? '';
+  /** The old word on its way out. A quick second choice lets it go on: it must not come back in between. */
+  const fading = useRef<Animation | null>(null);
   useLayoutEffect(() => {
-    if (word === wanted) return;
+    if (word === wanted) {
+      fading.current?.cancel();
+      fading.current = null;
+      return;
+    }
     if (reducedMotion() || !hasClay() || turned === wanted) { setWord(wanted); return; }
     // Picked from the menu itself, the new word is already in it.
     const already = select.current?.value === wanted;
-    const leave = words.current?.animate([{ opacity: already ? 0 : 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-in', fill: 'forwards' });
+    if (already) fading.current?.finish();
+    const leave = fading.current ?? words.current?.animate([{ opacity: already ? 0 : 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-in', fill: 'forwards' });
+    if (UPGRADES.hands) fading.current = leave ?? null;
     const timer = window.setTimeout(() => setWord(wanted), PATIENCE);
-    return () => { window.clearTimeout(timer); leave?.cancel(); };
+    return () => { window.clearTimeout(timer); if (!UPGRADES.hands) leave?.cancel(); };
   }, [word, wanted, turned, hasClay]);
 
   /** Touched in the middle of a change, the menu already holds the coming word. */

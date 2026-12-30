@@ -9,6 +9,7 @@ import { readHeroScrollRange } from './heroScroll';
 import { pebbleHeld } from './holdPebble';
 import { UPGRADES } from '@/lib/upgrades';
 import type { Kind } from '@/components/enquiry/b2/sentence';
+import type { HandUniforms } from './clayHands';
 import type { Clay } from './clayShapes';
 import { modelCoastDuration, modelFlickVelocity, modelReleaseVelocity, modelReturnStrength, modelScrollMoved, stepModelRotation, type RotationSample } from './modelRotation';
 
@@ -130,9 +131,11 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
     // Fetched beside the much larger model, so it is here before the pebble is.
     const shapes = UPGRADES.blank && events.current ? import('./clayShapes') : null;
     // Here before the model is, so the clay's shader is built once, with the dent in it.
-    void shapes?.then(({ withDent }) => {
+    let hands: HandUniforms | undefined;
+    void shapes?.then(({ withDent, handsOn }) => {
+      hands = handsOn();
       const grain = withGrain(bodyGrainLift);
-      material.onBeforeCompile = shader => { grain(shader); withDent(shader, dent); };
+      material.onBeforeCompile = shader => { grain(shader); withDent(shader, dent, hands); };
       material.customProgramCacheKey = () => 'clay-with-a-dent';
       material.needsUpdate = true;
     }, () => {});
@@ -229,7 +232,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       if (!renderer.getContext().isContextLost()) setStatus('Drag to explore the shape');
       void shapes?.then(({ createClay }) => {
         if (disposed || !model || !hitMeshes[0]) return;
-        clay = createClay({ mesh: hitMeshes[0].mesh, model, scene, camera, renderer, dent, onFace: (kind, pictured) => events.current?.onFace(kind, pictured) });
+        clay = createClay({ mesh: hitMeshes[0].mesh, model, scene, camera, renderer, dent, hands, onFace: (kind, pictured) => events.current?.onFace(kind, pictured) });
         clayRef.current = clay;
       }).catch(() => {
         // The words still work without the shapes.

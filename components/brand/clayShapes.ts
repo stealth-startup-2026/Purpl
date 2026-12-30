@@ -3,6 +3,7 @@ import type { Kind } from '@/components/enquiry/b2/sentence';
 import { LEAD } from '@/lib/kinds';
 import { UPGRADES } from '@/lib/upgrades';
 import { createCarry } from './clayCarry';
+import { createHands, handUniforms, withHands, type HandUniforms } from './clayHands';
 import type { ClayProps } from './clayProps';
 
 /*
@@ -242,7 +243,7 @@ float dentAt(vec2 at) { vec2 off = at - dent.xy; return dent.z * exp(-dot(off, o
 vec2 dentSlope(vec2 at) { return (at - dent.xy) * dentAt(at) * ${(-2 / (DENT.wide * DENT.wide)).toFixed(4)}; }
 `;
 /** The clay's own shader, with the dent in it. Only what faces the finger sinks. */
-export function withDent(shader: { uniforms: Record<string, THREE.IUniform>; vertexShader: string }, dent: { value: THREE.Vector3 }) {
+export function withDent(shader: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }, dent: { value: THREE.Vector3 }, hands?: HandUniforms) {
   shader.uniforms.dent = dent;
   shader.vertexShader = DENT_GLSL + shader.vertexShader
     // The place is worked out before the normal, which needs it.
@@ -254,13 +255,16 @@ export function withDent(shader: { uniforms: Record<string, THREE.IUniform>; ver
       #include <defaultnormal_vertex>`)
     .replace(/(#include <normal_vertex>[\s\S]*?)#include <begin_vertex>/, '$1')
     .replace(/(#include <normal_vertex>[\s\S]*?)#include <morphtarget_vertex>/, '$1');
+  if (hands) withHands(shader, hands);
 }
+/** What the hands tell the shader. Nothing while their switch is off, and the shader is as it was. */
+export const handsOn = () => UPGRADES.hands ? handUniforms() : undefined;
 
 /** How much of a shape is left as the page is scrolled: gone, and a pebble again, before the folder begins. */
 const leaving = (morph: number) => 1 - THREE.MathUtils.smoothstep(morph, 0.06, 0.42);
 
 /** The shapes, the picture on the clay's face, its give under a finger and its shadow. */
-export function createClay({ mesh, model, scene, camera, renderer, dent, onFace }: {
+export function createClay({ mesh, model, scene, camera, renderer, dent, hands: worked, onFace }: {
   mesh: THREE.Mesh;
   model: THREE.Object3D;
   scene: THREE.Scene;
@@ -268,6 +272,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
   renderer: THREE.WebGLRenderer;
   /** Where the clay is pushed in, in its own axes, and how deep. */
   dent: { value: THREE.Vector3 };
+  hands?: HandUniforms;
   onFace: (kind: Kind | null, pictured: boolean) => void;
 }) {
   const { position, normal } = mesh.geometry.attributes as Record<string, THREE.BufferAttribute>;
@@ -438,16 +443,22 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
   const press = new Settle(11), squeeze = new Settle(13), knock = new Knock(), push = new Knock(520, 21);
   /** The body's own kick as the camera goes off. */
   const kick = new Knock();
+  const hands = worked ? createHands({ position, uniforms: worked, first, tap: () => kick.hit(0.9) }) : null;
+  /** Half the clay's width and height, as a pebble or as one of the shapes. */
+  const halfOf = (kind: Kind | null) => {
+    const shape = kind && SHAPE_OF[kind];
+    return shape ? new THREE.Vector2(SHAPES[shape].width / 2, SHAPES[shape].height / 2) : new THREE.Vector2(1, 1);
+  };
   /** On its way to a new shape, and so still to land. */
   let flying = false;
   let pressed = false, pressedFor = Infinity;
   const pressAt = new THREE.Vector2();
   const pose = { pitch: 0, yaw: 0, back: 0, up: 0 };
   /** The words change on this, so they change with the clay. */
-  const tell = (pictured: boolean) => {
-    if (told === current && toldPictured === pictured) return;
-    told = current; toldPictured = pictured;
-    onFace(current, pictured);
+  const tell = (pictured: boolean, kind = current) => {
+    if (told === kind && toldPictured === pictured) return;
+    told = kind; toldPictured = pictured;
+    onFace(kind, pictured);
   };
 
   const folderAt = (morph: number) => {
@@ -517,9 +528,12 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
       // It is pushed in first, and only then springs into the next shape.
       pressedFor += delta;
       const sinking = !cut && pressedFor < SINK, kind = sinking || carry?.homing(wish, morph) ? current : wish;
-      if (kind !== current && (cut || (shown < 0.12 && (props?.away ?? 1) >= 1))) {
+      // A move of the hands is finished first, quickly. The words do not wait for it.
+      const hurry = Boolean(hands?.busy && kind !== current);
+      if (kind !== current && (cut || (!hurry && shown < 0.12 && (props?.away ?? 1) >= 1))) {
         // The blades are gone by now, and the next picture must not begin where they were.
         if (current && SHAPES[SHAPE_OF[current] ?? 'slab'].blades) shown = 0;
+        hands?.begin(cut ? null : kind, weights.map(({ value }) => value), { was: halfOf(current), now: halfOf(kind) });
         // Between two windows only the picture changes, but the clay still gives.
         current = kind;
         squeezeFor = 0.13;
@@ -527,14 +541,18 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
         if (cut) shown = 0;
       }
       const name = current && SHAPE_OF[current];
+      hands?.step({ delta, cut, hurry, other: current === 'other' && (cut || weights.every(({ value }) => value < 0.2)) });
       weights.forEach((weight, i) => {
         const target = NAMES[i] === name ? 1 : 0;
-        if (cut) weight.cut(target); else weight.step(target, delta);
+        if (cut) weight.cut(target);
+        else if (hands?.busy) weight.cut(hands.weight(i, target));
+        else weight.step(target, delta);
         mesh.morphTargetInfluences![first + i] = weight.value * leaving(morph);
       });
+      hands?.draw(weights, i => NAMES[i] === name ? 1 : 0, leaving(morph));
       const formed = name ? weights[NAMES.indexOf(name)].value : 0;
       // It lands as it takes its shape: past its size by a few percent, and back.
-      if (flying && (name ? formed : 1 - Math.min(1, weights.reduce((sum, { value }) => sum + value, 0))) > 0.86) {
+      if (flying && (hands?.landing ?? true) && (name ? formed : 1 - Math.min(1, weights.reduce((sum, { value }) => sum + value, 0))) > 0.86) {
         flying = false;
         if (!cut) knock.hit(1);
       }
@@ -543,11 +561,11 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
       const folding = THREE.MathUtils.smoothstep(morph, 0.005, 0.1);
       const blades = Boolean(name && SHAPES[name].blades);
       // The parts go in first, and then the page closes. Blades shut at once.
-      const up = Boolean(name && picture && (kind === current || (!cut && !blades && props && props.away < 0.5)) && formed > 0.94);
+      const up = Boolean(name && picture && (kind === current || (!cut && !blades && props && props.away < 0.5)) && formed > 0.94 && !hands?.busy);
       const dressed = props?.has(current) ?? false;
       const before = shown;
       if (cut) shown = up ? 1 : 0;
-      else shown = THREE.MathUtils.clamp(shown + (up ? delta / (blades ? SHUTTER.seconds : 0.6) : -delta / 0.2), 0, 1);
+      else shown = THREE.MathUtils.clamp(shown + (up ? delta / (blades ? SHUTTER.seconds : hands?.moves(current) ? 0.5 : 0.6) : -delta / 0.2), 0, 1);
       if (cut) kick.cut();
       else {
         if (blades && up && before < SHUTTER.press && shown >= SHUTTER.press) kick.hit(2);
@@ -593,7 +611,8 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
       // Drawn once with nothing showing, so the chip has it ready.
       face.visible = (visible > 0 && !(taken && folding >= 1)) || !warm;
       warm = true;
-      tell(Boolean(name && picture) && folding < 0.5);
+      if (hurry) tell(false, kind);
+      else tell(Boolean(name && picture) && folding < 0.5);
 
       squeezeFor = Math.max(0, squeezeFor - delta);
       const give = cut ? 0 : press.step(pressed ? 1 : 0, delta);
