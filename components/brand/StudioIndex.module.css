@@ -1,9 +1,12 @@
-.trigger { position: fixed; top: 27px; right: 30px; z-index: 6; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #310c5d; cursor: pointer; }
+/* --scrollbar-room is set while a project covers the page and its scrollbar is gone. */
+.trigger { position: fixed; top: 27px; right: calc(30px + var(--scrollbar-room, 0px)); z-index: 6; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #310c5d; cursor: pointer; }
 .menuLines { position: relative; width: 32px; height: calc(var(--bar-step, 10px) * 2 + var(--bar-height, 3px)); }
 .trigger, .sheet { user-select: none; -webkit-user-select: none; }
 .menuLines i { position: absolute; right: 0; top: 0; display: block; height: var(--bar-height, 3px); width: 100%; border-radius: 2px; background: currentColor; transform-origin: center; transition: width 240ms cubic-bezier(.22,.75,.25,1), transform 320ms cubic-bezier(.22,.75,.25,1), opacity 200ms ease; }
 .menuLines i:nth-child(2) { top: var(--bar-step, 10px); width: 75%; transition-delay: 25ms; }
 .menuLines i:nth-child(3) { top: calc(var(--bar-step, 10px) * 2); width: 50%; transition-delay: 50ms; }
+/* High contrast modes replace background colours, and these lines are nothing else. */
+@media (forced-colors: active) { .menuLines i { background: ButtonText; } }
 @media (hover: hover) {
   .trigger:hover .menuLines i { width: 100%; }
 }
@@ -33,7 +36,7 @@
 @keyframes unfold { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 640px) {
-  .trigger { top: 17px; right: 14px; }
+  .trigger { top: 17px; right: calc(14px + var(--scrollbar-room, 0px)); }
   .menuLines { width: 28px; }
   .dialog { inset: 78px 16px auto auto; width: max-content; min-width: 220px; max-height: calc(100dvh - 94px - env(safe-area-inset-bottom, 0px)); border-radius: 17px; }
   .sheet { padding: 10px 24px 24px; }

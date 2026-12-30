@@ -1,16 +1,23 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styles from './ScrollCue.module.css';
 import { heroScrollEnd } from './heroScroll';
 
-export function ScrollCue() {
-  const [visible, setVisible] = useState(true);
+export function ScrollCue({ startsVisible }: { startsVisible: boolean }) {
+  const [visible, setVisible] = useState(startsVisible);
+  const cue = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onScroll = () => {
       const finalFolderScroll = heroScrollEnd();
-      setVisible(window.scrollY < finalFolderScroll - 2);
+      const more = window.scrollY < finalFolderScroll - 2;
+      // Disabling the button would drop a keyboard visitor's place on the page,
+      // so hand it on to the folder they scrolled to.
+      if (!more && cue.current?.matches(':focus-visible')) {
+        document.querySelector<HTMLElement>('[data-hero-viewport] [role="button"]')?.focus({ preventScroll: true });
+      }
+      setVisible(more);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -27,6 +34,7 @@ export function ScrollCue() {
 
   return (
     <button
+      ref={cue}
       type="button"
       className={styles.cue}
       data-visible={visible}

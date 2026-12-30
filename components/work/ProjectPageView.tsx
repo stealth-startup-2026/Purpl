@@ -11,19 +11,26 @@ import type { Project } from "./projects";
  * Visually identical to the modal: same overlay, same backdrop, same box.
  * The only behavioural difference is close — `router.back()` is safe when
  * the visitor came from elsewhere on the site, but if they landed straight
- * here (e.g. an App Store reviewer clicking a link), history is empty and we
- * fall back to the homepage folder rather than leaving them stuck on the page.
+ * here (e.g. an App Store reviewer clicking a link), we go to the homepage
+ * folder rather than leaving them stuck on the page or sending them back to
+ * another site. The history's length cannot tell those apart, since it counts
+ * other sites' pages too; the referrer can.
  */
 export function ProjectPageView({ project }: { project: Project }) {
   const router = useRouter();
 
   const close = () => {
-    if (typeof window !== "undefined" && window.history.length > 1) {
+    const fromHere = document.referrer.startsWith(`${window.location.origin}/`);
+    if (fromHere && window.history.length > 1) {
       router.back();
     } else {
       router.push("/#folder-projects");
     }
   };
 
-  return <ProjectModal project={project} onClose={close} />;
+  return (
+    <main>
+      <ProjectModal project={project} onClose={close} standalone />
+    </main>
+  );
 }

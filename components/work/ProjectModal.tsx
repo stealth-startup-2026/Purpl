@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { X, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -12,19 +12,27 @@ import styles from "./ProjectModal.module.css";
 interface Props {
   project: Project | null;
   onClose: () => void;
+  /** The project is the page itself, not a window over the homepage. */
+  standalone?: boolean;
 }
 
 const ENTER_MS = 320;
 const EXIT_MS = 220;
 const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 
-export function ProjectModal({ project, onClose }: Props) {
+export function ProjectModal({ project, onClose, standalone = false }: Props) {
   const [renderProject, setRenderProject] = useState<Project | null>(project);
-  const [visible, setVisible] = useState(false);
+  // A project's own page is in the server's HTML, so it starts shown: hidden, it
+  // would stay a blank screen until every script had run.
+  const [visible, setVisible] = useState(standalone);
   const [activeIdx, setActiveIdx] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const lightboxRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const expandBtnRef = useRef<HTMLButtonElement>(null);
+  const pressedOutside = useRef(false);
+  const closedAt = useRef(-Infinity);
   const thumbsRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -47,12 +55,23 @@ export function ProjectModal({ project, onClose }: Props) {
     }
   }, [project]);
 
+  // Closing goes back in the history, so a second press before the project has
+  // gone would leave the page behind it too.
+  const close = useCallback(() => {
+    const now = performance.now();
+    const again = now - closedAt.current < 1000;
+    closedAt.current = now;
+    if (!again) onClose();
+  }, [onClose]);
+
   // Keep the selected thumbnail in view when the strip scrolls.
-  useEffect(() => {
-    const thumb = thumbsRef.current?.children[activeIdx] as HTMLElement | undefined;
+  const centreThumb = (thumb: HTMLElement | undefined) => {
     const strip = thumbsRef.current;
     if (!thumb || !strip || strip.scrollWidth <= strip.clientWidth) return;
     strip.scrollTo({ left: thumb.offsetLeft - (strip.clientWidth - thumb.clientWidth) / 2, behavior: "smooth" });
+  };
+  useEffect(() => {
+    centreThumb(thumbsRef.current?.children[activeIdx] as HTMLElement | undefined);
   }, [activeIdx]);
 
   // Screenshots and photos open at their own shape, filling the screen; read
@@ -72,6 +91,30 @@ export function ProjectModal({ project, onClose }: Props) {
         : null,
     );
   }, [expanded, activeIdx]);
+
+  // Some mockups set their text in fixed sizes, so a bigger tile alone would
+  // leave it small. Keep the stage's layout and enlarge it whole.
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    const stage = stageRef.current;
+    if (!expanded || !frame || !stage) return;
+    const art = frame.firstElementChild as HTMLElement;
+    const fit = () => {
+      if (!stage.clientWidth) return;
+      const scale = frame.clientWidth / stage.clientWidth;
+      art.style.width = `${stage.clientWidth}px`;
+      art.style.transform = `scale(${scale})`;
+      // Ask for pictures at the size they are now shown, not the stage's.
+      art.querySelectorAll<HTMLImageElement>("img[srcset]").forEach((img) => {
+        img.sizes = `${Math.ceil(img.offsetWidth * scale)}px`;
+      });
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(frame);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [expanded, activeIdx, fullImage]);
 
   // Show the strip's arrows only while there are more thumbnails that way.
   useEffect(() => {
@@ -110,9 +153,13 @@ export function ProjectModal({ project, onClose }: Props) {
     };
   }, [renderProject]);
 
-  // Move focus into the full-size view when it opens.
+  // Move focus into the full-size view when it opens, and back to the button
+  // that opens it when it closes.
+  const wasExpanded = useRef(false);
   useEffect(() => {
     if (expanded) lightboxRef.current?.querySelector<HTMLElement>("button")?.focus();
+    else if (wasExpanded.current) expandBtnRef.current?.focus({ preventScroll: true });
+    wasExpanded.current = expanded;
   }, [expanded]);
 
   // Mount/unmount + enter/exit transitions
@@ -143,6 +190,15 @@ export function ProjectModal({ project, onClose }: Props) {
     const focusTimer = window.setTimeout(() => closeBtnRef.current?.focus(), ENTER_MS);
     const prevOverflow = document.body.style.overflow;
     const prevRootOverflow = document.documentElement.style.overflow;
+    // Where the scrollbar takes up room, keep that room, or the page behind
+    // jumps sideways as the bar goes and comes back.
+    const root = document.documentElement;
+    const room = window.innerWidth - root.clientWidth;
+    const prevPadding = document.body.style.paddingRight;
+    if (room > 0) {
+      document.body.style.paddingRight = `${room}px`;
+      root.style.setProperty("--scrollbar-room", `${room}px`);
+    }
     document.body.style.overflow = "hidden";
     document.documentElement.style.overflow = "hidden";
 
@@ -151,7 +207,7 @@ export function ProjectModal({ project, onClose }: Props) {
         e.preventDefault();
         // Escape steps back one layer: full-size view first, then the modal.
         if (expandedRef.current) setExpanded(false);
-        else onClose();
+        else close();
         return;
       }
       if (expandedRef.current && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
@@ -183,11 +239,14 @@ export function ProjectModal({ project, onClose }: Props) {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
       document.documentElement.style.overflow = prevRootOverflow;
+      document.body.style.paddingRight = prevPadding;
+      root.style.removeProperty("--scrollbar-room");
       previousFocus.current?.focus({ preventScroll: true });
     };
-  }, [renderProject, visible, onClose]);
+  }, [renderProject, visible, close]);
 
   if (!renderProject) return null;
+  const Title = standalone ? "h1" : "h2";
   const active = renderProject.gallery[activeIdx] ?? renderProject.gallery[0];
   // The full-size view steps through still shots only; videos have their own
   // player controls.
@@ -200,9 +259,16 @@ export function ProjectModal({ project, onClose }: Props) {
 
   return (
     <div
-      onClick={onClose}
+      // Only a press that began and ended out here closes it, not a text
+      // selection dragged past the edge. A drag between the two sends its click
+      // here as well, so look at what is under the pointer.
+      onPointerDown={(e) => { pressedOutside.current = e.target === e.currentTarget; }}
+      onClick={(e) => {
+        const endedOutside = document.elementFromPoint(e.clientX, e.clientY) === e.currentTarget;
+        if (pressedOutside.current && endedOutside) close();
+      }}
       aria-hidden={!visible}
-      className={styles.overlay}
+      className={cn(styles.overlay, standalone && styles.arriving)}
       style={{
         opacity: visible ? 1 : 0,
         transition: `opacity ${visible ? ENTER_MS : EXIT_MS}ms ${EASE}`,
@@ -214,7 +280,7 @@ export function ProjectModal({ project, onClose }: Props) {
         aria-modal="true"
         aria-labelledby="project-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className={styles.panel}
+        className={cn(styles.panel, standalone && styles.arrivingPanel)}
         style={{
           opacity: visible ? 1 : 0,
           transform: visible ? "translateY(0)" : "translateY(14px)",
@@ -223,12 +289,12 @@ export function ProjectModal({ project, onClose }: Props) {
       >
         <header className={styles.header}>
           <div className={styles.heading}>
-            <h2
+            <Title
               id="project-modal-title"
               className={styles.title}
             >
               {renderProject.brand}
-            </h2>
+            </Title>
             {renderProject.subtitle && (
               <p className={styles.subtitle}>{renderProject.subtitle}</p>
             )}
@@ -244,7 +310,7 @@ export function ProjectModal({ project, onClose }: Props) {
           <button
             ref={closeBtnRef}
             type="button"
-            onClick={onClose}
+            onClick={close}
             aria-label="Close project"
             className={styles.close}
           >
@@ -278,6 +344,7 @@ export function ProjectModal({ project, onClose }: Props) {
                     {active.node}
                   </div>
                   <button
+                    ref={expandBtnRef}
                     type="button"
                     onClick={() => setExpanded(true)}
                     aria-label={`View ${active.alt} full size`}
@@ -316,12 +383,16 @@ export function ProjectModal({ project, onClose }: Props) {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveIdx(i)}
+                  onFocus={(e) => {
+                    if (e.currentTarget.matches(":focus-visible")) centreThumb(e.currentTarget);
+                  }}
                   aria-label={`view ${item.alt}`}
                   aria-current={i === activeIdx ? "true" : undefined}
                   className={cn(
                     styles.thumbnail,
-                    renderProject.gallery.length > 4 &&
-                      "shrink-0 basis-[calc((100%-24px)/4.4)]",
+                    renderProject.gallery.length > 4
+                      ? "shrink-0 basis-[calc((100%-24px)/4.4)]"
+                      : "w-full",
                     i !== activeIdx && styles.unselected,
                   )}
                   style={{ transitionTimingFunction: EASE }}
@@ -488,11 +559,14 @@ export function ProjectModal({ project, onClose }: Props) {
               height={fullImage.height}
               sizes="100vw"
               className={styles.lightboxImage}
+              // Set from the original's own size. Left to the browser, it comes out
+              // too small when the original is smaller than the file asked for.
+              style={{ width: `min(100%, ${fullImage.width}px, calc((100dvh - 128px) * ${fullImage.width / fullImage.height}))` }}
               onClick={(e) => e.stopPropagation()}
             />
           ) : (
-            <div className={styles.lightboxFrame} onClick={(e) => e.stopPropagation()}>
-              {active.node}
+            <div ref={frameRef} className={styles.lightboxFrame} onClick={(e) => e.stopPropagation()}>
+              <div className={styles.lightboxArt}>{active.node}</div>
             </div>
           )}
           <button

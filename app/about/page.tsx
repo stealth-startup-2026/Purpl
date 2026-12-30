@@ -2,11 +2,13 @@ import { ContentPage } from "@/components/brand/ContentPage";
 import { NextLinks } from "@/components/brand/NextLinks";
 import { TeamStage, type Member } from "@/components/team/TeamStage";
 import styles from "./about.module.css";
+import { pageMetadata } from "@/lib/pageMetadata";
 
-export const metadata = {
-  title: "about us · purpl",
-  description: "purpl solutions is a small Sydney-based dev studio. We find the friction businesses have stopped noticing and build what's actually useful.",
-};
+export const metadata = pageMetadata(
+  "/about",
+  "about us · purpl",
+  "purpl solutions is a small Sydney-based dev studio. We find the friction businesses have stopped noticing and build what's actually useful.",
+);
 
 const team: Member[] = [
   { head: "violet", name: "violet nwe", href: "https://www.linkedin.com/in/violet-nwe-3125712b3/" },

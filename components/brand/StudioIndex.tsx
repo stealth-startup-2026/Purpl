@@ -42,6 +42,25 @@ export function StudioIndex({ onWork }: { onWork?: () => void }) {
     // so opening the menu preserves the sticky hero and its scroll progress.
   }, [open]);
 
+  useEffect(() => {
+    const menu = dialog.current;
+    if (!open || !menu) return;
+    // Hold the page still by refusing the scroll itself. The menu can still
+    // scroll when it is taller than the window, and pinch zoom still works.
+    const hold = (event: TouchEvent | WheelEvent) => {
+      if ('touches' in event ? event.touches.length > 1 : event.ctrlKey) return;
+      const scrolls = menu.scrollHeight > menu.clientHeight;
+      if ((event.target === menu || !scrolls) && event.cancelable) event.preventDefault();
+    };
+    menu.addEventListener('touchmove', hold, { passive: false });
+    // Chrome does not let a wheel over the backdrop be refused from the menu itself.
+    window.addEventListener('wheel', hold, { passive: false });
+    return () => {
+      menu.removeEventListener('touchmove', hold);
+      window.removeEventListener('wheel', hold);
+    };
+  }, [open]);
+
   const close = () => dialog.current?.close();
 
   return (

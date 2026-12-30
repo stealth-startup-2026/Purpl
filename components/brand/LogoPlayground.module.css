@@ -31,6 +31,8 @@
 .canvas { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; }
 .canvas:active { cursor: grabbing; }
 .canvas canvas { display: block; }
+/* The same size as the home page's still pebble, for the same camera. */
+.still { object-fit: contain; pointer-events: none; transform: scale(1.217); }
 .shadow { position: absolute; bottom: 7%; left: 28%; width: 44%; height: 5%; background: #5c367f; opacity: 0.17; filter: blur(15px); border-radius: 50%; }
 .hint { position: absolute; bottom: 0; left: 12px; right: 12px; font-size: 10px; text-align: center; color: #81718e; pointer-events: none; }
 .footer { display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid #ded5e5; padding-top: 17px; font-size: 9px; letter-spacing: 0.035em; color: #81718e; }

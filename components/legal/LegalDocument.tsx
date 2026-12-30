@@ -20,7 +20,7 @@ export function LegalDocument({
 }) {
   return (
     <ContentPage eyebrow={eyebrow} title={title}>
-      <div className="-mt-8 mb-12 flex flex-wrap items-center gap-x-6 gap-y-2 max-sm:-mt-4">
+      <div className="-mt-[32px] mb-12 flex flex-wrap items-center gap-x-6 gap-y-2 max-sm:-mt-[16px]">
         <BackLink />
         {lastUpdated && (
           <p className="text-[0.72rem] uppercase tracking-[0.1em] text-[var(--color-ink-faint)]">

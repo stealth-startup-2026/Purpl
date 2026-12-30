@@ -1,10 +1,11 @@
 import { LegalDocument } from "@/components/legal/LegalDocument";
+import { pageMetadata } from "@/lib/pageMetadata";
 
-export const metadata = {
-  title: "VolleyTube · Privacy Policy",
-  description:
-    "How VolleyTube handles your data. What we collect, where it lives, who can see it, and how to delete it.",
-};
+export const metadata = pageMetadata(
+  "/volleytube/privacy",
+  "VolleyTube · Privacy Policy",
+  "How VolleyTube handles your data. What we collect, where it lives, who can see it, and how to delete it.",
+);
 
 export default function VolleytubePrivacyPage() {
   return (

@@ -158,7 +158,7 @@ export function FolderPortfolio() {
 
       <div ref={intro} className={styles.intro} data-hero-intro>
         <div className={styles.viewport} data-hero-viewport>
-          <div className={styles.modelPosition}>
+          <div className={styles.modelPosition} data-model-position>
             <PurplModel key={heroReset} onOpenChange={changeOpen} onFolderBottomChange={updateFolderBottom} controls="folder-projects" lockOpenMorph showHint openRequest={openRequest} />
           </div>
         </div>
@@ -193,7 +193,8 @@ export function FolderPortfolio() {
       </div>
       <BottomFade short={open} />
       {!showGrid && <ProjectLinks open={open} pinned />}
-      {!open && <ScrollCue />}
+      {/* Shutting the folder leaves the page at the end of the scroll, so no cue. */}
+      {!open && <ScrollCue startsVisible={!scrollAnchor.current} />}
     </main>
   );
 }

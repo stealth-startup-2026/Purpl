@@ -44,8 +44,8 @@ export function TeamStage({ team }: { team: Member[] }) {
         root.dataset.state = 'unavailable';
         return;
       }
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.setScissorTest(true);
+      const pixelRatio = () => Math.min(window.devicePixelRatio, 2);
+      renderer.setPixelRatio(pixelRatio());
       const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
       camera.position.set(0, 0.02, 8.5);
       camera.lookAt(0, -0.12, 0);
@@ -64,6 +64,11 @@ export function TeamStage({ team }: { team: Member[] }) {
         const elapsed = last ? (now - last) / 1000 : 0;
         last = now;
         const cell = width / team.length;
+        // Moving to a sharper screen may not change the canvas's size.
+        if (renderer.getPixelRatio() !== pixelRatio()) renderer.setPixelRatio(pixelRatio());
+        // Set every time: it is forgotten if the browser takes the graphics
+        // context back, and each head would then wipe the ones before it.
+        renderer.setScissorTest(true);
         people.forEach(({ scene, model }, index) => {
           const turn = turns.current[index];
           const held = grab.current?.index === index ? grab.current : null;
@@ -113,6 +118,8 @@ export function TeamStage({ team }: { team: Member[] }) {
           part.material.dispose();
         }));
         renderer.dispose();
+        // Give the context up, unless React is only rerunning this on the same canvas.
+        if (!element.isConnected) renderer.forceContextLoss();
       };
     }).catch(() => { root.dataset.state = 'unavailable'; });
 

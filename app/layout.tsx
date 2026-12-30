@@ -52,7 +52,7 @@ export const metadata: Metadata = {
   title: "purpl solutions",
   description: "Purpl is a Sydney-based dev studio. We build for the web and turn ideas into implementation, fast.",
   icons: {
-    icon: "/brand/purpl_grain_transparent.png",
+    icon: "/brand/purpl-icon-192.png",
   },
   openGraph: {
     type: "website",

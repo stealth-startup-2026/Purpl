@@ -4,7 +4,7 @@ import styles from "./CaatPreview.module.css";
 
 export function CaatPreview() {
   return (
-    <div className={cn(base.tile, styles.tile)}>
+    <div className={cn(base.tile, styles.tile)} aria-hidden="true">
       <div className={styles.hero}>
         <div className={styles.left}>
           <span className={styles.badge}>YOUR FUTURE, CURATED</span>

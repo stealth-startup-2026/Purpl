@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { projects } from "./projects";
 import { ProjectModal } from "./ProjectModal";
@@ -23,6 +24,15 @@ import { ProjectModal } from "./ProjectModal";
 export function InterceptedModal({ projectId }: { projectId: string }) {
   const router = useRouter();
   const project = projects.find((p) => p.id === projectId);
+  // The address is the project's while this is open, so the tab's title is too.
+  // Next keeps the page behind's title for an intercepted route.
+  const brand = project?.brand;
+  useEffect(() => {
+    if (!brand) return;
+    const previous = document.title;
+    document.title = `${brand} · purpl`;
+    return () => { document.title = previous; };
+  }, [brand]);
   if (!project) return null;
   return <ProjectModal project={project} onClose={() => router.back()} />;
 }

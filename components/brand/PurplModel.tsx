@@ -11,7 +11,8 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
   const { host, settings, status, morph, setMorph, folderOpen, setFolderOpen } = usePurplModel({ lockOpenMorph, onFolderBottomChange });
   const isFolder = morph > 0.9;
   const ready = status === 'Drag to explore the shape';
-  const hintVisible = ready && isFolder && !folderOpen;
+  // Shown with or without the 3D, so the end of the scroll always leads somewhere.
+  const hintVisible = isFolder && !folderOpen;
   const dragHint = useRef<HTMLSpanElement>(null);
   const changeOpen = useRef(onOpenChange);
   changeOpen.current = onOpenChange;
@@ -100,6 +101,7 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
           type="button"
           className={styles.hint}
           data-visible={hintVisible}
+          data-still={!ready}
           aria-hidden={!hintVisible}
           aria-label="Open folder to view our work"
           aria-controls={controls}

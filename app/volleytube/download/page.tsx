@@ -1,15 +1,15 @@
-import type { Metadata } from "next";
 import { PageShell } from "@/components/brand/ContentPage";
 import { VolleytubeAppIcon } from "@/components/volleytube/AppIcon";
 import { VolleytubeAppScreens } from "@/components/volleytube/AppScreens";
 import { cn } from "@/lib/utils";
 import styles from "../waitlist/waitlist.module.css";
+import { pageMetadata } from "@/lib/pageMetadata";
 
-export const metadata: Metadata = {
-  title: "VolleyTube · Now on the App Store",
-  description:
-    "VolleyTube is now available on the App Store. The community app for Sydney volleyball — match results, video clips, and player profiles across the PVL, SVL, and YSVL leagues.",
-};
+export const metadata = pageMetadata(
+  "/volleytube/download",
+  "VolleyTube · Now on the App Store",
+  "VolleyTube is now available on the App Store. The community app for Sydney volleyball — match results, video clips, and player profiles across the PVL, SVL, and YSVL leagues.",
+);
 
 const features = [
   {

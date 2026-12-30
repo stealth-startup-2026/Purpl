@@ -23,6 +23,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
   const [finish, setFinish] = useState<Finish>('clay');
   const [paused, setPaused] = useState(false);
   const [status, setStatus] = useState('Loading the shape…');
+  const [lost, setLost] = useState(false);
   const [morph, setMorph] = useState(0);
   const [folderOpen, setFolderOpen] = useState(false);
 
@@ -37,7 +38,8 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
       setStatus('3D is unavailable in this browser.');
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    const pixelRatio = () => Math.min(window.devicePixelRatio, 1.75);
+    renderer.setPixelRatio(pixelRatio());
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.85;
     renderer.domElement.setAttribute('aria-label', 'Interactive Purpl logo. Scroll to form the folder, then click to open. Drag to rotate.');
@@ -46,12 +48,33 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
     camera.position.set(0, 0, 4.7);
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const room = new RoomEnvironment();
-    const environment = pmrem.fromScene(room, 0.04);
-    scene.environment = environment.texture;
-    room.dispose();
-    pmrem.dispose();
+    let environment: THREE.WebGLRenderTarget | undefined;
+    const lightRoom = () => {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const room = new RoomEnvironment();
+      environment = pmrem.fromScene(room, 0.04);
+      scene.environment = environment.texture;
+      room.dispose();
+      pmrem.dispose();
+    };
+    lightRoom();
+    // The browser can take the graphics context back and return it later. The
+    // still picture stands in meanwhile, and the room light, drawn once on the
+    // graphics card, has to be drawn again.
+    const contextLost = () => {
+      // Without its context the canvas can turn into a blank sheet over the picture.
+      renderer.domElement.style.visibility = 'hidden';
+      setLost(true);
+      setStatus('Loading the shape…');
+    };
+    const contextRestored = () => {
+      lightRoom();
+      renderer.domElement.style.visibility = '';
+      setLost(false);
+      if (model) setStatus('Drag to explore the shape');
+    };
+    renderer.domElement.addEventListener('webglcontextlost', contextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', contextRestored);
     scene.add(new THREE.HemisphereLight('#efe8ff', '#48306b', 0.8));
     const key = new THREE.DirectionalLight('#fff4e9', 3.2);
     key.position.set(-3, 4, 5);
@@ -176,7 +199,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
       model.add(details);
       scene.add(model);
       resize();
-      setStatus('Drag to explore the shape');
+      if (!renderer.getContext().isContextLost()) setStatus('Drag to explore the shape');
     }, undefined, () => {
       if (!disposed) setStatus('The model could not load. Refresh to try again.');
     });
@@ -257,7 +280,15 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
       releasedFor = 0;
       returnAligned = false;
       scrollOrigin = window.scrollY;
-      if (!isClick || event.type !== 'pointerup' || !model || displayedMorph < 0.9) return;
+      if (!isClick || event.type !== 'pointerup') return;
+      if (!model) {
+        // The still picture stands in for the folder until the model arrives.
+        if (settings.current.morph < 0.9) return;
+        settings.current.folderOpen = !settings.current.folderOpen;
+        setFolderOpen(settings.current.folderOpen);
+        return;
+      }
+      if (displayedMorph < 0.9) return;
       const rect = container.getBoundingClientRect();
       raycaster.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), camera);
       if (raycaster.intersectObject(model, true).length) {
@@ -320,10 +351,16 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
         lastHitInset = inset;
       }
     };
+    // Nothing is drawn while the shape is scrolled out of view.
+    let inView = true;
+    const seen = new IntersectionObserver(entries => { inView = entries[entries.length - 1].isIntersecting; });
+    seen.observe(container);
     renderer.setAnimationLoop(now => {
       const delta = Math.min((now - previous) / 1000, 0.05);
       previous = now;
-      if (document.hidden) return;
+      if (document.hidden || !inView) return;
+      // Moving to a sharper screen may not change the element's size.
+      if (renderer.getPixelRatio() !== pixelRatio()) renderer.setPixelRatio(pixelRatio());
       if (lastFinish !== settings.current.finish) {
         lastFinish = settings.current.finish;
         const { label: _label, color, ...properties } = finishes[lastFinish];
@@ -402,6 +439,9 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
       disposed = true;
       renderer.setAnimationLoop(null);
       observer.disconnect();
+      seen.disconnect();
+      renderer.domElement.removeEventListener('webglcontextlost', contextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', contextRestored);
       container.removeEventListener('pointerdown', down);
       container.removeEventListener('pointermove', move);
       container.removeEventListener('pointerup', up);
@@ -413,8 +453,10 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
       material.dispose();
       paperMaterials.forEach(paper => paper.dispose());
       coverMaterial.dispose();
-      environment.dispose();
+      environment?.dispose();
       renderer.dispose();
+      // Browsers allow only a few contexts, and would keep this one for a while.
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
   }, []);
@@ -451,5 +493,5 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
     };
   }, [lockOpenMorph]);
 
-  return { host, settings, finish, setFinish, paused, setPaused, status, morph, setMorph, folderOpen, setFolderOpen };
+  return { host, settings, finish, setFinish, paused, setPaused, status, lost, morph, setMorph, folderOpen, setFolderOpen };
 }
