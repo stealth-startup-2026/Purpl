@@ -72,7 +72,8 @@ export function YourSheet({ direct = false }: { direct?: boolean }) {
   }, []);
 
   const close = () => {
-    if (direct && window.history.length <= 1) router.push("/#folder-projects");
+    // On its own page (reloaded, or back from contact) the folder is not behind it, so open that.
+    if (direct) router.replace("/#folder-projects");
     else router.back();
   };
   const placed = useRef(false);
