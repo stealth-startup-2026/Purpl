@@ -176,7 +176,8 @@ export function TurnSheet({ back, name, stage, body, onCover }: Props) {
       return { width: small, height: Math.max(small * RATIO, Math.min(window.innerHeight * 0.62, window.innerHeight - scroller.offsetTop - 160)) };
     }
     const width = scroller.clientWidth - 2 * front.getBoundingClientRect().left + 2 * scroller.getBoundingClientRect().left;
-    return { width: Math.round(width), height: Math.round(Math.max(small * RATIO, window.innerHeight - 48 - scroller.offsetTop - 12 - 48 - 12)) };
+    // Never so tall that the button under it is out of reach, however short the window.
+    return { width: Math.round(width), height: Math.round(Math.max(120, window.innerHeight - 48 - scroller.offsetTop - 12 - 48 - 12)) };
   }, [stage, body]);
 
   /** Puts the sheet and its live page at the size they should be, moving there if asked. */
@@ -207,12 +208,21 @@ export function TurnSheet({ back, name, stage, body, onCover }: Props) {
 
   useLayoutEffect(() => { void fit(); }, [fit, layout]);
   useEffect(() => {
-    const again = () => { void fit(); };
-    const watch = new ResizeObserver(again);
+    const again = () => {
+      // A phone turned on its side has the wide layout, where the open page lies over the write-up.
+      if (now.current.using) {
+        const wide = window.innerWidth >= 768;
+        onCover(wide);
+        if (wide) body.current?.scrollTo({ top: 0 });
+      }
+      void fit();
+    };
+    // Opening and closing change the front's height too, and already know where they are going.
+    const watch = new ResizeObserver(() => { if (!over.current?.getAnimations().length) again(); });
     if (stage.current) watch.observe(stage.current);
     window.addEventListener("resize", again);
     return () => { watch.disconnect(); window.removeEventListener("resize", again); };
-  }, [fit, stage]);
+  }, [fit, stage, body, onCover]);
 
   /** One press on the live page: it opens out to a size it can be used at, and takes every touch from then on. */
   const openOut = useCallback(() => {
@@ -324,8 +334,8 @@ export function TurnSheet({ back, name, stage, body, onCover }: Props) {
     setTowards(next);
     if (now.current.using) {
       now.current.using = false;
-      setUsing(false);
-      onCover(false);
+      // Drawn at once: the front needs its height back before it is measured.
+      flushSync(() => { setUsing(false); onCover(false); });
       await fit(true);
     }
     if (!alive.current) return;
