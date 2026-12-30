@@ -14,7 +14,7 @@ import type { ClayProps } from './clayProps';
  */
 const ROWS = 97, COLUMNS = 129;
 
-type ShapeName = 'window' | 'phone' | 'slab';
+type ShapeName = 'window' | 'phone' | 'slab' | 'camera';
 interface Shape {
   width: number;
   height: number;
@@ -28,16 +28,20 @@ interface Shape {
   buttons: boolean;
   /** Drawn this much larger, so the work on it can be read. A slab is thin where the pebble is round. */
   zoom: number;
+  /** Its picture is behind six blades, which turn open. */
+  blades?: boolean;
 }
 export const SHAPES: Record<ShapeName, Shape> = {
   window: { width: 1.9, height: 1.2, corner: 0.085, depth: 0.06, picture: { width: 1.8, height: 0.99, y: -0.055, corner: 0.035 }, buttons: true, zoom: 1.36 },
   phone: { width: 0.72, height: 1.5, corner: 0.125, depth: 0.06, picture: { width: 0.654, height: 1.431, y: 0, corner: 0.093 }, buttons: false, zoom: 1.26 },
   slab: { width: 1.9, height: 1.1, corner: 0.05, depth: 0.06, picture: { width: 1.82, height: 1.02, y: 0, corner: 0.02 }, buttons: false, zoom: 1.36 },
+  camera: { width: 1.9, height: 1.1, corner: 0.1, depth: 0.11, picture: { width: 1.82, height: 1.02, y: 0, corner: 0.062 }, buttons: false, zoom: 1.36, blades: true },
 };
-const NAMES = Object.keys(SHAPES) as ShapeName[];
 const SHAPE_OF: Record<Kind, ShapeName | null> = {
-  website: 'window', store: 'window', app: 'phone', planner: 'slab', renders: 'slab', other: null,
+  website: 'window', store: 'window', app: 'phone', planner: 'slab', renders: UPGRADES.camera ? 'camera' : 'slab', other: null,
 };
+/** Only the shapes that some kind takes: each is one more set of points on the graphics chip. */
+const NAMES = (Object.keys(SHAPES) as ShapeName[]).filter(name => Object.values(SHAPE_OF).includes(name));
 /** How rounded the front and back edges are. */
 const BEVEL = 0.045;
 /** Seen a little from the side, like the folder. */
@@ -55,11 +59,12 @@ const LOOK: Record<Kind, Look> = {
   store: UPGRADES.shopfront ? { zoom: 1.28, yaw: 0.2, pitch: 0.07, up: -0.06 } : lookOf('store'),
   app: lookOf('app'),
   planner: lookOf('planner'),
-  renders: lookOf('renders'),
+  // Lower, for the finder on top.
+  renders: UPGRADES.camera ? { zoom: 1.32, yaw: 0.2, pitch: 0.07, up: -0.12 } : lookOf('renders'),
   other: lookOf('other'),
 };
 /** Whether any kind has small parts to put on. Their code is not fetched otherwise. */
-const DRESSED = UPGRADES.shopfront;
+const DRESSED = UPGRADES.shopfront || UPGRADES.camera;
 
 /** The four jerseys on the store's page, where they are on the clay: read off the picture, 1024 by 563. */
 const onPage = (x: number, y: number) => {
@@ -84,6 +89,48 @@ const TRAYS_GLSL = `
           off = abs(from - vec2(0.022, -0.034) * out1) - tile + 0.03;
           float past1 = length(max(off, 0.0)) + min(max(off.x, off.y), 0.0) - 0.03;
           color *= 1.0 - vec3(0.36, 0.42, 0.3) * min(out1, 1.0) * (1.0 - smoothstep(-0.03, 0.045, past1));
+        }`;
+/**
+ * The camera's blades, by how far its picture has come, from 0 to 1. They are
+ * there, shut, from `there`; the button goes down at `press`, and they open.
+ */
+export const SHUTTER = { from: 0.12, there: 0.22, press: 0.33, seconds: 0.75 };
+/** How wide the shut blades are, from the middle to a side, and how wide open clears the picture's corners. */
+const IRIS = { shut: 0.4, clear: 1.07, turn: THREE.MathUtils.degToRad(50) };
+/** How far the blades are open. */
+const parted = (shown: number) => {
+  const left = 1 - THREE.MathUtils.clamp((shown - SHUTTER.press) / (1 - SHUTTER.press), 0, 1);
+  return 1 - left * left;
+};
+/** Six blades round a six-sided hole, each lying over the one before it. `iris` is the size of their well, the size of the hole, their turn, and how deep they lie. */
+const BLADES_GLSL = `
+        if (iris.w > 0.0) {
+          vec3 tone = vec3(0.0);
+          float hole = -9.0, wall = -9.0, edge = 9.0, under = 9.0, last = dot(place, vec2(cos(iris.z - 1.0472), sin(iris.z - 1.0472))) - iris.y;
+          for (int i = 0; i < 6; i++) {
+            float turn = float(i) * 1.0472;
+            float here = dot(place, vec2(cos(iris.z + turn), sin(iris.z + turn))) - iris.y;
+            wall = max(wall, dot(place, vec2(cos(turn), sin(turn))) - iris.x);
+            hole = max(hole, here);
+            // Past the last side but not this one: that is the blade before.
+            if (last > 0.0 && here <= 0.0) {
+              int of = i - (i / 3) * 3;
+              tone = of == 0 ? vec3(0.231, 0.082, 0.569) : of == 1 ? vec3(0.31, 0.122, 0.753) : vec3(0.373, 0.145, 0.831);
+              edge = min(last, -here);
+              under = -here;
+            }
+            last = here;
+          }
+          float dot1 = max(fwidth(place.x), fwidth(place.y)), line = max(0.0045, dot1 * 0.75);
+          // What lies under a blade is a little darker beside it.
+          tone *= 1.0 - 0.3 * exp(-under * 34.0);
+          color *= 1.0 - 0.55 * iris.w * exp(min(hole, 0.0) * 18.0);
+          color = hole > 0.0 ? tone : color;
+          color = mix(vec3(0.075, 0.02, 0.2), color, smoothstep(line, line + dot1, min(abs(hole), hole > 0.0 ? edge : 9.0)));
+          away = max(away, wall);
+          // The well's soft rim stays on the clay, and off the page round it.
+          vec2 body = abs(vPlace) - slabHalf + 0.1;
+          deep = iris.w * (1.0 - smoothstep(-0.04, -0.005, length(max(body, 0.0)) + min(max(body.x, body.y), 0.0) - 0.1));
         }`;
 /** Where the clay's shadow falls. */
 const GROUND = -1.17;
@@ -255,6 +302,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
     taken: { value: 0 },
     light: { value: new THREE.Vector3() },
     trays: { value: new THREE.Vector4(0, 0, 0, 0) },
+    iris: { value: new THREE.Vector4(0, 0, 0, 0) },
     dent,
   };
   const faceMaterial = new THREE.ShaderMaterial({
@@ -279,7 +327,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
       uniform float buttons;
       uniform float shown;
       uniform float taken;
-      uniform vec3 light;${UPGRADES.shopfront ? '\n      uniform vec4 trays;' : ''}
+      uniform vec3 light;${UPGRADES.shopfront ? '\n      uniform vec4 trays;' : ''}${UPGRADES.camera ? '\n      uniform vec4 iris;' : ''}
       varying vec2 vPlace;
       varying vec3 vNormalWorld;
       float speck(vec2 cell) { return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -290,12 +338,12 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
         float round = min(min(open.x, open.y), mix(0.22, corner, shown));
         vec2 past = abs(place) - open + round;
         float away = length(max(past, 0.0)) + min(max(past.x, past.y), 0.0) - round;
+        vec3 color = texture2D(picture, place / pictureHalf * 0.5 + 0.5).rgb;${UPGRADES.shopfront ? TRAYS_GLSL : ''}
+        // While it is on its way, the rim of the clay shades the screen under it and is itself rounded over.
+        float deep = smoothstep(0.0, 0.06, shown) * (1.0 - smoothstep(0.82, 1.0, shown));${UPGRADES.camera ? BLADES_GLSL : ''}
         float soft = max(fwidth(away), 0.0001);
         float inPicture = 1.0 - smoothstep(-soft, 0.0, away);
-        vec3 color = texture2D(picture, place / pictureHalf * 0.5 + 0.5).rgb;${UPGRADES.shopfront ? TRAYS_GLSL : ''}
         float alpha = inPicture;
-        // While it is on its way, the rim of the clay shades the screen under it and is itself rounded over.
-        float deep = smoothstep(0.0, 0.06, shown) * (1.0 - smoothstep(0.82, 1.0, shown));
         vec2 out2 = place / max(length(place), 0.001);
         float sunny = dot(out2, vec2(0.45, -0.89));
         color *= 1.0 - deep * (0.62 - 0.22 * sunny) * exp(min(away, 0.0) * 22.0);
@@ -387,6 +435,8 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
   let current: Kind | null = null, told: Kind | null = null, toldPictured = false;
   let shown = 0, squeezeFor = 0, seen = 0, warm = false;
   const press = new Settle(11), squeeze = new Settle(13), knock = new Knock(), push = new Knock(520, 21);
+  /** The body's own kick as the camera goes off. */
+  const kick = new Knock();
   /** On its way to a new shape, and so still to land. */
   let flying = false;
   let pressed = false, pressedFor = Infinity;
@@ -458,6 +508,8 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
       pressedFor += delta;
       const sinking = !cut && pressedFor < SINK, kind = sinking || carry?.homing(wish, morph) ? current : wish;
       if (kind !== current && (cut || (shown < 0.12 && (props?.away ?? 1) >= 1))) {
+        // The blades are gone by now, and the next picture must not begin where they were.
+        if (current && SHAPES[SHAPE_OF[current] ?? 'slab'].blades) shown = 0;
         // Between two windows only the picture changes, but the clay still gives.
         current = kind;
         squeezeFor = 0.13;
@@ -479,11 +531,18 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
       const picture = current && pictures.get(current);
       // Scrolling lets the picture sink back before the slab turns into the folder.
       const folding = THREE.MathUtils.smoothstep(morph, 0.005, 0.1);
-      // The parts go in first, and then the page closes.
-      const up = Boolean(name && picture && (kind === current || (!cut && props && props.away < 0.5)) && formed > 0.94);
+      const blades = Boolean(name && SHAPES[name].blades);
+      // The parts go in first, and then the page closes. Blades shut at once.
+      const up = Boolean(name && picture && (kind === current || (!cut && !blades && props && props.away < 0.5)) && formed > 0.94);
       const dressed = props?.has(current) ?? false;
+      const before = shown;
       if (cut) shown = up ? 1 : 0;
-      else shown = THREE.MathUtils.clamp(shown + (up ? delta / 0.6 : -delta / 0.2), 0, 1);
+      else shown = THREE.MathUtils.clamp(shown + (up ? delta / (blades ? SHUTTER.seconds : 0.6) : -delta / 0.2), 0, 1);
+      if (cut) kick.cut();
+      else {
+        if (blades && up && before < SHUTTER.press && shown >= SHUTTER.press) kick.hit(2);
+        kick.step(delta);
+      }
       // A sheet that is carried off never closes: the clay lets go of it.
       const lets = Boolean(carry && current && current === carried && !cut && morph < 0.9);
       if (name && picture) {
@@ -500,7 +559,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
       const slabNow = Math.min(1, weights.reduce((sum, { value }) => sum + value, 0));
       carry?.update({
         delta, morph, carried, open, cut,
-        on: current && name && picture && (cut || (props?.away ?? 1) >= 1) ? { kind: current, shown, at: { ...SHAPES[name].picture, z: face.position.z } } : null,
+        on: current && name && picture && (cut || (props?.away ?? 1) >= 1) ? { kind: current, shown: blades && shown > 0 ? Math.max(parted(shown), 0.001) : shown, at: { ...SHAPES[name].picture, z: face.position.z } } : null,
         folder: folderAt(morph), slab: slabNow * leaving(morph),
       });
       const taken = !cut && Boolean(carry?.held);
@@ -509,7 +568,17 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
       faceUniforms.taken.value = taken ? 1 + folding : 0;
       // The clay's own kind now, or nothing when it is about to be another.
       props?.update({ delta, kind: !taken && kind === current && wish === current ? current : null, formed, shown: visible, morph, scrolled, cut });
-      faceUniforms.shown.value = THREE.MathUtils.smoothstep(visible, 0, 1);
+      if (blades) {
+        // The picture lies whole behind them.
+        const wide = parted(visible), well = THREE.MathUtils.smoothstep(visible, SHUTTER.from, SHUTTER.there);
+        faceUniforms.shown.value = well > 0 ? 1 : 0;
+        faceUniforms.iris.value.set(
+          IRIS.shut * well + (IRIS.clear + 0.05 - IRIS.shut) * THREE.MathUtils.smoothstep(wide, 0, 0.8), IRIS.clear * wide,
+          IRIS.turn * wide, visible < 1 ? Math.max(0.001, Math.min(1, well * 6) * (1 - THREE.MathUtils.smoothstep(wide, 0.6, 1))) : 0);
+      } else {
+        faceUniforms.shown.value = THREE.MathUtils.smoothstep(visible, 0, 1);
+        faceUniforms.iris.value.w = 0;
+      }
       faceUniforms.light.value.copy(light);
       // Drawn once with nothing showing, so the chip has it ready.
       face.visible = (visible > 0 && !(taken && folding >= 1)) || !warm;
@@ -536,10 +605,10 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
       const zoom = 1 + more('zoom') + weights.reduce((sum, { value }, i) => sum + (SHAPES[NAMES[i]].zoom - 1) * value, 0) * leaving(morph);
       model.scale.set(spread * widen, spread * (1 - 0.12 * squash), (1 - 0.12 * give) * widen).multiplyScalar(zoom * (1 + over));
       pose.yaw = POSE.yaw * total + more('yaw') + pressAt.x * 0.07 * give;
-      pose.pitch = POSE.pitch * total + more('pitch') - pressAt.y * 0.07 * give;
+      pose.pitch = POSE.pitch * total + more('pitch') - pressAt.y * 0.07 * give - kick.value * 0.6 * leaving(morph);
 
       // Pushed away as it spreads, or it would seem to grow.
-      pose.back = -0.22 * give;
+      pose.back = -0.22 * give - kick.value * leaving(morph);
       // Down as it gathers itself, up as it lands.
       pose.up = (over * 0.9 - squash * 0.035) * leaving(morph);
 

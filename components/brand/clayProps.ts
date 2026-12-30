@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Kind } from '@/components/enquiry/b2/sentence';
 import { loft, solid, vec, type FlatPoint, type Ramp } from '@/components/team/headKit';
 import { UPGRADES } from '@/lib/upgrades';
-import { Knock, SHAPES, TILES } from './clayShapes';
+import { Knock, SHAPES, SHUTTER, TILES } from './clayShapes';
 
 /*
  * The small parts the clay puts on once it has its shape. They are fetched by
@@ -51,7 +51,7 @@ interface Scenery {
 
 /** The contact page's own tones, for the parts that are cut and not moulded. */
 const PURPLE: Ramp = ['#3b1591', '#6d2fe6', '#9b69ff'], FLAP: Ramp = ['#3b1591', '#5f25d4', '#8a55f5'];
-const INK: Ramp = ['#0b0a12', '#1d1b27', '#3d3a4e'];
+const INK: Ramp = ['#0b0a12', '#1d1b27', '#3d3a4e'], SLATE: Ramp = ['#14121c', '#2b2838', '#4a465e'];
 const LILAC: Ramp = ['#a593b4', '#d8cbe3', '#ffffff'], STONE: Ramp = ['#8f7aa3', '#c3b3d1', '#e4dbec'];
 
 /** The clay's own grain, for parts moulded from it. */
@@ -103,6 +103,9 @@ function pad(width: number, height: number, corner: number, thick: number, bevel
   geometry.setIndex(index);
   return geometry;
 }
+
+/** Cut parts keep the tone they were given. No tone mapping: these are the contact page's colours, and must stay so. */
+const CUT_GLSL = 'varying vec3 vTone; void main() { gl_FragColor = vec4(vTone, 1.0);\n#include <colorspace_fragment>\n}';
 
 /** The awning, after the contact page's shop: seven sloped stripes, each with a cut flap, on a dark rail. */
 const AWNING = { half: 0.95, stripes: 7, back: vec(0, 0.74, 0.02), front: vec(0, 0.52, 0.24) };
@@ -157,8 +160,7 @@ function awning() {
         at.y -= 0.2 * (1.0 - rail);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(at, 1.0);
       }`,
-    // No tone mapping: these are the contact page's colours, and must stay so.
-    fragmentShader: 'varying vec3 vTone; void main() { gl_FragColor = vec4(vTone, 1.0);\n#include <colorspace_fragment>\n}',
+    fragmentShader: CUT_GLSL,
   });
   return { mesh: new THREE.Mesh(join(parts), material), uniforms };
 }
@@ -240,9 +242,72 @@ function shopfront({ mesh, faceTexture, trays: drawn, dent, light }: Scenery): P
   };
 }
 
+/** The camera's top, after the contact page's camera. Everything stands on the clay's top edge and goes down into it. */
+const TOP = { foot: 0.525, gap: 0.05, rise: 0.18, dip: 0.035 };
+/** Arrives, goes a few hundredths past, and comes back. */
+const settle = (t: number) => { const b = THREE.MathUtils.clamp(t, 0, 1) - 1; return 1 + 2.3 * b * b * b + 1.3 * b * b; };
+/** Turned on a wheel: [height, radius] from the foot up. */
+const turned = (x: number, z: number, profile: readonly FlatPoint[], ramp: Ramp, sides: number) => solid(loft(profile.map(([y, r]) =>
+  Array.from({ length: sides }, (_, i) => { const a = (i + 0.5) / sides * Math.PI * 2; return vec(x + Math.cos(a) * r, y, z + Math.sin(a) * r); }))), ramp);
+/** A block with its upright edges cut off: [height, half its width, half its depth, how much is cut] from the foot up. */
+const block = (x: number, z: number, profile: readonly (readonly [number, number, number, number])[], ramp: Ramp) => solid(loft(profile.map(([y, w, d, cut]) =>
+  ([[w - cut, d], [w, d - cut], [w, cut - d], [w - cut, -d], [cut - w, -d], [-w, cut - d], [-w, d - cut], [cut - w, d]] as const).map(([a, b]) => vec(x + a, y, z + b)))), ramp);
+
+function camera(): Part {
+  const { foot } = TOP, finder = -0.26, dial = 0.34, button = 0.7;
+  const parts: { root: THREE.Object3D; mark: readonly [number, number] }[] = [
+    // The finder: a hump with a roof, an eyepiece and a shoe for a flash.
+    { root: block(finder, 0, [[foot, 0.29, 0.09, 0.02], [0.56, 0.3, 0.125, 0.03], [0.665, 0.285, 0.125, 0.03], [0.765, 0.17, 0.08, 0.02]], INK), mark: [0, 0] },
+    { root: block(finder, 0.115, [[0.575, 0.15, 0.045, 0.02], [0.7, 0.14, 0.045, 0.02]], SLATE), mark: [0, 0] },
+    { root: block(finder, 0.12, [[0.6, 0.105, 0.05, 0.005], [0.677, 0.105, 0.05, 0.005]], LILAC), mark: [0, 0] },
+    { root: block(finder, 0, [[0.76, 0.1, 0.06, 0.01], [0.8, 0.1, 0.06, 0.01]], SLATE), mark: [0, 0] },
+    { root: turned(dial, 0, [[foot, 0.085], [0.562, 0.09], [0.57, 0.155], [0.645, 0.155], [0.665, 0.135]], SLATE, 12), mark: [1, 0] },
+    { root: turned(dial, 0, [[0.66, 0.085], [0.695, 0.075]], PURPLE, 8), mark: [1, 0] },
+    { root: turned(button, 0, [[foot, 0.085], [0.6, 0.1], [0.615, 0.085]], INK, 8), mark: [2, 0] },
+    { root: turned(button, 0, [[0.58, 0.066], [0.665, 0.066], [0.68, 0.05]], PURPLE, 8), mark: [2, 1] },
+  ];
+  const uniforms = { risen: { value: new THREE.Vector3() }, dip: { value: 0 } };
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    side: THREE.DoubleSide,
+    vertexShader: `
+      attribute vec3 color;
+      attribute vec2 mark;
+      uniform vec3 risen;
+      uniform float dip;
+      varying vec3 vTone;
+      void main() {
+        vTone = color;
+        vec3 at = position;
+        float up = mark.x < 0.5 ? risen.x : mark.x < 1.5 ? risen.y : risen.z;
+        at.y = ${foot} + (at.y - ${foot}) * up - mark.y * dip;
+        // Thinner than the clay while it is still in it.
+        at.z *= 0.6 + 0.4 * clamp(up * 2.0, 0.0, 1.0);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(at, 1.0);
+      }`,
+    fragmentShader: CUT_GLSL,
+  });
+  const mesh = new THREE.Mesh(join(parts), material), group = new THREE.Group();
+  group.add(mesh);
+  const { smoothstep } = THREE.MathUtils;
+  return {
+    group,
+    reach: new THREE.Box3(vec(-0.56, 0.5, -0.125), vec(0.8, 0.8, 0.16)),
+    update({ shown, cut }, time, away) {
+      const stay = 1 - away * away * (3 - 2 * away);
+      // The button first: it is about to be pressed.
+      for (let i = 0; i < 3; i++) uniforms.risen.value.setComponent(i, (cut ? 1 : settle((time - (2 - i) * TOP.gap) / TOP.rise)) * stay);
+      // Down just before the blades part, and up again as they do.
+      uniforms.dip.value = cut || away > 0 ? 0 : TOP.dip * smoothstep(shown, SHUTTER.there, SHUTTER.press) * (1 - smoothstep(shown, SHUTTER.press + 0.06, 0.6));
+    },
+    dispose() { mesh.geometry.dispose(); material.dispose(); },
+  };
+}
+
 /** What each kind puts on. A kind that is switched off, or has nothing, is as it always was. */
 const MAKE: Partial<Record<Kind, (scenery: Scenery) => Part>> = {
   ...(UPGRADES.shopfront && { store: shopfront }),
+  ...(UPGRADES.camera && { renders: camera }),
 };
 
 export function createProps(scenery: Scenery) {

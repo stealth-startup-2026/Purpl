@@ -137,14 +137,15 @@ export function createCarry({ model, mesh, pictures, lies, light, land }: {
 
   /** What is on the sheet, and where it lay on the clay. */
   let held: Kind | null = null, from: OnClay = { width: WIDE, height: WIDE * 0.56, y: 0, z: 0, corner: 0 };
-  /** How far along it is, how far it has come up from behind the cover, and how far its picture is open. */
-  let way = 0, up = 1, opened = 1, ajar = 0, warm = false;
+  /** Half as thick as the slab it lay on, how far along it is, how far it has come up from behind the cover, and how far its picture is open. */
+  let thick = 0.06, way = 0, up = 1, opened = 1, ajar = 0, warm = false;
 
   const take = (kind: Kind) => {
     held = kind;
     uniforms.picture.value = pictures.get(kind) ?? null;
     uniforms.blank.value = LEAD[kind] ? 0 : 1;
     from = lies(kind) ?? from;
+    thick = from.z - 0.003;
   };
 
   /** Puts the sheet where it is along the way. */
@@ -166,7 +167,7 @@ export function createCarry({ model, mesh, pictures, lies, light, land }: {
     const x = ASIDE * rise * (1 - open), lean = LEAN * rise;
 
     // Ahead of the clay under it, which is round in between, and of the cover until it is above that.
-    const base = y - h / 2, clay = pebbleFront(base) * Math.max(0, 1 - folder - slab) + folderFront(base) * folder + 0.06 * slab;
+    const base = y - h / 2, clay = pebbleFront(base) * Math.max(0, 1 - folder - slab) + folderFront(base) * folder + thick * slab;
     const cover = morph > 0.75 ? 0.19 + (smoothstep(morph, 0.75, 1) - 1) * 0.14 : 0;
     const ahead = Math.max(from.z + 0.1 * off, Math.max(clay, cover * (1 - smoothstep(way, ABOVE - 0.02, WAIT))) + 0.03 * off);
     const free = smoothstep(way, 0.4, WAIT);
