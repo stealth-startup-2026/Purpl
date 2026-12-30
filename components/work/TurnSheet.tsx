@@ -121,6 +121,7 @@ interface Props {
   /** The part of the window that scrolls. */
   body: RefObject<HTMLDivElement | null>;
   /** The live page is open across the whole window, over the write-up. */
+  covered: boolean;
   onCover: (covered: boolean) => void;
 }
 
@@ -128,7 +129,7 @@ interface Props {
  * The other side of a project's picture: what its owner got. Lies over the front
  * in the same cell, with the button that turns the sheet under both.
  */
-export function TurnSheet({ back, name, stage, body, onCover }: Props) {
+export function TurnSheet({ back, name, stage, body, covered, onCover }: Props) {
   const over = useRef<HTMLDivElement>(null);
   const flat = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLIFrameElement>(null);
@@ -458,10 +459,15 @@ export function TurnSheet({ back, name, stage, body, onCover }: Props) {
     <>
       {/* First, so the keyboard reaches the way back before the live page. */}
       <div className={styles.row}>
-        <button ref={button} type="button" onClick={() => void press()}>{towards === "back" ? "turn back" : back.run ? "try it" : "turn over"}</button>
+        <button ref={button} type="button" data-to={towards === "back" ? "front" : "back"} onClick={() => void press()}>{towards === "back" ? "turn back" : back.run ? "try it" : "turn over"}</button>
       </div>
       <div ref={over} className={styles.over} data-side={side} data-turning={turning} data-using={using}>
-        <div className={styles.back} inert={!showing}>
+        <div
+          className={styles.back}
+          inert={!showing}
+          // No key pressed in the live page reaches this window, Escape included. So once the mouse has left it, the keys come back.
+          onPointerLeave={(e) => { if (e.pointerType === "mouse" && page.current && document.activeElement === page.current) button.current?.focus({ preventScroll: true }); }}
+        >
           <div ref={flat} className={styles.flat}>
             {back.facts ? (
               <div className={styles.facts}>{back.facts.map((fact) => <p key={fact}>{fact}</p>)}</div>
@@ -486,8 +492,8 @@ export function TurnSheet({ back, name, stage, body, onCover }: Props) {
           )}
           {/* Until it is pressed, a swipe over the live page still moves the project. */}
           {live && (!using || keyed) && <button type="button" tabIndex={keyed ? -1 : undefined} className={styles.cover} onClick={(e) => openOut(e.detail === 0)} aria-label={`Use the live ${name} page`} />}
-          {/* Past the end of the live page the focus would leave the window. */}
-          {using && !keyed && <span tabIndex={0} onFocus={() => button.current?.focus()} />}
+          {/* Past the end of the live page the focus would leave the window, if nothing else in it can be reached. */}
+          {using && !keyed && covered && <span tabIndex={0} data-past-end onFocus={() => button.current?.focus()} />}
         </div>
       </div>
     </>

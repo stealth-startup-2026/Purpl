@@ -20,6 +20,8 @@ const SHOW: { at: number; kind: Kind | null }[] = [
   { at: 4700, kind: 'website' },
   { at: 8600, kind: null },
 ];
+/** The words never wait longer than this for the clay. */
+const PATIENCE = 1500;
 /** One per page. `useId` differs between server and browser here, because this file loads by itself. */
 const ID = 'id-like';
 /** Once in a visit, however often the logo brings them back here. */
@@ -31,21 +33,26 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
  * "i'd like (the clay) a website". The words around the pebble, which is the
  * missing word: a real select, readable and usable before the 3D arrives.
  */
-export function Blank({ chosen, onChoose, ready, morph, face, setShape, preload }: {
+export function Blank({ chosen, onChoose, ready, morph, face, hasClay, setShape, preload }: {
   chosen: Kind | null;
   onChoose: (kind: Kind) => void;
   ready: boolean;
   /** 0 is the pebble, 1 the folder. The words leave as it starts to fold. */
   morph: number;
-  /** The job whose picture is on the clay. */
-  face: Kind | null;
+  /** What the clay has turned into, and whether its job's picture is on it. */
+  face: { kind: Kind | null; pictured: boolean };
+  /** Whether there is clay that can turn. Without it the words work alone. */
+  hasClay: () => boolean;
   setShape: (kind: Kind | null) => void;
   preload: (kind: Kind) => void;
 }) {
   const select = useRef<HTMLSelectElement>(null);
-  const line = useRef<HTMLDivElement>(null);
+  const words = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState<Kind | null>(null);
-  const word: Kind | '' = chosen ?? playing ?? '';
+  /** What the clay has been asked for. */
+  const wanted: Kind | '' = chosen ?? playing ?? '';
+  /** The word that is up. It changes when the clay does. */
+  const [word, setWord] = useState<Kind | ''>('');
   const hidden = morph > 0.12;
 
   useEffect(() => { setShape(chosen ?? playing); }, [chosen, playing, setShape]);
@@ -90,7 +97,22 @@ export function Blank({ chosen, onChoose, ready, morph, face, setShape, preload 
   // No show then, but still something purpl makes.
   useEffect(() => { if (ready && !chosen && !playing && reducedMotion()) setPlaying(FIRST); }, [ready, chosen, playing]);
 
-  const pressed = useRef<Kind | ''>(word);
+  // The clay takes a moment to let go of what it was. The old words leave with the
+  // old picture, and the new ones come as it starts on its new shape.
+  const turned = face.kind ?? '';
+  useLayoutEffect(() => {
+    if (word === wanted) return;
+    if (reducedMotion() || !hasClay() || turned === wanted) { setWord(wanted); return; }
+    // Picked from the menu itself, the new word is already in it.
+    const already = select.current?.value === wanted;
+    const leave = words.current?.animate([{ opacity: already ? 0 : 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-in', fill: 'forwards' });
+    const timer = window.setTimeout(() => setWord(wanted), PATIENCE);
+    return () => { window.clearTimeout(timer); leave?.cancel(); };
+  }, [word, wanted, turned, hasClay]);
+
+  /** Touched in the middle of a change, the menu already holds the coming word. */
+  const catchUp = () => { if (wanted && select.current) select.current.value = wanted; };
+  const pressed = useRef<Kind | ''>(wanted);
   // What a new menu shows by itself. The logo builds a new one with the choice already made.
   const last = useRef<Kind | ''>('');
   useLayoutEffect(() => {
@@ -98,10 +120,10 @@ export function Blank({ chosen, onChoose, ready, morph, face, setShape, preload 
     if (last.current === word) return;
     last.current = word;
     if (select.current) select.current.value = word;
-    if (!reducedMotion()) line.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
+    if (!reducedMotion()) words.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
   }, [word]);
 
-  const job = face && projects.find(project => project.id === LEAD[face]);
+  const job = face.kind && face.pictured && projects.find(project => project.id === LEAD[face.kind!]);
   return (
     <div
       className={styles.blank}
@@ -111,8 +133,8 @@ export function Blank({ chosen, onChoose, ready, morph, face, setShape, preload 
       style={{ opacity: Math.max(0, 1 - morph * 9) }}
     >
       <label htmlFor={ID} className={styles.before}>i&rsquo;d like</label>
-      <div className={styles.after}>
-        <div ref={line} className={styles.line}>
+      <div ref={words} className={styles.after}>
+        <div className={styles.line}>
           <select
             ref={select}
             id={ID}
@@ -123,9 +145,9 @@ export function Blank({ chosen, onChoose, ready, morph, face, setShape, preload 
             // Opening the menu takes the word as it stands, since picking the
             // word already showing tells the page nothing. A swipe that starts
             // here sends no mousedown, so it only scrolls.
-            onPointerDown={() => { pressed.current = word; }}
+            onPointerDown={() => { catchUp(); pressed.current = wanted; }}
             onMouseDown={() => { if (!chosen && pressed.current) onChoose(pressed.current); }}
-            onKeyDown={event => { if (!chosen && word && [' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(event.key)) onChoose(word); }}
+            onKeyDown={event => { catchUp(); if (!chosen && wanted && [' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(event.key)) onChoose(wanted); }}
             onChange={event => { if (isKind(event.target.value)) onChoose(event.target.value); }}
           >
             {/* Not disabled: browsers would then show the next one by themselves. */}

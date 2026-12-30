@@ -14,7 +14,7 @@ const Blank = dynamic(() => import('./Blank').then(module => module.Blank));
 /** Self-contained model and interactions. The parent provides the scroll space. */
 export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockOpenMorph = false, showHint = false, openRequest = 0, blank }: { blank?: { kind: Kind | null; choose: (kind: Kind) => void }; onOpenChange?: (open: boolean) => void; onFolderBottomChange?: (ratio: number) => void; controls?: string; lockOpenMorph?: boolean; showHint?: boolean; openRequest?: number }) {
   // With `blank`, the clay is one of the six things purpl makes, and a press or an arrow key goes to the next.
-  const [face, setFace] = useState<Kind | null>(null);
+  const [face, setFace] = useState<{ kind: Kind | null; pictured: boolean }>({ kind: null, pictured: false });
   /** Said aloud by a screen reader after a press or an arrow key, since nothing else tells it the clay has changed. */
   const [said, setSaid] = useState('');
   const step = (by: number) => {
@@ -25,9 +25,10 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
     blank.choose(kind);
     setSaid(label);
   };
-  const { host, settings, clay, status, morph, setMorph, folderOpen, setFolderOpen } = usePurplModel({ lockOpenMorph, onFolderBottomChange, clayEvents: blank && { onTap: () => step(1), onFace: setFace } });
+  const { host, settings, clay, status, morph, setMorph, folderOpen, setFolderOpen } = usePurplModel({ lockOpenMorph, onFolderBottomChange, clayEvents: blank && { onTap: () => step(1), onFace: (kind, pictured) => setFace({ kind, pictured }) } });
   const setShape = useCallback((kind: Kind | null) => { settings.current.shape = kind; }, [settings]);
   const preload = useCallback((kind: Kind) => { clay.current?.load(kind); }, [clay]);
+  const hasClay = useCallback(() => Boolean(clay.current), [clay]);
   const isFolder = morph > 0.9;
   const ready = status === 'Drag to explore the shape';
   // Shown with or without the 3D, so the end of the scroll always leads somewhere.
@@ -121,13 +122,14 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
         {!blank && <span ref={dragHint} className={styles.dragHint} aria-hidden="true">drag me</span>}
       </div>
       {blank && <span role="status" className={styles.unseen}>{said}</span>}
-      {blank && <Blank chosen={blank.kind} onChoose={blank.choose} ready={ready} morph={morph} face={face} setShape={setShape} preload={preload} />}
+      {blank && <Blank chosen={blank.kind} onChoose={blank.choose} ready={ready} morph={morph} face={face} hasClay={hasClay} setShape={setShape} preload={preload} />}
       {showHint && (
         <button
           type="button"
           className={styles.hint}
           data-visible={hintVisible}
           data-flat={UPGRADES.base && !ready}
+          data-shadow={UPGRADES.blank && Boolean(blank)}
           data-still={!ready}
           aria-hidden={!hintVisible}
           aria-label="Open folder to view our work"

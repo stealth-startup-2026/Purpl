@@ -8,6 +8,8 @@
 .room[data-live='true'] .knobs[data-learnt='false'] { opacity: 1; }
 .knobs i { position: absolute; width: 18px; height: 18px; margin: -9px; border: 2px solid #fff; border-radius: 50%; background: #310c5d; box-shadow: 0 1px 6px #1a0d2b66; }
 @media (hover: hover) { .room[data-live='true']:hover .knobs { opacity: 1; } }
+/* With no pointer to bring them back, they stay. */
+@media (hover: none) { .room[data-live='true'] .knobs { opacity: 1; } }
 
 .controls { display: flex; align-items: center; gap: 24px; min-height: 48px; opacity: 0; transition: opacity 300ms ease; }
 .controls[data-live='true'] { opacity: 1; }

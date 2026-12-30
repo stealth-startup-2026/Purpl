@@ -15,6 +15,8 @@
    needs ~1.217x scale to match the blob at the current 34° camera framing. */
 .fallback { object-fit: contain; pointer-events: none; transform: scale(1.217); transform-origin: center; }
 .hint { position: absolute; top: calc((.5 + var(--folder-bottom-offset, .22)) * 100% + 20px); left: 50%; transform: translateX(-50%); min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #77618b; font: inherit; font-family: var(--font-inter), sans-serif; font-size: 13px; letter-spacing: .04em; white-space: nowrap; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 350ms ease, color 200ms ease; }
+/* Clear of the folder's shadow too. */
+.hint[data-shadow='true'] { top: calc(84.5% + 6px); }
 /* Clear of the flat picture, which is rounder than the folder. */
 .hint[data-flat='true'] { top: calc(84.8% + 20px); }
 .hint { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 8px; padding-bottom: 8px; }

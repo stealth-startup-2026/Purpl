@@ -169,7 +169,7 @@ export function createClay({ mesh, model, scene, renderer, dent, onFace }: {
   renderer: THREE.WebGLRenderer;
   /** Where the clay is pushed in, in its own axes, and how deep. */
   dent: { value: THREE.Vector3 };
-  onFace: (kind: Kind | null) => void;
+  onFace: (kind: Kind | null, pictured: boolean) => void;
 }) {
   const { position, normal } = mesh.geometry.attributes as Record<string, THREE.BufferAttribute>;
   const targets = mesh.geometry.morphAttributes;
@@ -259,8 +259,7 @@ export function createClay({ mesh, model, scene, renderer, dent, onFace }: {
         // The same slow light runs over the picture.
         float grain = speck(floor(vPlace * 460.0)) - 0.5;
         float lit = 0.9 + 0.12 * max(dot(vNormalWorld, normalize(light)), 0.0);
-        // The side of a dent that faces away from the light.
-        lit *= clamp(1.0 + dot(dentSlope(vPlace), vec2(-0.5, 0.9)) * 2.0, 0.3, 1.3);
+        // A dent bends the picture but never shades it: on a page that looks like a smudge.
         // The grain stays on the clay: over a white page it looks like dirt.
         gl_FragColor = vec4(color * lit * (1.0 + grain * 0.015), alpha);
       }`,
@@ -309,7 +308,7 @@ export function createClay({ mesh, model, scene, renderer, dent, onFace }: {
   };
 
   /** What the clay is, or is on its way to. The old picture sinks in before it moves. */
-  let current: Kind | null = null, faceUp: Kind | null = null;
+  let current: Kind | null = null, told: Kind | null = null, toldPictured = false;
   let shown = 0, squeezeFor = 0, seen = 0, warm = false;
   const press = new Settle(11), squeeze = new Settle(13), knock = new Knock(), push = new Knock(520, 21);
   /** On its way to a new shape, and so still to land. */
@@ -317,7 +316,12 @@ export function createClay({ mesh, model, scene, renderer, dent, onFace }: {
   let pressed = false, pressedFor = Infinity;
   const pressAt = new THREE.Vector2();
   const pose = { pitch: 0, yaw: 0, back: 0, up: 0 };
-  const tell = (kind: Kind | null) => { if (faceUp !== kind) { faceUp = kind; onFace(kind); } };
+  /** The words change on this, so they change with the clay. */
+  const tell = (pictured: boolean) => {
+    if (told === current && toldPictured === pictured) return;
+    told = current; toldPictured = pictured;
+    onFace(current, pictured);
+  };
 
   return {
     load,
@@ -405,7 +409,7 @@ export function createClay({ mesh, model, scene, renderer, dent, onFace }: {
       // Drawn once with nothing showing, so the chip has it ready.
       face.visible = visible > 0 || !warm;
       warm = true;
-      tell(visible > 0.5 ? current : null);
+      tell(Boolean(name && picture) && folding < 0.5);
 
       squeezeFor = Math.max(0, squeezeFor - delta);
       const give = cut ? 0 : press.step(pressed ? 1 : 0, delta);

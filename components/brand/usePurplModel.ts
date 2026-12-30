@@ -23,8 +23,8 @@ export type Finish = keyof typeof finishes;
 export interface ClayEvents {
   /** Pressed, not dragged, while it is not a folder. */
   onTap: () => void;
-  /** The job whose picture is on the clay now. */
-  onFace: (kind: Kind | null) => void;
+  /** What the clay is now, or has begun to turn into, and whether the picture of its job is there for it. */
+  onFace: (kind: Kind | null, pictured: boolean) => void;
 }
 
 export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, clayEvents }: { lockOpenMorph?: boolean; onFolderBottomChange?: (ratio: number) => void; clayEvents?: ClayEvents } = {}) {
@@ -229,7 +229,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       if (!renderer.getContext().isContextLost()) setStatus('Drag to explore the shape');
       void shapes?.then(({ createClay }) => {
         if (disposed || !model || !hitMeshes[0]) return;
-        clay = createClay({ mesh: hitMeshes[0].mesh, model, scene, renderer, dent, onFace: kind => events.current?.onFace(kind) });
+        clay = createClay({ mesh: hitMeshes[0].mesh, model, scene, renderer, dent, onFace: (kind, pictured) => events.current?.onFace(kind, pictured) });
         clayRef.current = clay;
       }).catch(() => {
         // The words still work without the shapes.

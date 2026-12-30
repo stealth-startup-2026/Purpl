@@ -55,15 +55,18 @@ export function useDialog(dialog: Dialog) {
       const trap = latest.current.trap();
       if (e.key === "Tab" && trap) {
         const focusables = Array.from(trap.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe:not([tabindex="-1"]), video[controls], [tabindex]:not([tabindex="-1"])',
-        )).filter((element) => !element.closest("[inert]"));
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe:not([tabindex="-1"]), video[controls], [tabindex]',
+          // Only what Tab really stops at: counting anything else as the last one lets the focus past it and out.
+        )).filter((element) => element.getAttribute("tabindex") !== "-1" && !element.closest("[inert], [data-past-end]")
+          && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden");
         if (focusables.length === 0) return;
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
+        const on = document.activeElement, lost = !trap.contains(on);
+        if (e.shiftKey && (lost || on === first)) {
           e.preventDefault();
           last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
+        } else if (!e.shiftKey && (lost || on === last)) {
           e.preventDefault();
           first.focus();
         }

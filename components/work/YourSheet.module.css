@@ -65,11 +65,9 @@
   .line { font-size: 20px; }
   .foot { padding: 8px 18px 18px; }
 }
-/* All of a phone's screen, with their ground running down to the foot of it. */
+/* As tall as what is in it, so it ends with its button. */
 @media (max-width: 640px) and (min-height: 481px) {
-  .panel { height: calc(100dvh - 20px); }
   .place { flex-shrink: 0; aspect-ratio: 1.02; }
-  .foot { flex: 1 0 auto; align-items: flex-start; }
 }
 /* A phone on its side: everything still fits, with the plot as wide as the sheet. */
 @media (max-height: 480px) {

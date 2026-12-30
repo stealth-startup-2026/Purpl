@@ -350,7 +350,7 @@ export function ProjectModal({ project, onClose, standalone = false }: Props) {
               <div className={styles.turns} key={active.id}>
                 {stage}
                 {!active.video && (
-                  <TurnSheet back={back} name={renderProject.brand} stage={stageRef} body={bodyRef} onCover={setCovered} />
+                  <TurnSheet back={back} name={renderProject.brand} stage={stageRef} body={bodyRef} covered={covered} onCover={setCovered} />
                 )}
               </div>
             ) : (
