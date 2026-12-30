@@ -45,9 +45,9 @@ export function useDialog(dialog: Dialog) {
       if (latest.current.onKey?.(e)) return;
       const trap = latest.current.trap();
       if (e.key === "Tab" && trap) {
-        const focusables = trap.querySelectorAll<HTMLElement>(
+        const focusables = Array.from(trap.querySelectorAll<HTMLElement>(
           'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, video[controls], [tabindex]:not([tabindex="-1"])',
-        );
+        )).filter((element) => !element.closest("[inert]"));
         if (focusables.length === 0) return;
         const first = focusables[0];
         const last = focusables[focusables.length - 1];

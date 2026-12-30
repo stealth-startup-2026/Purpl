@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { X, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
+import { KIND_OF } from "@/lib/kinds";
 import { UPGRADES } from "@/lib/upgrades";
 import { cn } from "@/lib/utils";
 import { YouTubeStage } from "./YouTubeStage";
@@ -14,6 +15,7 @@ import { ENTER_MS, useDialog } from "./useDialog";
 import styles from "./ProjectModal.module.css";
 
 const LightRoom = dynamic(() => import("./LightRoom").then((m) => m.LightRoom), { ssr: false });
+const TurnSheet = dynamic(() => import("./TurnSheet").then((m) => m.TurnSheet), { ssr: false });
 
 interface Props {
   project: Project | null;
@@ -41,6 +43,8 @@ export function ProjectModal({ project, onClose }: Props) {
   // The slide whose lights can be changed. `unlit` once this browser turns out not to be able to.
   const [unlit, setUnlit] = useState(false);
   const lightKept = useRef<Levels | null>(null);
+  // The live page on the back is open over the write-up.
+  const [covered, setCovered] = useState(false);
   const lightSnapshot = useRef<(() => string | null) | null>(null);
 
   // Reset gallery slot when switching projects
@@ -169,6 +173,63 @@ export function ProjectModal({ project, onClose }: Props) {
     setActiveIdx(stills[(stillPos + dir + stills.length) % stills.length]);
   };
 
+  const back = UPGRADES.turn ? renderProject.back : undefined;
+
+  const stage = (
+    <div className={lit ? styles.lit : styles.stage} key={active.id} ref={stageRef}>
+      {lit ? (
+        <>
+          <div className={styles.litFrame}>{active.node}</div>
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            aria-label={`View ${active.alt} full size`}
+            className={styles.expand}
+          >
+            <Maximize2 size={15} strokeWidth={1.6} />
+          </button>
+          <LightRoom
+            onOpen={() => setExpanded(true)}
+            onOff={() => setUnlit(true)}
+            kept={lightKept}
+            snapshot={lightSnapshot}
+          />
+        </>
+      ) : active.video ? (
+        active.video.src ? (
+          <VideoStage
+            src={active.video.src}
+            poster={active.video.poster}
+            title={active.alt}
+            fallbackYoutubeId={active.video.youtubeId}
+            loop={active.video.loop}
+            background={active.video.background}
+          />
+        ) : (
+          <YouTubeStage
+            youtubeId={active.video.youtubeId!}
+            poster={active.video.poster}
+            title={`${renderProject.brand} demo`}
+          />
+        )
+      ) : (
+        <>
+          <div className={styles.stageFrame} onClick={() => setExpanded(true)}>
+            {active.node}
+          </div>
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            aria-label={`View ${active.alt} full size`}
+            className={styles.expand}
+          >
+            <Maximize2 size={15} strokeWidth={1.6} />
+          </button>
+        </>
+      )}
+    </div>
+  );
+
   return (
     <div
       onClick={onClose}
@@ -223,64 +284,22 @@ export function ProjectModal({ project, onClose }: Props) {
           </button>
         </header>
 
-        <div className={styles.body} ref={bodyRef}>
+        <div className={styles.body} ref={bodyRef} data-covered={covered || undefined}>
           <div className={styles.gallery}>
-            <div className={lit ? styles.lit : styles.stage} key={active.id} ref={stageRef}>
-              {lit ? (
-                <>
-                  <div className={styles.litFrame}>{active.node}</div>
-                  <button
-                    type="button"
-                    onClick={() => setExpanded(true)}
-                    aria-label={`View ${active.alt} full size`}
-                    className={styles.expand}
-                  >
-                    <Maximize2 size={15} strokeWidth={1.6} />
-                  </button>
-                  <LightRoom
-                    onOpen={() => setExpanded(true)}
-                    onOff={() => setUnlit(true)}
-                    kept={lightKept}
-                    snapshot={lightSnapshot}
-                  />
-                </>
-              ) : active.video ? (
-                active.video.src ? (
-                  <VideoStage
-                    src={active.video.src}
-                    poster={active.video.poster}
-                    title={active.alt}
-                    fallbackYoutubeId={active.video.youtubeId}
-                    loop={active.video.loop}
-                    background={active.video.background}
-                  />
-                ) : (
-                  <YouTubeStage
-                    youtubeId={active.video.youtubeId!}
-                    poster={active.video.poster}
-                    title={`${renderProject.brand} demo`}
-                  />
-                )
-              ) : (
-                <>
-                  <div className={styles.stageFrame} onClick={() => setExpanded(true)}>
-                    {active.node}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setExpanded(true)}
-                    aria-label={`View ${active.alt} full size`}
-                    className={styles.expand}
-                  >
-                    <Maximize2 size={15} strokeWidth={1.6} />
-                  </button>
-                </>
-              )}
-            </div>
+            {back ? (
+              <div className={styles.turns} key={active.id}>
+                {stage}
+                {!active.video && (
+                  <TurnSheet back={back} name={renderProject.brand} stage={stageRef} body={bodyRef} onCover={setCovered} />
+                )}
+              </div>
+            ) : (
+              stage
+            )}
             {/* Thumbnail strip. Up to 4 shots fill the row; with more (e.g. a
                demo video pushed in front) it becomes a horizontal scroller so
                the first ~4 stay full-size and the rest peek to signal scroll. */}
-            {renderProject.gallery.length > 1 && <div className={styles.thumbWrap}>
+            {renderProject.gallery.length > 1 && <div className={styles.thumbWrap} inert={covered}>
             {thumbScroll.prev && (
               <button
                 type="button"
@@ -381,7 +400,7 @@ export function ProjectModal({ project, onClose }: Props) {
             </div>}
           </div>
 
-          <div className={styles.writeup}>
+          <div className={styles.writeup} inert={covered}>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
               {renderProject.liveUrl ? (
                 [
@@ -407,6 +426,10 @@ export function ProjectModal({ project, onClose }: Props) {
                 <span className={styles.tag}>
                   not live yet
                 </span>
+              )}
+              {/* A plain link: a soft move to another page would leave this window up on top of it. */}
+              {UPGRADES.turn && (
+                <a href={`/contact?what=${KIND_OF[renderProject.id] ?? "other"}`} className={styles.liveLink}>contact</a>
               )}
 
               {renderProject.legalLinks && renderProject.legalLinks.length > 0 && (
@@ -452,7 +475,7 @@ export function ProjectModal({ project, onClose }: Props) {
             </div>
           </div>
         </div>
-        <div className={styles.moreFade} data-visible={moreBelow} aria-hidden="true">
+        <div className={styles.moreFade} data-visible={moreBelow && !covered} aria-hidden="true">
           <ChevronDown size={18} strokeWidth={1.5} />
         </div>
       </div>

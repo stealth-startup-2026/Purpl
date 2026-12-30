@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
 import { holdPebble } from "@/components/brand/holdPebble";
+import { UPGRADES } from "@/lib/upgrades";
 import { FRAGMENT, VERTEX } from "./lightRoom.glsl";
 import styles from "./LightRoom.module.css";
 
@@ -326,8 +327,9 @@ export function LightRoom({ onOpen, onOff, kept, snapshot }: Props) {
         </div>
         <div className={styles.ends}>
           <button type="button" disabled={!live} onClick={() => room.current?.save()}>save</button>
-          {/* A plain link: a soft move to another page would leave this window up on top of it. */}
-          <a href={CONTACT}>contact</a>
+          {/* A plain link: a soft move to another page would leave this window up on top of it.
+              With `turn` on, every project has this link beside its live one. */}
+          {!UPGRADES.turn && <a href={CONTACT}>contact</a>}
         </div>
       </div>
     </>

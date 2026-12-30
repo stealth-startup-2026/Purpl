@@ -29,6 +29,12 @@
 .lit .litFrame > * { width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
 @media (max-width: 1023px) { .lit { grid-template-rows: auto minmax(114px, auto); } }
 @media (max-width: 640px) { .lit { margin-inline: -18px; } }
+/* The slide that turns over: the picture, and a row for its button. */
+.turns { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(48px, auto); touch-action: pan-y pinch-zoom; }
+.turns > .stage { grid-area: 1 / 1; align-self: start; user-select: none; -webkit-user-select: none; }
+/* The live page is open over everything beside and below it. */
+.body[data-covered] { overflow: hidden; }
+.body[data-covered] :is(.writeup, .thumbWrap) { visibility: hidden; }
 .expand { position: absolute; top: 0; right: 0; z-index: 6; display: grid; place-items: center; width: 40px; height: 40px; border: 0; background: #ffffffd9; color: #310c5d; cursor: zoom-in; opacity: .85; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: opacity 180ms ease, background 180ms ease; }
 .stage:hover .expand, .lit:hover .expand, .expand:focus-visible { opacity: 1; background: #fff; }
 .lightbox { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 64px 72px; background: #1a0d2bf2; cursor: zoom-out; }

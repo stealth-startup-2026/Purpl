@@ -47,6 +47,22 @@ export interface GalleryItem {
   stage?: "light";
 }
 
+/** The other side of a project's picture: what its owner got. */
+export interface Back {
+  picture?: string;
+  /** Used under 1,024 px: a part of it, large enough to read. */
+  phone?: string;
+  alt?: string;
+  /** The real thing, which takes over from the picture. Only sites that allow being shown inside another page. */
+  run?: string;
+  /** The narrowest window it runs in. */
+  runFrom?: number;
+  /** How wide it is laid out before being scaled to fit. */
+  runWidth?: number;
+  /** Large type instead of a picture. The words of the write-up. */
+  facts?: string[];
+}
+
 export interface Project {
   id: string;
   brand: string;
@@ -77,6 +93,8 @@ export interface Project {
    */
   legalLinks?: { label: string; href: string }[];
   gallery: GalleryItem[];
+  /** With this, the picture can be turned over. */
+  back?: Back;
   /**
    * Shelved: kept here in full but not shown anywhere on the site. The card,
    * its `/<id>` page and its sitemap entry all disappear while this is true,
@@ -473,6 +491,12 @@ const projectsUnordered: Project[] = [
     preview: provolleyPreview,
     liveUrl: "https://provolley.com.au",
     liveLabel: "provolley.com.au",
+    back: {
+      picture: "/projects/provolley/back.webp",
+      phone: "/projects/provolley/back-phone.webp",
+      alt: "ProVolley team rankings and statistics table",
+      run: "https://provolley.com.au/teams",
+    },
     gallery: [
       { id: "01", alt: "ProVolley home page on desktop and phone", node: provolleyPreview },
       {
@@ -703,6 +727,9 @@ const projectsUnordered: Project[] = [
     preview: prosporterPreview,
     liveUrl: "https://prosporter.com.au",
     liveLabel: "prosporter.com.au",
+    back: {
+      facts: ["150+ products, 700+ variants", "370-URL redirect map", "98 on mobile Lighthouse in pre-launch testing"],
+    },
     gallery: [
       { id: "01", alt: "ProSporter home page on desktop and phone", node: prosporterPreview },
       {
@@ -1113,6 +1140,14 @@ const projectsUnordered: Project[] = [
     preview: maxeVisualiserPreview,
     liveUrl: "https://visualiser.maxe.com.au",
     liveLabel: "visualiser.maxe.com.au",
+    back: {
+      picture: "/projects/maxe-visualiser/back.webp",
+      phone: "/projects/maxe-visualiser/back-phone.webp",
+      alt: "MAXe Visualiser parts list",
+      run: "https://visualiser.maxe.com.au",
+      runFrom: 1024,
+      runWidth: 1280,
+    },
     gallery: [
       {
         id: "01",

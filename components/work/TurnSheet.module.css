@@ -1,0 +1,32 @@
+/* Lies exactly over the picture, in the same cell of the slide's grid, and over its corner button. */
+.over { position: relative; z-index: 7; grid-area: 1 / 1; width: 100%; height: 100%; pointer-events: none; }
+.back { position: absolute; inset: 0; overflow: hidden; visibility: hidden; background: #f7f4f9; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.over[data-side='back'][data-turning='false'] .back { visibility: visible; pointer-events: auto; }
+.flat { width: 100%; height: 100%; }
+.flat img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* The owner's results, set on the bare paper. Sized by the sheet, so the strips match it exactly. */
+.flat { container-type: inline-size; }
+.facts { display: flex; flex-direction: column; justify-content: center; gap: 4.4cqw; width: 100%; height: 100%; padding: 0 6cqw; background: #f7f4f9; color: #310c5d; font-size: 7cqw; font-weight: 450; letter-spacing: -.055em; line-height: 1.06; }
+.facts p { margin: 0; text-wrap: balance; }
+
+.page { position: absolute; top: 0; left: 0; border: 0; background: #fff; transform-origin: 0 0; opacity: 0; transition: opacity 260ms ease; }
+.page[data-live='true'] { opacity: 1; }
+.cover { position: absolute; inset: 0; cursor: pointer; }
+
+.row { position: relative; z-index: 3; grid-area: 2 / 1; display: flex; align-items: center; }
+.row button { display: inline-flex; align-items: center; min-width: 44px; min-height: 48px; padding: 0; border: 0; background: none; color: #310c5d; font: inherit; font-size: 15px; letter-spacing: -.015em; text-decoration: underline; text-decoration-color: #a57fcb; text-decoration-thickness: 1.5px; text-underline-offset: 6px; cursor: pointer; }
+.row button:hover { text-decoration-color: #310c5d; }
+.row button:focus-visible { outline-offset: -2px !important; }
+
+/* The sheet while it turns. */
+.bend { position: absolute; inset: 0; pointer-events: none; }
+.sheet { position: absolute; inset: 0; transform-style: preserve-3d; }
+.strip { position: absolute; top: 0; left: 0; height: 100%; transform-origin: 0 50%; transform-style: preserve-3d; will-change: transform; }
+.before, .behind { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.behind { transform: rotateY(180deg); }
+.leaf { position: absolute; top: 0; }
+.leaf > :not(.flat) { width: 100%; height: 100%; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+.shade { position: absolute; inset: 0; }
+.shadow { position: absolute; inset: 0; transform-origin: 0 50%; background: #1a0d2b; filter: blur(12px); opacity: 0; }
+@media (forced-colors: active) { .row button { text-decoration-color: currentColor; } }
