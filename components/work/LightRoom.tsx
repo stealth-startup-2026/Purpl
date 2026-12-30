@@ -208,7 +208,7 @@ export function LightRoom({ onOpen, onOff, kept, snapshot }: Props) {
         save: () => large(() => canvas.toBlob((blob) => { if (blob) void hand(blob); }, "image/jpeg", 0.93)),
       };
       snapshot.current = () => (rest() ? null : large(() => canvas.toDataURL("image/jpeg", 0.93)));
-      canvas.addEventListener("webglcontextlost", () => { window.clearTimeout(timer); if (!signal.aborted) off.current(); }, { signal });
+      canvas.addEventListener("webglcontextlost", () => { window.clearTimeout(timer); snapshot.current = null; if (!signal.aborted) off.current(); }, { signal });
       for (const kind of ["pointerdown", "keydown", "wheel"]) window.addEventListener(kind, finish, { signal, capture: true, passive: true });
       const sized = new ResizeObserver(draw);
       sized.observe(host);
@@ -236,7 +236,10 @@ export function LightRoom({ onOpen, onOff, kept, snapshot }: Props) {
       gone.abort();
       window.clearTimeout(timer);
       cancelAnimationFrame(frame);
-      room.current = snapshot.current = null;
+      room.current = null;
+      // Their picture outlasts the lamps, for the full size view when it steps past this slide and back.
+      const theirs = snapshot.current?.();
+      snapshot.current = theirs ? () => theirs : null;
       canvas.remove();
       // Hands the graphics back at once. Browsers allow only a few of these.
       if (paint) canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();

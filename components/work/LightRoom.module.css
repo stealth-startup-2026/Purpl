@@ -14,7 +14,7 @@
 .light input::-moz-range-progress { height: 2px; background: #310c5d; }
 .light input::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -8px; border: 0; border-radius: 50%; background: #310c5d; appearance: none; }
 .light input::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #310c5d; }
-.light input:focus-visible { outline: 2px solid #79529a; outline-offset: -4px; }
+.light input:focus-visible { outline: 2px solid #79529a; outline-offset: 0; }
 .ends { display: flex; flex: none; gap: 18px; }
 .ends :is(button, a) { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: #310c5d; font: inherit; font-size: 14px; letter-spacing: -.015em; text-decoration: underline; text-decoration-color: #a57fcb; text-decoration-thickness: 1.5px; text-underline-offset: 6px; cursor: pointer; }
 .ends :is(button, a):hover { text-decoration-color: #310c5d; }
