@@ -63,7 +63,8 @@ function Address({ email }: { email: string }) {
       let size = fitting(wide);
       // On two lines, only the longer half has to fit.
       if (size < SMALLEST) { element.dataset.broken = ''; size = fitting(wide * Math.max(at, email.length - at + 1) / email.length * 1.06); }
-      element.style.fontSize = `${Math.max(SMALLEST, size)}px`;
+      // As a share of the full size, not in px: a browser set to enlarge text alone would enlarge a px size a second time.
+      element.style.fontSize = `${Math.max(SMALLEST, size) / full}em`;
     };
     fit();
     document.fonts.ready.then(fit);

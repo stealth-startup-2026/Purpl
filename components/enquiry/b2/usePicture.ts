@@ -14,8 +14,8 @@ export type Picture<Answer> = {
   step?: (seconds: number) => boolean;
   /** Turned by hand, in radians from rest. Null lets go. */
   turn?: (by: number | null, still: boolean) => void;
-  /** The box is very short: its shape, across over down. 0 when it is tall again. */
-  near?: (shape: number) => void;
+  /** The box has got shorter: its shape, across over down, and how far it has shrunk, 0 at full height to 1 at its shortest. Shape 0 when it is tall again. */
+  near?: (shape: number, by?: number) => void;
   /** A quiet moment: start one small thing. False if there is nothing to do. */
   idle?: () => boolean;
   dispose?: () => void;
@@ -55,7 +55,7 @@ export function usePicture<Answer>(load: () => Promise<Picture<Answer>>, answer:
   const latest = useRef(answer);
   const refresh = useRef<(() => void) | null>(null);
   const hand = useRef<((by: number | null) => void) | null>(null);
-  const close = useRef(0);
+  const close = useRef<[number, number]>([0, 0]);
   const [live, setLive] = useState(false);
 
   useEffect(() => {
@@ -100,7 +100,7 @@ export function usePicture<Answer>(load: () => Promise<Picture<Answer>>, answer:
         frame = 0;
         if (!camera || lost) return;
         // A change made while off screen waits, then plays when the picture is back.
-        if (stale) { picture.near?.(close.current); picture.set(latest.current, reduced.matches); stale = false; }
+        if (stale) { picture.near?.(...close.current); picture.set(latest.current, reduced.matches); stale = false; }
         window.clearTimeout(sharpen);
         sharp(false);
         const moving = picture.step?.(last ? Math.min((now - last) / 1000, 0.05) : 1 / 60) ?? false;
@@ -160,8 +160,8 @@ export function usePicture<Answer>(load: () => Promise<Picture<Answer>>, answer:
     refresh.current?.();
   }, [answer]);
 
-  /** Say when the box gets very short, and what shape it is, and when it is tall again. */
-  const near = useCallback((shape: number) => { if (close.current !== shape) { close.current = shape; refresh.current?.(); } }, []);
+  /** Say when the box gets shorter, what shape it is and how far it has shrunk, and when it is tall again. */
+  const near = useCallback((shape: number, by = 1) => { if (close.current[0] !== shape || close.current[1] !== by) { close.current = [shape, by]; refresh.current?.(); } }, []);
   /** Spread on the box: a sideways drag turns what is in it. Up and down still scrolls the page (`touch-action: pan-y`). */
   const drag = useMemo(() => {
     let held: { pointer: number; x: number } | null = null;

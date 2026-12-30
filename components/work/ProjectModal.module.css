@@ -42,7 +42,8 @@
 .lightbox { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 64px 72px; background: #1a0d2bf2; cursor: zoom-out; }
 .lightboxImage { width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 128px); background: #f7f4f9; cursor: default; }
 .lightboxFrame { width: min(100%, calc((100dvh - 128px) * 1.6)); aspect-ratio: 16 / 10; overflow: hidden; background: #f7f4f9; cursor: default; }
-.lightbox .lightboxFrame > * { width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.lightboxArt { width: 100%; aspect-ratio: 16 / 10; transform-origin: 0 0; }
+.lightbox .lightboxArt > * { width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
 .lightboxButton { position: fixed; z-index: 91; display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: #ffffff1a; color: #fff; cursor: pointer; transition: background 180ms ease; }
 .lightboxButton:hover, .lightboxButton:focus-visible { background: #ffffff33; }
 .lightboxClose { top: 14px; right: 14px; }
@@ -75,6 +76,8 @@
 .panel :is(button, a):focus-visible { outline: 2px solid #79529a; outline-offset: 3px; }
 /* These sit against a clipped edge, so their ring goes inside. */
 .panel :is(.close, .thumbnail, .thumbArrow, .expand):focus-visible { outline-offset: -6px; }
+/* Pictures cover an outline drawn on the button itself, so these carry it on top. */
+.thumbnail:focus-visible::after, .stage > button:first-child:focus-visible::after { content: ''; position: absolute; inset: 4px; z-index: 11; border: 2px solid #79529a; pointer-events: none; }
 /* Side by side from tablet width, so the write-up starts beside the image
    instead of below it. Stacked (phones), the image is capped so the write-up
    still starts on screen; its width follows the cap to keep 16:10. */
@@ -108,4 +111,9 @@
   .subtitle { margin-top: 8px; font-size: 14px; }
   .meta { margin-top: 12px; font-size: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .overlay, .panel, .panel * { transition: none !important; } }
+/* The entrance of a project opened as its own page, without waiting for scripts. */
+.arriving { animation: arrive 320ms cubic-bezier(.16, 1, .3, 1); }
+.arrivingPanel { animation: arrivePanel 320ms cubic-bezier(.16, 1, .3, 1); }
+@keyframes arrive { from { opacity: 0; } }
+@keyframes arrivePanel { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .overlay, .panel, .panel * { transition: none !important; } .arriving, .arrivingPanel { animation: none; } }

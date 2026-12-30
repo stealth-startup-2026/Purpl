@@ -1,3 +1,5 @@
+/* A link reached with Tab stops clear of the fade fixed over the foot of the window. */
+:global(html):has(.page) { scroll-padding-bottom: 104px; }
 .page { min-height: 100svh; background: #fff; color: #310c5d; font-family: var(--font-inter), sans-serif; }
 .content { width: min(100% - 72px, 960px); margin: 0 auto; padding: clamp(170px, 20svh, 220px) 0 140px; }
 .wide { width: min(100% - 72px, 1152px); }
@@ -8,6 +10,7 @@
 .email:hover { text-decoration-color: #310c5d; }
 .content a:focus-visible { outline: 2px solid #927ba3; outline-offset: 6px; border-radius: 2px; }
 @media (max-width: 640px) {
+  :global(html):has(.page) { scroll-padding-bottom: 80px; }
   .content { width: calc(100% - 44px); padding: 160px 0 110px; }
   .wide { width: calc(100% - 44px); }
   .title { margin-bottom: 34px; }

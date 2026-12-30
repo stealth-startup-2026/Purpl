@@ -30,8 +30,8 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
   const preload = useCallback((kind: Kind) => { clay.current?.load(kind); }, [clay]);
   const isFolder = morph > 0.9;
   const ready = status === 'Drag to explore the shape';
-  // The flat picture never folds, but the work behind it can still be opened.
-  const hintVisible = (ready || UPGRADES.base) && isFolder && !folderOpen;
+  // Shown with or without the 3D, so the end of the scroll always leads somewhere.
+  const hintVisible = isFolder && !folderOpen;
   const dragHint = useRef<HTMLSpanElement>(null);
   const changeOpen = useRef(onOpenChange);
   changeOpen.current = onOpenChange;
@@ -128,6 +128,7 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
           className={styles.hint}
           data-visible={hintVisible}
           data-flat={UPGRADES.base && !ready}
+          data-still={!ready}
           aria-hidden={!hintVisible}
           aria-label="Open folder to view our work"
           aria-controls={controls}

@@ -1,8 +1,9 @@
 /* A flat ruled grid: square cells, no gaps, one shared thin line. The padding
    clears the small open folder above it. */
 .root { --cards-top: 118px; position: relative; width: 100%; padding: var(--cards-top) 1px 1px; font-family: var(--font-inter), sans-serif; container-type: inline-size; }
-/* Rows are a fixed share of the column width, so every box keeps one shape. */
-.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: calc(25cqw * var(--ratio)); --ratio: .875; }
+/* Rows are a fixed share of the column width, so every box keeps one shape. They
+   grow only when a visitor has enlarged the text past what fits. */
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(calc(25cqw * var(--ratio)), auto); --ratio: .875; }
 
 /* The leading projects have the strongest purple and a slightly heavier line
    (see `tierFor`); where two cards meet, the stronger colour lies on top. */
@@ -13,7 +14,7 @@
 /* Every card draws its own full outline, half over its neighbour's, so the line
    stays whole while the card is moving and is never doubled once it lands. The
    last part is drawn inside the card, clear of its neighbours. */
-.card { position: relative; display: flex; flex-direction: column; min-width: 0; margin: 0 1px 1px 0; background: #fff; color: #310c5d; box-shadow: 0 0 0 1px var(--line), inset 0 0 0 var(--inner, .5px) var(--line); outline: none; padding: 12px; --zoom: 2.4; }
+.card { position: relative; display: flex; flex-direction: column; min-width: 0; margin: 0 1px 1px 0; background: #fff; color: #310c5d; box-shadow: 0 0 0 1px var(--line), inset 0 0 0 var(--inner, .5px) var(--line); outline: none; padding: 12px 12px 0; --zoom: 2.4; }
 /* A blank sheet, the colour of the ones in the folder. Only the opening shows
    it, over the first card. */
 .card::after { content: ''; position: absolute; inset: .5px; background: #f1eff2; opacity: 0; pointer-events: none; }
@@ -37,7 +38,7 @@
 
 @media (max-width: 1240px) {
   .grid { --ratio: .91; }
-  .card { padding: 10px; }
+  .card { padding: 10px 10px 0; }
   .copy { padding-top: 9px; }
   .copy strong { font-size: 16px; }
   .copy small { margin-top: 3px; font-size: 11px; }

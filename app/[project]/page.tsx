@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { projects } from "@/components/work/projects";
 import { ProjectPageView } from "@/components/work/ProjectPageView";
+import { pageMetadata } from "@/lib/pageMetadata";
 
 /**
  * Real route at `/<project-id>` — what a visitor sees when they reload, open
@@ -24,10 +25,7 @@ export async function generateMetadata({
   const { project: projectId } = await params;
   const project = projects.find((p) => p.id === projectId);
   if (!project) return {};
-  return {
-    title: `${project.brand} · purpl`,
-    description: project.description,
-  };
+  return pageMetadata(`/${project.id}`, `${project.brand} · purpl`, project.description);
 }
 
 export default async function ProjectPage({

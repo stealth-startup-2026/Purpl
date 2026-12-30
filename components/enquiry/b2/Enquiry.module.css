@@ -1,7 +1,8 @@
 .page { min-height: 100svh; background: #fff; color: #310c5d; font-family: var(--font-inter), sans-serif; }
 /* Title, place, sentence and foot. The place stands on the sheet: its ground is the same purple, with nothing between them. */
 .form { position: relative; display: grid; width: min(100% - 72px, 1152px); margin: 0 auto; padding: 150px 0 34px; grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); grid-template-rows: 162px minmax(clamp(420px, 100svh - 430px, 470px), auto) auto; }
-.title { position: absolute; z-index: 1; top: 180px; left: 0; margin: 0; font-size: 80px; font-weight: 450; letter-spacing: -.065em; line-height: 1.05; pointer-events: none; }
+/* Text enlarged on its own grows mostly up into the space above the title. It starts lower as it grows, to stay clear of the fade under the site's name, but its foot never reaches the sheet. */
+.title { position: absolute; z-index: 1; top: min(236px - .7em, 304px - 1.1em); left: 0; margin: 0; font-size: 80px; font-weight: 450; letter-spacing: -.065em; line-height: 1.05; pointer-events: none; }
 .place { position: relative; grid-area: 1 / 2 / 3 / 3; min-width: 0; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .place[data-live='true'] { cursor: grab; }
 .place[data-held] { cursor: grabbing; }
@@ -12,44 +13,59 @@
 .place[data-live='true'] .still { visibility: hidden; }
 .cover { display: none; }
 
-/* The sentence. --type is its size, --line the height of one line, --row the height of one blank, --bleed how far a row's fill reaches past its words. */
-.sentence { --pad: 40px; --type: 30px; --line: 38px; --row: 56px; --bleed: 14px; --quiet: #cbb8de; --rule: #a57fcb; grid-area: 2 / 1; display: flex; flex-direction: column; min-width: 0; padding: 32px 40px 24px; background: #310c5d; color: var(--quiet); font-size: var(--type); font-weight: 400; letter-spacing: -.045em; line-height: var(--line); }
+/* The sentence. --type is its size, --line the height of one line, --row the height of one blank, --high the same as the text really stands, --more what enlarged text adds to a line, --bleed how far a row's fill reaches past its words. */
+.sentence { --pad: 40px; --type: 30px; --line: 38px; --row: 56px; --high: var(--row); --more: 0px; --bleed: 14px; --quiet: #cbb8de; --rule: #a57fcb; grid-area: 2 / 1; display: flex; flex-direction: column; min-width: 0; padding: 32px 40px 24px; background: #310c5d; color: var(--quiet); font-size: var(--type); font-weight: 400; letter-spacing: -.045em; line-height: var(--line); }
+/* A browser set to enlarge text alone makes a line taller than --line says, and a blank of a fixed height cut its answer in half. 1lh is the line as drawn. */
+@supports (height: 1lh) { .sentence { --high: calc(1lh + var(--row) - var(--line)); --more: calc(1lh - var(--line)); } }
 .rows { display: grid; row-gap: 16px; }
 .rows[hidden] { display: none; }
 .row { position: relative; isolation: isolate; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .28em; min-height: var(--row); }
 .row::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(var(--bleed) * -1); border-bottom: 3px solid transparent; transition: background 180ms ease, border-color 180ms ease; }
 .row:focus-within::before { border-color: #fff; background: #582b85; }
+/* Its note hangs under the address, and enlarged text needs more room there than the gap between two rows. */
+.row[data-row='email'] { margin-bottom: calc(var(--more) / 2); }
 .row > label { padding: calc((var(--row) - var(--line)) / 2) 0; white-space: nowrap; cursor: text; }
 .blank { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 0; }
-/* A smaller answer is moved down a hair, so it stands on the same line as the page's words. */
-.control, .twin { grid-area: 1 / 1; font-size: var(--size, var(--type)); font-weight: 500; letter-spacing: -.045em; line-height: var(--line); translate: 0 calc((var(--type) - var(--size, var(--type))) * .364); }
-.control { display: block; width: 100%; min-width: 0; height: var(--row); margin: 0; padding: calc((var(--row) - var(--line)) / 2) 0; border: 0; border-radius: 0; outline: 0; background: transparent; color: #fff; font-family: inherit; text-align: left; appearance: none; resize: none; overflow: hidden; scroll-margin: 170px 0 24px; }
-textarea.control { height: auto; min-height: var(--row); field-sizing: content; overflow-wrap: anywhere; }
+/* A smaller answer is moved down a hair, so it stands on the same line as the page's words. --share is its part of the full size. In em, so the nudge grows with text enlarged on its own. */
+.control, .twin { grid-area: 1 / 1; font-size: calc(var(--type) * var(--share, 1)); font-weight: 500; letter-spacing: -.045em; line-height: var(--line); translate: 0 calc((1 / var(--share, 1) - 1) * .364em); }
+.control { display: block; width: 100%; min-width: 0; height: var(--high); margin: 0; padding: calc((var(--row) - var(--line)) / 2) 0; border: 0; border-radius: 0; outline: 0; background: transparent; color: #fff; font-family: inherit; text-align: left; appearance: none; resize: none; overflow: hidden; scroll-margin: 170px 0 24px; }
+textarea.control { height: auto; min-height: var(--high); field-sizing: content; overflow-wrap: anywhere; }
 input.control:not(:focus) { text-overflow: ellipsis; }
-select.control { cursor: pointer; }
-select.control:has(option[value='']:checked) { color: var(--quiet); }
-select.control option { background: #fff; color: #310c5d; font-size: 16px; letter-spacing: 0; }
+button.control { cursor: pointer; white-space: nowrap; text-overflow: ellipsis; -webkit-tap-highlight-color: transparent; }
+button.control[data-empty] { color: var(--quiet); }
+/* The choices, hung under their line: the white of the button, with square corners. The row is marked by the script, not found with :has(), which older browsers leave out. */
+.row[data-open] { z-index: 3; }
+/* In a window too short for all of it, the script sets how tall it may be and it scrolls. */
+.menu { position: absolute; z-index: 1; top: 100%; inset-inline: calc(var(--bleed) * -1); box-sizing: border-box; overflow-y: auto; margin: 0; padding: 6px 0; list-style: none; border: 1px solid var(--rule); border-top: 0; background: #fff; color: #310c5d; font-size: calc(var(--type) * .8); font-weight: 500; letter-spacing: -.035em; line-height: 1.2; animation: drop 160ms cubic-bezier(.2, 0, 0, 1); }
+.menu li { display: flex; align-items: center; justify-content: space-between; column-gap: 12px; min-height: 46px; padding: 6px var(--bleed); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.menu li[data-on] { background: #efe6f8; }
+.menu li[aria-selected='true'] { font-weight: 600; }
+.menu svg { flex: none; width: 1em; height: 1em; }
+.twin svg { transition: rotate 160ms ease; }
+.twin[data-down] svg { rotate: 180deg; }
+@keyframes drop { from { opacity: 0; translate: 0 -6px; } }
 .control::selection { background: #fff; color: #310c5d; }
 .control:-webkit-autofill { -webkit-text-fill-color: #fff; caret-color: #fff; transition: background-color 99999s; }
-.twin { position: relative; display: flex; align-items: center; justify-self: start; height: var(--row); color: var(--quiet); white-space: nowrap; pointer-events: none; }
+.twin { position: relative; display: flex; align-items: center; justify-self: start; height: var(--high); color: var(--quiet); white-space: nowrap; pointer-events: none; }
 .twin i { visibility: hidden; font-style: normal; }
 .twin svg { width: .8em; height: .8em; margin-left: .22em; }
 /* The empty blanks: a thin line about as long as a likely answer. */
 .blank::after, .twin::after { content: ''; position: absolute; left: 0; bottom: calc((var(--row) - var(--line)) / 2 - 2px); width: var(--long, 100%); border-bottom: 1px solid var(--rule); opacity: 0; pointer-events: none; }
-.blank:has(> :placeholder-shown:not(:focus))::after, .control:has(option[value='']:checked):not(:focus) + .twin::after { opacity: 1; }
+.blank:has(> :placeholder-shown:not(:focus))::after, .control[data-empty]:not(:focus) + .twin::after { opacity: 1; }
 .row[data-row='who'] { --long: 62%; }
 .row[data-row='name'] { --long: 46%; }
 .row[data-row='slow'] .blank::after { border-bottom-style: dashed; }
 .row[data-problem='missing'] .blank { --long: 100%; }
 /* A last answer of more than one line. */
 .row[data-under] { grid-template-columns: minmax(0, 1fr); }
-.row[data-under] > label { padding-bottom: 0; }
-.row[data-under] .control { padding-top: 0; min-height: calc((var(--row) + var(--line)) / 2); }
+/* The words may break here: enlarged on their own, they can be wider than a small phone. */
+.row[data-under] > label { padding-bottom: 0; white-space: normal; }
+.row[data-under] .control { padding-top: 0; min-height: calc(var(--high) - (var(--row) - var(--line)) / 2); }
 .row:hover .blank::after, .row:hover .twin::after, .row[data-problem='missing'] .blank::after { border-color: #fff; }
 .problem { position: absolute; right: 0; bottom: calc((var(--row) - var(--line)) / 2 + 5px); color: #fff; font-size: var(--note, 16px); font-weight: 500; letter-spacing: -.01em; line-height: 16px; pointer-events: none; }
 .problem:empty { display: none; }
-/* Under the address, in the space every email row keeps for it. */
-.row:is([data-problem='email'], [data-problem='not-email']) .problem { right: auto; left: 0; bottom: -16px; }
+/* Under the address, in the space every email row keeps for it. Hung by its top, so enlarged text grows down, clear of the row's line. 5.6em is the longest note: where the blank is narrower, it starts further left. */
+.row:is([data-problem='email'], [data-problem='not-email']) .problem { inset: 100% auto auto min(0px, 100% - 5.6em); }
 
 /* After the press. */
 .finished { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: start; column-gap: 12px; margin: 8px 0 24px; }
@@ -111,13 +127,16 @@ select.control option { background: #fff; color: #310c5d; font-size: 16px; lette
   .foot { border-top: 1px solid; }
   .row::before { border-color: Canvas; }
   .row:focus-within::before { border-color: Highlight; }
+  .menu li[data-on] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
 }
-@media (prefers-reduced-motion: reduce) { .row::before, .main svg { transition: none; } .main[data-complete='true'] svg, .finished p, .pencil, .next { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .row::before, .main svg, .twin svg { transition: none; } .menu { animation: none; } .main[data-complete='true'] svg, .finished p, .pencil, .next { animation: none; } }
 
 @media (min-width: 861px) and (max-width: 1240px) { .form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sentence { --type: 26px; } }
 @media (max-width: 860px) {
-  .form { --tall: clamp(290px, 100svh - 492px, 440px); --short: 176px; --wide: 2.1; --pin: 76px; width: 100%; margin-top: 144px; padding: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--tall) auto auto; }
-  .title { z-index: 6; top: 16px; left: 22px; font-size: 48px; opacity: clamp(0, (-120px - var(--up, -144px)) / 8px, 1); }
+  /* The sheet's purple lies under all of it: a quick scroll can run a frame ahead of the place's height, and what shows in that gap must not be the page's white. */
+  .form { --tall: clamp(290px, 100svh - 492px, 440px); --short: 176px; --wide: 2.1; --pin: 76px; --clear: calc(var(--pin) + var(--short) + 12px); width: 100%; margin-top: 144px; padding: 0; background: #310c5d; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--tall) auto auto; }
+  /* 3.3em is a little more than the word's length: where enlarged text leaves less than that, it starts further left and is not cut. */
+  .title { z-index: 6; top: 16px; left: max(0px, min(22px, 100% - 3.3em)); font-size: 48px; opacity: var(--fade, 1); }
   /* Spans the whole form, so it can stick all the way down. Its foot moves with the page until it is short, and nothing below it shifts. */
   .place { position: sticky; z-index: 5; top: var(--pin); grid-area: 1 / 1 / -1 / 1; align-self: start; height: clamp(var(--short), var(--tall) - var(--up, -144px) - var(--pin), var(--tall)); background: #fff; }
   /* Always drawn at full height, and wide enough to fill the box when it is scaled down to its shortest. */
@@ -128,13 +147,14 @@ select.control option { background: #fff; color: #310c5d; font-size: 16px; lette
   .next button { padding-inline: var(--pad); }
   .sentence { --note: 13px; --pad: 22px; --type: 25px; --line: 32px; --row: 48px; --bleed: 22px; min-height: 276px; grid-area: 2 / 1; padding: 8px 22px 12px; }
   .rows { row-gap: 0; }
-  .row[data-row='email'] { margin-bottom: 16px; }
+  .row[data-row='email'] { margin-bottom: calc(16px + var(--more) / 2); }
   .finished { margin: 8px 0 16px; }
   .finished p { font-size: 22px; line-height: 31px; }
   .next { min-height: 64px; margin-bottom: -12px; padding-block: 8px; }
   .next[data-address='true'] { min-height: 90px; }
   .sentence:has(.words) .next { margin-bottom: 8px; }
-  .form :is(input, select, textarea, button) { scroll-margin-top: calc(var(--pin) + var(--short) + 12px); }
+  /* --above is the height of the page's words when they stand over their blank, not beside it. */
+  .form :is(input, select, textarea, button) { scroll-margin-top: calc(var(--clear) + var(--above, 0px)); }
   .foot { grid-area: 3 / 1; min-height: 72px; padding: 10px 22px; }
 }
 @media (min-width: 560px) and (max-width: 860px) { .form { --wide: 2.5; } }
@@ -142,7 +162,7 @@ select.control option { background: #fff; color: #310c5d; font-size: 16px; lette
 /* The last blank keeps the button in view as it grows, where there is room for both. */
 @media (max-width: 860px) and (min-height: 600px) { .form textarea[name='slow'] { scroll-margin-bottom: 84px; } }
 /* Too narrow for "3D renders of a product" on one line, so every choice gets its own. */
-@media (max-width: 374px) { .row[data-row='what'] { grid-template-columns: minmax(0, 1fr); } .row[data-row='what'] > label { padding-bottom: 0; } .sentence { min-height: 316px; } .sentence[data-closed='true'] { min-height: 276px; } .foot { column-gap: 14px; } }
+@media (max-width: 374px) { .row[data-row='what'] { --above: calc((var(--row) + var(--line)) / 2); grid-template-columns: minmax(0, 1fr); } .row[data-row='what'] > label { padding-bottom: 0; } .sentence { min-height: 316px; } .sentence[data-closed='true'] { min-height: 276px; } .foot { column-gap: 14px; } }
 /* Once it is a finished sentence there is nothing to type, so in a short window the place makes way for it. */
 @media (max-width: 860px) and (max-height: 599px) {
   .form:has([data-closed='true']) .place { position: relative; z-index: 0; top: auto; height: var(--tall); }
@@ -154,5 +174,5 @@ select.control option { background: #fff; color: #310c5d; font-size: 16px; lette
   .place { position: relative; z-index: 0; top: auto; height: var(--tall); }
   .cover { display: none; }
   .sentence[data-closed='true'] { min-height: 0; }
-  .form :is(input, select, textarea, button) { scroll-margin-top: 130px; }
+  .form { --clear: 130px; }
 }

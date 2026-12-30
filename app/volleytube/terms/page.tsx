@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { LegalDocument } from "@/components/legal/LegalDocument";
+import { pageMetadata } from "@/lib/pageMetadata";
 
-export const metadata = {
-  title: "VolleyTube · Terms of Service",
-  description:
-    "The terms that govern your use of the VolleyTube app.",
-};
+export const metadata = pageMetadata(
+  "/volleytube/terms",
+  "VolleyTube · Terms of Service",
+  "The terms that govern your use of the VolleyTube app.",
+);
 
 export default function VolleytubeTermsPage() {
   return (

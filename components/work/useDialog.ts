@@ -33,6 +33,15 @@ export function useDialog(dialog: Dialog) {
     const focusTimer = window.setTimeout(() => latest.current.first()?.focus(), ENTER_MS);
     const prevOverflow = document.body.style.overflow;
     const prevRootOverflow = document.documentElement.style.overflow;
+    // Where the scrollbar takes up room, keep that room, or the page behind
+    // jumps sideways as the bar goes and comes back.
+    const root = document.documentElement;
+    const room = window.innerWidth - root.clientWidth;
+    const prevPadding = document.body.style.paddingRight;
+    if (room > 0) {
+      document.body.style.paddingRight = `${room}px`;
+      root.style.setProperty("--scrollbar-room", `${room}px`);
+    }
     document.body.style.overflow = "hidden";
     document.documentElement.style.overflow = "hidden";
 
@@ -67,6 +76,8 @@ export function useDialog(dialog: Dialog) {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
       document.documentElement.style.overflow = prevRootOverflow;
+      document.body.style.paddingRight = prevPadding;
+      root.style.removeProperty("--scrollbar-room");
       // Safari does not focus a link that is pressed, so there may be nothing to go back to.
       const back = before && before !== document.body ? before : latest.current.home?.() ?? before;
       back?.focus({ preventScroll: true });

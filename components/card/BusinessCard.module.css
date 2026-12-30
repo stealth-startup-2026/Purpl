@@ -7,7 +7,7 @@
   flex: 1;
   display: grid;
   place-items: center;
-  min-height: 100dvh;
+  min-height: 100vh;
   overflow: hidden;
   font-family: var(--font-jetbrains), monospace;
   font-weight: 500;
@@ -15,16 +15,29 @@
 }
 
 .stage {
+  --width: min(100vw, 100vh * 1240 / 1744);
   container-type: size;
   position: relative;
-  width: min(100vw, 100dvh * 1240 / 1744);
+  width: var(--width);
   aspect-ratio: 1240 / 1744;
 }
 
 .panel,
 .code {
-  --u: calc(100cqw / 1240);
+  --u: calc(var(--width) / 1240);
   position: absolute;
+}
+
+/* Older phones (Safari before 16) lack one or both of these units, and keep the
+   plain ones above. */
+@supports (height: 1dvh) {
+  .page { min-height: 100dvh; }
+  .stage { --width: min(100vw, 100dvh * 1240 / 1744); }
+}
+
+@supports (width: 1cqw) {
+  .panel,
+  .code { --u: calc(100cqw / 1240); }
 }
 
 .panel {

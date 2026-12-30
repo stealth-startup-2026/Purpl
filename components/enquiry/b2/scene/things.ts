@@ -11,16 +11,20 @@ const HOT: Ramp = ['#ffe0c4', '#fff0e0', '#ffffff'];
 /**
  * The ground. It does not turn with the place: its top is a paler purple with a
  * few big planes, and its cut front is exactly the page's purple, so it and the
- * sheet below are one shape. Wide enough to run off both sides of any picture.
+ * sheet below are one shape. Wide enough to run off both sides of any picture:
+ * the outermost plane on each side is only met by the widest, shortest one, and
+ * is counted from -1 so that the planes between keep their shapes.
  */
 export function ground() {
-  const across = [-9, -5, -3.1, -1.7, -.5, .6, 1.8, 3.2, 5.2, 9], lift = 10;
-  const row = (z: number, wave: number, seed: number, up: number) => across.map((x, i) =>
-    vec(x + (wave ? .3 * Math.sin(i * 1.7 + seed) : 0), lift + up * (.5 + .5 * Math.sin(i * 2.1 + seed)), z + wave * Math.sin(i * 2.3 + seed)));
+  const across = [-24, -9, -5, -3.1, -1.7, -.5, .6, 1.8, 3.2, 5.2, 9, 24], lift = 10;
+  const row = (z: number, wave: number, seed: number, up: number) => across.map((x, n) => {
+    const i = n - 1;
+    return vec(x + (wave ? .3 * Math.sin(i * 1.7 + seed) : 0), lift + up * (.5 + .5 * Math.sin(i * 2.1 + seed)), z + wave * Math.sin(i * 2.3 + seed));
+  });
   const rows = [row(BACK, 0, 0, 0), row(-.5, .3, 1, .6), row(.95, .2, 2.4, .6), row(1.9, .08, 4, 0)];
-  const tops = rows.slice(0, -1).flatMap((back, r) => back.slice(0, -1).flatMap((a, i) => {
-    const b = back[i + 1], c = rows[r + 1][i + 1], d = rows[r + 1][i];
-    return (i + r) % 2 ? [a, d, c, a, c, b] : [a, d, b, d, c, b];
+  const tops = rows.slice(0, -1).flatMap((back, r) => back.slice(0, -1).flatMap((a, n) => {
+    const b = back[n + 1], c = rows[r + 1][n + 1], d = rows[r + 1][n];
+    return (n + 1 + r) % 2 ? [a, d, c, a, c, b] : [a, d, b, d, c, b];
   }));
   // Cut with real slopes, so the planes take different tones, then pressed almost flat for things to stand on.
   const top = solid(tops, ['#3a1170', '#47207f', '#522a8c']);

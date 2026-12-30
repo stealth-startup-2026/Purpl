@@ -3,7 +3,7 @@
  * says is trusted. The choices, limits and wording come from the page's
  * sentence.ts, which has no browser code, so the two cannot drift apart.
  */
-import { EMPTY, LIMIT, clean, isEmail, problemWith, type Answers, type Field, type Problem } from '@/components/enquiry/b2/sentence';
+import { EMPTY, LIMIT, clean, isAddress, problemWith, type Answers, type Field, type Problem } from '@/components/enquiry/b2/sentence';
 
 export type FieldError = { field: Field; problem: Problem | 'too-long' | 'not-text' };
 export type Checked = { ok: true; enquiry: Answers } | { ok: false; errors: FieldError[] };
@@ -11,9 +11,8 @@ export type Checked = { ok: true; enquiry: Answers } | { ok: false; errors: Fiel
 /** Something a person can see: not only spaces, joiners and other invisible characters. */
 const VISIBLE = /[^\p{C}\p{Z}]/u;
 
-/** Forgiving like the page's, minus what could turn one address into two in a mail header. */
-export const isAddress = (value: string) =>
-  isEmail(value) && !/[<>()[\]\\,;:"]/.test(value) && !/@\.|\.\./.test(value);
+/** The page's own check of an address, so the two cannot disagree. */
+export { isAddress };
 
 function checkField(field: Field, raw: unknown): { value: string; problem?: FieldError['problem'] } {
   if (raw === undefined || raw === null) raw = '';

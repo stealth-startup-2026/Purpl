@@ -32,7 +32,9 @@ export function WaitlistForm() {
     }
 
     setStatus("submitting");
-    const result = await joinWaitlist({ email: value, trap });
+    // A dropped connection rejects instead of answering.
+    const result = await joinWaitlist({ email: value, trap })
+      .catch(() => ({ ok: false as const, error: "Something went wrong. Please try again." }));
     if (result.ok) {
       setStatus("success");
       // Counted once, only after the action confirmed the signup landed.
@@ -97,7 +99,7 @@ export function WaitlistForm() {
             if (status === "error") setStatus("idle");
           }}
           className={cn(
-            "h-12 w-full flex-1 rounded-md border bg-[#fcfafd] px-4 text-[0.95rem] text-[var(--color-ink)] tracking-[0.01em] outline-none transition-colors placeholder:text-[var(--color-ink-faint)]",
+            "h-12 w-full sm:flex-1 rounded-md border bg-[#fcfafd] px-4 text-[0.95rem] text-[var(--color-ink)] tracking-[0.01em] outline-none transition-colors placeholder:text-[var(--color-ink-faint)]",
             invalid
               ? "border-[var(--color-vt-red)]"
               : "border-[var(--color-line-soft)] focus:border-[var(--color-ink-soft)]",
@@ -106,7 +108,7 @@ export function WaitlistForm() {
         <button
           type="submit"
           disabled={submitting}
-          className="group inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-md border border-[var(--color-line)] px-6 text-[0.78rem] font-medium uppercase tracking-[0.16em] text-[var(--color-ink)] outline-none transition-[background,border,opacity] hover:bg-[#f6f2f8] focus-visible:bg-[#f6f2f8] disabled:cursor-not-allowed disabled:opacity-50"
+          className="group inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-md border border-[var(--color-line)] px-6 text-[0.78rem] font-medium uppercase tracking-[0.16em] text-[var(--color-ink)] outline-offset-2 outline-[#927ba3] transition-[background,border,opacity] hover:bg-[#f6f2f8] focus-visible:bg-[#f6f2f8] focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50"
           style={{ fontFamily: "var(--font-jetbrains), monospace" }}
         >
           {submitting ? "Joining" : "Join waitlist"}
@@ -122,6 +124,7 @@ export function WaitlistForm() {
       {invalid && (
         <p
           id="waitlist-hint"
+          role="alert"
           className="text-[0.8rem] font-light tracking-[0.01em]"
           style={{ color: "var(--color-vt-red)" }}
         >

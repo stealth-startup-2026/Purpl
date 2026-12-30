@@ -73,3 +73,13 @@
 }
 
 .clip[data-playing] { opacity: 1; }
+
+/* Safari before 16 has no cqw. The same layout as shares of the tile, whose
+   height is 62.5% of its width. */
+@supports not (width: 1cqw) {
+  .site { top: 9.6%; left: 5.8%; width: 73.6%; border-radius: 4px; }
+  .bar { height: auto; aspect-ratio: 73.6 / 2.5; gap: 0.8%; padding-left: 1.9%; }
+  .bar i { width: 1.1%; height: auto; aspect-ratio: 1; }
+  .logo { left: 5.8%; bottom: 6.7%; height: 7.7%; max-width: 28%; }
+  .product { width: 40%; }
+}

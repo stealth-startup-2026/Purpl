@@ -1,11 +1,12 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePurplModel, finishes, type Finish } from './usePurplModel';
 import styles from './LogoPlayground.module.css';
 
 export function LogoPlayground() {
-  const { host, settings, finish, setFinish, paused, setPaused, status, morph, setMorph, folderOpen, setFolderOpen } = usePurplModel();
+  const { host, settings, finish, setFinish, paused, setPaused, status, lost, morph, setMorph, folderOpen, setFolderOpen } = usePurplModel();
 
   return (
     <main className={styles.lab}>
@@ -50,6 +51,8 @@ export function LogoPlayground() {
         <section className={styles.stage} aria-label="Logo model preview">
           <div className={styles.stageLabel}><span>Purpl / material exploration</span><span>01—03</span></div>
           <div className={styles.shadow} />
+          {/* Stands in while the browser has taken the graphics context back. */}
+          {lost && <Image src="/brand/purpl_grain_transparent.png" alt="" fill sizes="(max-width: 760px) 90vw, 760px" loading="eager" className={styles.still} />}
           <div ref={host} className={styles.canvas} />
           <p className={styles.hint} role="status">{status === 'Drag to explore the shape' ? (morph > 0.9 ? (folderOpen ? 'Click the folder to close it' : 'Click the folder to open it') : 'Scroll to shape the folder ↓') : status}</p>
         </section>

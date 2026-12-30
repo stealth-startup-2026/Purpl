@@ -15,6 +15,9 @@
 .spill[data-open='true'] { grid-template-rows: 1fr; margin-top: calc(var(--open-folder-bottom) + var(--project-gap) - var(--hero-viewport-height) - var(--project-top-padding)); transition: none; }
 .spillClip { min-height: 0; overflow: clip; }
 .spill[data-open='true'] .spillClip { overflow: visible; }
+/* Safari before 16 has no clip, and would leave the closed collection's full
+   height as blank page. */
+@supports not (overflow: clip) { .spill:not([data-open='true']) .spillClip { overflow: hidden; } }
 .projects { width: min(100% - 64px, 764px); margin: 0 auto; padding: var(--project-top-padding) 24px 112px; }
 /* Two flush, ruled columns in the language of the project grid (see
    ProjectGrid.module.css): matching boxes, a whole picture over a name, no gaps,

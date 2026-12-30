@@ -1,16 +1,16 @@
-import type { Metadata } from "next";
 import { PageShell } from "@/components/brand/ContentPage";
 import { VolleytubeAppIcon } from "@/components/volleytube/AppIcon";
 import { VolleytubeAppScreens } from "@/components/volleytube/AppScreens";
 import { WaitlistForm } from "@/components/volleytube/WaitlistForm";
 import { cn } from "@/lib/utils";
 import styles from "./waitlist.module.css";
+import { pageMetadata } from "@/lib/pageMetadata";
 
-export const metadata: Metadata = {
-  title: "VolleyTube · Join the waitlist",
-  description:
-    "VolleyTube is a community app for Sydney volleyball: match results, video clips, and player profiles across the PVL, SVL, and YSVL leagues. Join the waitlist for launch.",
-};
+export const metadata = pageMetadata(
+  "/volleytube/waitlist",
+  "VolleyTube · Join the waitlist",
+  "VolleyTube is a community app for Sydney volleyball: match results, video clips, and player profiles across the PVL, SVL, and YSVL leagues. Join the waitlist for launch.",
+);
 
 const features = [
   {
