@@ -5,7 +5,7 @@
 .before, .word, .twin { font-size: var(--type); font-weight: 450; letter-spacing: -.045em; line-height: 44px; }
 .before { position: absolute; left: 0; right: 0; bottom: calc(50% + var(--reach) + 14px); text-align: center; }
 .after { position: absolute; left: 50%; top: calc(50% + var(--reach) * 1.27); translate: -50% 0; width: min(100vw - 24px, 640px); text-align: center; }
-.line { display: grid; justify-items: center; }
+.line { position: relative; display: grid; justify-items: center; --menu-type: calc(var(--type) * .72); }
 .word, .twin { grid-area: 1 / 1; height: 44px; }
 .word { field-sizing: content; max-width: 100%; margin: 0; padding: 0 34px; border: 0; border-radius: 0; outline: 0; background: transparent; color: inherit; font-family: inherit; text-align: center; text-align-last: center; appearance: none; cursor: pointer; pointer-events: auto; }
 .word option { background: #fff; color: #310c5d; font-size: 16px; letter-spacing: 0; }
@@ -14,8 +14,8 @@
 .twin i { visibility: hidden; font-style: normal; }
 .twin::after { content: ''; position: absolute; left: 0; right: 0; bottom: 3px; border-bottom: 1px solid #a57fcb; transition: border-color 180ms ease; }
 .twin svg { position: absolute; left: calc(100% + 5px); top: 50%; width: 20px; height: 20px; translate: 0 -40%; color: #8f60bd; }
-.word:hover + .twin::after { border-color: #310c5d; }
-.word:focus-visible + .twin { outline: 2px solid #6b3f94; outline-offset: 4px; }
+.word:hover + .twin::after, .line button:hover ~ .twin::after { border-color: #310c5d; }
+.word:focus-visible + .twin, .line button:focus-visible ~ .twin { outline: 2px solid #6b3f94; outline-offset: 4px; }
 /* The job on the clay. It keeps its place while empty. */
 .job { display: block; height: 44px; }
 .job a { display: inline-block; padding: 0 14px; color: #77618b; font-size: 15px; letter-spacing: -.02em; line-height: 44px; text-decoration: none; pointer-events: auto; animation: arrive 260ms ease-out; }
@@ -37,7 +37,7 @@
   .blank { --type: 24px; }
   .before { left: auto; right: calc(50% + var(--reach) + 24px); bottom: auto; top: calc(50% - 22px); }
   .after { left: calc(50% + var(--reach) + 24px); top: calc(50% - 22px); translate: none; width: max-content; text-align: left; }
-  .line { justify-items: start; }
+  .line { justify-items: start; --menu-left: 0; --menu-shift: 0; }
   .word { padding: 0 34px 0 0; text-align: left; text-align-last: left; }
   .job a { padding: 0; }
 }

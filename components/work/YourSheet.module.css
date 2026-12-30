@@ -24,7 +24,7 @@
 .name textarea:focus { border-color: #310c5d; box-shadow: 0 1px 0 #310c5d; }
 
 .line { display: flex; align-items: baseline; gap: .28em; margin-top: 6px; font-size: 22px; font-weight: 450; letter-spacing: -.045em; line-height: 44px; white-space: nowrap; }
-.pick { display: grid; min-width: 0; }
+.pick { position: relative; display: grid; min-width: 0; --menu-left: 0; --menu-shift: 0; --menu-width: max(100%, min(280px, 100vw - 112px)); --menu-type: 19px; --menu-gap: -4px; }
 .pick select, .twin { grid-area: 1 / 1; height: 44px; }
 .pick select { width: 0; min-width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; appearance: none; cursor: pointer; }
 .pick select:has(option[value='']:checked) { color: #77618b; }
@@ -34,8 +34,8 @@
 .twin i { visibility: hidden; font-style: normal; }
 .twin svg { flex: none; width: 20px; height: 20px; margin-left: 5px; color: #8f60bd; }
 .twin::after { content: ''; position: absolute; left: 0; right: 25px; bottom: 6px; border-bottom: 1px solid #a57fcb; transition: border-color 180ms ease; }
-.pick select:hover + .twin::after { border-color: #310c5d; }
-.pick select:focus-visible + .twin { outline: 2px solid #79529a; outline-offset: 1px; }
+.pick select:hover + .twin::after, .pick button:hover ~ .twin::after { border-color: #310c5d; }
+.pick select:focus-visible + .twin, .pick button:focus-visible ~ .twin { outline: 2px solid #79529a; outline-offset: 1px; }
 
 /* The place stands on the foot of the sheet: its ground is the same purple, with nothing between them. */
 .place { position: relative; flex: 0 1 auto; width: 100%; min-height: 200px; aspect-ratio: 1.108; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }

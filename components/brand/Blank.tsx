@@ -7,6 +7,7 @@ import { KINDS, isKind, labelOf, type Kind } from '@/components/enquiry/b2/sente
 import { cardLink, projects } from '@/components/work/projects';
 import { LEAD } from '@/lib/kinds';
 import { readYours } from '@/lib/yours';
+import { WordMenu, useLive } from './WordMenu';
 import styles from './Blank.module.css';
 
 /** What stands still for those who asked for no movement. */
@@ -47,6 +48,8 @@ export function Blank({ chosen, onChoose, ready, morph, face, hasClay, setShape,
   preload: (kind: Kind) => void;
 }) {
   const select = useRef<HTMLSelectElement>(null);
+  /** Once the scripts are awake the site's own list lies over the plain menu, which goes on showing the word. */
+  const live = useLive();
   const words = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState<Kind | null>(null);
   /** What the clay has been asked for. */
@@ -137,8 +140,9 @@ export function Blank({ chosen, onChoose, ready, morph, face, hasClay, setShape,
         <div className={styles.line}>
           <select
             ref={select}
-            id={ID}
+            id={live ? undefined : ID}
             className={styles.word}
+            inert={live}
             // No default given: React would put it back over a choice made before it
             // woke up. The first option is the empty one anyway.
             autoComplete="off"
@@ -154,6 +158,17 @@ export function Blank({ chosen, onChoose, ready, morph, face, hasClay, setShape,
             <option value="" hidden>{NOTHING}</option>
             {KINDS.map(({ kind, label }) => <option key={kind} value={kind}>{label}</option>)}
           </select>
+          {live && (
+            <WordMenu
+              id={ID}
+              value={wanted}
+              said="i'd like"
+              // Opening the list takes the word as it stands, as the plain menu does.
+              onOpen={() => { catchUp(); if (!chosen && wanted) onChoose(wanted); }}
+              // The word is in the blank at once, as if picked from the plain menu.
+              onPick={kind => { if (select.current) select.current.value = kind; onChoose(kind); }}
+            />
+          )}
           {/* The same words unseen, so the line and the arrow can follow them. */}
           <span className={styles.twin} aria-hidden="true"><i>{labelOf(word) || NOTHING}</i><ChevronDown strokeWidth={1.8} /></span>
         </div>

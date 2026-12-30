@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, X } from "lucide-react";
 import { holdPebble } from "@/components/brand/holdPebble";
+import { WordMenu, useLive } from "@/components/brand/WordMenu";
 import type { PlaceAnswer } from "@/components/enquiry/b2/scene/place";
 import { EMPTY, KINDS, clean, isKind, labelOf } from "@/components/enquiry/b2/sentence";
 import { usePicture } from "@/components/enquiry/b2/usePicture";
@@ -36,7 +37,9 @@ export function YourSheet({ direct = false }: { direct?: boolean }) {
   const [visible, setVisible] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLTextAreaElement>(null);
-  const menu = useRef<HTMLSelectElement>(null);
+  const menu = useRef<HTMLButtonElement>(null);
+  /** Once the scripts are awake the site's own list lies over the plain menu. */
+  const awake = useLive();
   const shut = useRef<HTMLButtonElement>(null);
   const what = yours.kind ?? "";
   const who = draft ?? yours.name;
@@ -196,7 +199,7 @@ export function YourSheet({ direct = false }: { direct?: boolean }) {
       onPointerDown={(e) => { outside.current = e.target === e.currentTarget; }}
       onClick={(e) => { if (outside.current && e.target === e.currentTarget) close(); }}
     >
-      <div ref={panel} role="dialog" aria-modal="true" aria-label="yours" className={styles.panel} style={{ transitionDuration: `${ENTER_MS}ms` }}>
+      <div ref={panel} role="dialog" aria-modal="true" aria-label="yours" data-menu-bounds className={styles.panel} style={{ transitionDuration: `${ENTER_MS}ms` }}>
         <div className={styles.header}>
           <label htmlFor="yours-name" className={styles.unseen}>your business</label>
           {/* The same words again, unseen, so the box is always as tall as they are. */}
@@ -230,8 +233,8 @@ export function YourSheet({ direct = false }: { direct?: boolean }) {
             <label htmlFor="yours-kind">i&rsquo;d like</label>
             <span className={styles.pick}>
               <select
-                ref={menu}
-                id="yours-kind"
+                id={awake ? undefined : "yours-kind"}
+                inert={awake}
                 value={what}
                 onChange={(e) => { if (isKind(e.target.value)) { setBegun(true); writeYours({ kind: e.target.value }); } }}
                 onFocus={() => setAt("what")}
@@ -241,6 +244,17 @@ export function YourSheet({ direct = false }: { direct?: boolean }) {
                 <option value="" disabled hidden>something</option>
                 {KINDS.map(({ kind, label }) => <option key={kind} value={kind}>{label}</option>)}
               </select>
+              {awake && (
+                <WordMenu
+                  ref={menu}
+                  id="yours-kind"
+                  value={isKind(what) ? what : ""}
+                  said="i'd like"
+                  onPick={(kind) => { setBegun(true); writeYours({ kind }); }}
+                  onFocus={() => setAt("what")}
+                  onBlur={() => setAt(null)}
+                />
+              )}
               <span className={styles.twin} aria-hidden="true"><i>{labelOf(what) || "something"}</i><ChevronDown strokeWidth={1.8} /></span>
             </span>
           </div>

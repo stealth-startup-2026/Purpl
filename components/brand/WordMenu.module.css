@@ -1,0 +1,17 @@
+/* Lies over the plain menu, which shows the word. Whatever holds the two is a grid and the place the list hangs from. */
+.open { grid-area: 1 / 1; z-index: 1; justify-self: stretch; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: transparent; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* The same sheet as the contact page's list: white, one thin line, no corners. */
+.menu { position: absolute; z-index: 5; left: var(--menu-left, 50%); top: calc(100% + var(--menu-gap, 2px)); box-sizing: border-box; width: var(--menu-width, min(100vw - 48px, 340px)); overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 6px 0; list-style: none; translate: var(--menu-shift, -50%) 0; border: 1px solid #a57fcb; background: #fff; color: #310c5d; font-size: var(--menu-type, 20px); font-weight: 500; letter-spacing: -.035em; line-height: 1.2; text-align: left; white-space: normal; pointer-events: auto; animation: drop 160ms cubic-bezier(.2, 0, 0, 1); }
+.menu[data-up='true'] { top: auto; bottom: calc(100% + var(--menu-gap, 2px)); animation-name: lift; }
+.menu li { display: flex; align-items: center; justify-content: space-between; column-gap: 12px; min-height: 46px; box-sizing: border-box; padding: 6px 20px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.menu li[data-on] { background: #efe6f8; }
+.menu li[aria-selected='true'] { font-weight: 600; }
+.menu svg { flex: none; width: 1em; height: 1em; }
+@keyframes drop { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes lift { from { opacity: 0; transform: translateY(4px); } }
+
+@media (forced-colors: active) {
+  .menu li[data-on] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+}
+@media (prefers-reduced-motion: reduce) { .menu { animation: none; } }
