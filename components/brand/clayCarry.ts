@@ -1,0 +1,253 @@
+import * as THREE from 'three';
+import type { Kind } from '@/components/enquiry/b2/sentence';
+import { LEAD } from '@/lib/kinds';
+
+/*
+ * The picture on the clay is a sheet of paper once the page is scrolled: it comes
+ * off the slab, waits above while the folder forms, and drops in with its top
+ * sticking out. The model is scaled and turned every frame, and the sheet with it.
+ */
+
+const { smoothstep, lerp, clamp } = THREE.MathUtils;
+
+/** In the shut folder: how wide a sheet is, how far to the right, so the tab still shows, and how it leans. */
+const WIDE = 1.4, TALL = 0.46, ASIDE = 0.2, LEAN = -0.07;
+/** The top edge of the folder's cover, how far a sheet stands above it, and where the sheets lie in depth. */
+const LIP = 0.57, STANDS = 0.36, INSIDE = 0.108;
+/** In the open folder it is where the front paper was. Its own foot would show there, so it has some paper below its picture. */
+const FANNED = 1.11, FOOT = 0.3;
+const THICK = 0.018, OUTLINE = 0.018;
+/** Along the way, from 0 on the clay to 1 in the folder: above the folder from here, and waiting there at `WAIT`. */
+const ABOVE = 0.66, WAIT = 0.75;
+/** The folder is there from this point of the scroll. */
+const FOLDED = 0.92;
+/** How far the cover leans open for it. */
+const AJAR = 0.35;
+
+/** The picture as it lies on the clay. */
+export interface OnClay { width: number; height: number; y: number; z: number; corner: number }
+export interface CarryFrame {
+  delta: number;
+  morph: number;
+  /** What the visitor chose, never what the opening show stopped on. */
+  carried: Kind | null;
+  /** What the clay is, how its picture lies on it, and how far that is open. Nothing while the small parts are still out. */
+  on: { kind: Kind; at: OnClay; shown: number } | null;
+  /** How much of the clay is folder, and how much slab. */
+  folder: number;
+  slab: number;
+  open: number;
+  cut: boolean;
+}
+
+/** How far forward the clay reaches above a given height: in steps of 0.1, from -1 up. */
+function fronts(points: THREE.BufferAttribute, from?: THREE.BufferAttribute) {
+  const far = new Float32Array(22);
+  for (let i = 0; i < points.count; i++) {
+    const y = points.getY(i) + (from?.getY(i) ?? 0), z = points.getZ(i) + (from?.getZ(i) ?? 0);
+    const step = clamp(Math.floor((y + 1) * 10), 0, 20);
+    far[step] = Math.max(far[step], z);
+  }
+  for (let i = 20; i >= 0; i--) far[i] = Math.max(far[i], far[i + 1]);
+  return (y: number) => { const at = clamp((y + 1) * 10, 0, 20), low = Math.floor(at); return lerp(far[low], far[low + 1], at - low); };
+}
+
+export function createCarry({ model, mesh, pictures, lies, light, land }: {
+  model: THREE.Object3D;
+  mesh: THREE.Mesh;
+  pictures: Map<Kind, THREE.Texture>;
+  /** How each kind's picture lies on the clay once that has its shape. */
+  lies: (kind: Kind) => OnClay | null;
+  light: { value: THREE.Vector3 };
+  /** It has dropped into the folder. */
+  land: () => void;
+}) {
+  const { position } = mesh.geometry.attributes as Record<string, THREE.BufferAttribute>;
+  const pebbleFront = fronts(position), folderFront = fronts(mesh.geometry.morphAttributes.position![0] as THREE.BufferAttribute, position);
+
+  const uniforms = {
+    picture: { value: null as THREE.Texture | null },
+    /** The sheet as it is cut, its foot included, and the whole picture it is cut from. */
+    size: { value: new THREE.Vector2() },
+    whole: { value: new THREE.Vector2(1, 1) },
+    foot: { value: 0 },
+    corner: { value: 0 },
+    line: { value: 0 },
+    blank: { value: 0 },
+    /** Where the cover's edge crosses it, how it leans there, and how dark it is down behind it. */
+    tuck: { value: new THREE.Vector3() },
+    light,
+  };
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    vertexShader: `
+      uniform vec2 size;
+      uniform float foot;
+      varying vec2 vPlace;
+      varying float vSide;
+      varying vec3 vNormalWorld;
+      void main() {
+        vPlace = position.xy * size - vec2(0.0, foot * 0.5);
+        vSide = normal.z;
+        vNormalWorld = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    // The light on it is the light on the clay's own picture, so nothing changes as it comes off.
+    fragmentShader: `
+      uniform sampler2D picture;
+      uniform vec2 size;
+      uniform vec2 whole;
+      uniform float foot;
+      uniform float corner;
+      uniform float line;
+      uniform float blank;
+      uniform vec3 tuck;
+      uniform vec3 light;
+      varying vec2 vPlace;
+      varying float vSide;
+      varying vec3 vNormalWorld;
+      float speck(vec2 cell) { return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main() {
+        const vec3 INK = vec3(0.192, 0.047, 0.365);
+        vec2 past = abs(vPlace + vec2(0.0, foot * 0.5)) - size * 0.5 + corner;
+        float away = length(max(past, 0.0)) + min(max(past.x, past.y), 0.0) - corner;
+        float soft = max(fwidth(away), 0.0001);
+        vec3 paper = vec3(0.945, 0.937, 0.949);
+        float printed = (1.0 - blank) * smoothstep(-0.5, 0.5, (vPlace.y + whole.y * 0.5) / max(fwidth(vPlace.y), 0.0001)) * step(0.5, vSide);
+        // Inside its line, which would cut into the logos along the top.
+        vec3 color = mix(paper, texture2D(picture, vPlace / (whole - line * 2.0) + 0.5).rgb, printed);
+        float grain = speck(floor(vPlace * 460.0)) - 0.5;
+        float lit = 0.9 + 0.12 * max(dot(vNormalWorld, normalize(light)), 0.0);
+        color *= mix(min(lit + 0.05, 1.0), lit, printed) * (1.0 + grain * 0.015);
+        float over = vPlace.y - vPlace.x * tuck.y - tuck.x;
+        color *= 1.0 - tuck.z * vec3(0.5, 0.58, 0.42) * exp(-max(over, 0.0) * 16.0);
+        color = mix(color, INK, smoothstep(-0.5, 0.5, (away + line) / soft) * step(0.0001, line));
+        if (abs(vSide) < 0.5) color = INK;
+        gl_FragColor = vec4(color, corner > 0.0 ? 1.0 - smoothstep(-soft, 0.0, away) : 1.0);
+      }`,
+  });
+  const sheet = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material);
+  sheet.renderOrder = 1;
+  sheet.frustumCulled = false;
+  // Pressed only where it stands in the folder. On the clay, the clay is pressed.
+  sheet.raycast = (raycaster, hits) => { if (held && way > WAIT) THREE.Mesh.prototype.raycast.call(sheet, raycaster, hits); };
+  model.add(sheet);
+  const box = new THREE.Box3();
+
+  /** What is on the sheet, and where it lay on the clay. */
+  let held: Kind | null = null, from: OnClay = { width: WIDE, height: WIDE * 0.56, y: 0, z: 0, corner: 0 };
+  /** How far along it is, how far it has come up from behind the cover, and how far its picture is open. */
+  let way = 0, up = 1, opened = 1, ajar = 0, warm = false;
+
+  const take = (kind: Kind) => {
+    held = kind;
+    uniforms.picture.value = pictures.get(kind) ?? null;
+    uniforms.blank.value = LEAD[kind] ? 0 : 1;
+    from = lies(kind) ?? from;
+  };
+
+  /** Puts the sheet where it is along the way. */
+  function place({ morph, folder, slab, open }: CarryFrame) {
+    const blank = uniforms.blank.value > 0, tall = !blank && from.height > from.width;
+    const width = tall ? TALL : WIDE, ratio = blank ? 0.56 : from.height / from.width;
+    const off = blank ? 1 : smoothstep(way, 0, 0.12);
+    const shrink = smoothstep(way, 0.1, 0.45), rise = smoothstep(way, 0.4, ABOVE);
+    const drop = clamp((way - WAIT) / (1 - WAIT), 0, 1), fall = drop * drop;
+    // A tall one would leave the canvas above the folder at its full size.
+    const small = lerp(tall ? 0.85 : 1, 1, drop);
+    const w = lerp(from.width, width * small, shrink), h = lerp(from.height, width * ratio * small, shrink);
+    const foot = FOOT * open, cutTo = smoothstep(opened, 0, 1);
+
+    // Over the cover's edge by both its lower corners, a little lower as that leans away, then down behind it.
+    const over = LIP + 0.005 + (w / 2) * -LEAN + h / 2 - 0.05 * (ajar / AJAR), rest = lerp(LIP + STANDS, FANNED, open) - h / 2;
+    let y = lerp(lerp(from.y, 0, shrink), over, rise);
+    y = lerp(y, rest, fall) - 0.45 * (1 - up) * (1 - up);
+    const x = ASIDE * rise * (1 - open), lean = LEAN * rise;
+
+    // Ahead of the clay under it, which is round in between, and of the cover until it is above that.
+    const base = y - h / 2, clay = pebbleFront(base) * Math.max(0, 1 - folder - slab) + folderFront(base) * folder + 0.06 * slab;
+    const cover = morph > 0.75 ? 0.19 + (smoothstep(morph, 0.75, 1) - 1) * 0.14 : 0;
+    const ahead = Math.max(from.z + 0.1 * off, Math.max(clay, cover * (1 - smoothstep(way, ABOVE - 0.02, WAIT))) + 0.03 * off);
+    const free = smoothstep(way, 0.4, WAIT);
+    const z = lerp(lerp(ahead, Math.max(clay + 0.03, INSIDE), free * smoothstep(way, ABOVE - 0.02, WAIT)), INSIDE, smoothstep(drop, 0, 0.15));
+
+    sheet.scale.set(Math.max(w * cutTo, 1e-4), Math.max(h * cutTo + foot, 1e-4), Math.max(THICK * off, 1e-3));
+    sheet.rotation.set(-0.1 * smoothstep(way, 0.08, 0.3) * (1 - rise), 0, lean);
+    sheet.position.set(x, y, z);
+    sheet.translateY(-foot / 2);
+    uniforms.size.value.set(sheet.scale.x, sheet.scale.y);
+    uniforms.whole.value.set(w, h);
+    uniforms.foot.value = foot;
+    // Cut square once it is paper.
+    uniforms.corner.value = Math.min(Math.min(w, h) * cutTo / 2, lerp(0.22, from.corner, cutTo)) * (1 - off);
+    uniforms.line.value = OUTLINE * off;
+    uniforms.tuck.value.set(LIP - y, -lean, 0.55 * smoothstep(drop, 0.5, 1) * (1 - open));
+    box.min.set(x - w / 2, y - h / 2, z - THICK);
+    box.max.set(x + w / 2, y + h / 2 + 0.04, z + THICK);
+  }
+
+  return {
+    /** The sheet is out, so the clay has no picture and the folder one paper less. */
+    get held() { return held; },
+    /** The clay keeps its shape until the sheet is back on it. */
+    homing: (wish: Kind | null, morph: number) => held !== null && held !== wish && way < WAIT && morph <= 0.12,
+    /** How far the cover leans open for it. */
+    get ajar() { return ajar; },
+    /** The folder waits a little lower while the sheet is above it, which also keeps that on the canvas. */
+    get down() { return held && !uniforms.blank.value ? 0.2 * smoothstep(way, 0.4, ABOVE) * (1 - smoothstep(way, WAIT, 1)) : 0; },
+    /** Grows the folder's box by what stands out of it. */
+    fit(to: THREE.Box3) { if (held && way > WAIT && up > 0.5) to.union(box); },
+    update(frame: CarryFrame) {
+      const { delta, morph, carried, on, open, cut } = frame;
+      const ready = carried !== null && (!LEAD[carried] || pictures.has(carried));
+      if (cut) {
+        held = null;
+        if (ready && morph > FOLDED) { take(carried); way = up = opened = 1; }
+        ajar = 0;
+      } else if (!held) {
+        if (ready && on && on.kind === carried && on.shown > 0 && morph > 0.005 && morph < 0.9) {
+          take(carried);
+          from = on.at; way = 0; up = 1; opened = on.shown;
+        } else if (ready && morph > FOLDED) {
+          // Chosen, or its picture here, too late to come off the clay: up from behind the cover.
+          take(carried);
+          way = 1; up = 0; opened = 1;
+        }
+      }
+      if (held && !cut) {
+        const blank = uniforms.blank.value > 0, right = held === carried;
+        // A new choice: home if the clay is still there, down behind the cover, or shut where it is.
+        const home = !right && morph <= 0.12, sink = (!right || (blank && morph < FOLDED)) && way >= 1;
+        if (way >= 1 && (sink || up < 1)) {
+          up = clamp(up + delta * (sink ? -1 / 0.16 : 1 / 0.35) * (open > 0.02 ? 2 : 1), 0, 1);
+          if (up <= 0) held = null;
+        } else {
+          let to = home ? 0 : morph > FOLDED || open > 0.02 ? 1 : Math.min(WAIT, Math.max(0, morph - 0.005) / 0.745 * WAIT);
+          // Not down before the cover is open, nor down in front of it while it is.
+          if (way <= WAIT && open <= 0.02 && ajar < AJAR * 0.8) to = Math.min(to, WAIT);
+          if (way >= ABOVE && ajar > 0.05) to = Math.max(to, ABOVE);
+          // Never faster than it can be seen, but at once if the folder is already being opened.
+          const fast = open > 0.02 ? 6 : to < way ? 2.5 : way >= WAIT ? (1 - WAIT) / 0.35 : 1.25;
+          const before = way;
+          way += clamp(to - way, -fast * delta, fast * delta);
+          if (way >= 1 && before < 1) land();
+          opened = clamp(opened + (right || home ? delta / 0.6 : -delta / 0.2), 0, 1);
+          if (opened <= 0 || (way <= 0 && (home || morph <= 0.005))) held = null;
+        }
+      }
+      const leaning = held && !uniforms.blank.value && !cut && open <= 0.02 && way >= ABOVE && way < 1 && morph > 0.86;
+      ajar = cut ? 0 : lerp(ajar, leaning ? AJAR : 0, 1 - Math.exp(-delta * (leaning ? 20 : 14)));
+      if (held) place(frame);
+      else if (!warm) sheet.scale.setScalar(1e-4);
+      // Drawn once with nothing showing, so the chip has it ready.
+      sheet.visible = held !== null || !warm;
+      warm = true;
+    },
+    dispose() {
+      model.remove(sheet);
+      sheet.geometry.dispose();
+      material.dispose();
+    },
+  };
+}

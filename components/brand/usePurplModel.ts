@@ -33,7 +33,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
   folderBottomCallback.current = onFolderBottomChange;
   const events = useRef(clayEvents);
   events.current = clayEvents;
-  const settings = useRef({ finish: 'clay' as Finish, paused: false, reset: 0, morph: 0, folderOpen: false, manualMorph: false, shape: null as Kind | null });
+  const settings = useRef({ finish: 'clay' as Finish, paused: false, reset: 0, morph: 0, folderOpen: false, manualMorph: false, shape: null as Kind | null, carried: null as Kind | null });
   const clayRef = useRef<Clay | null>(null);
   const [finish, setFinish] = useState<Finish>('clay');
   const [paused, setPaused] = useState(false);
@@ -492,7 +492,8 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
           paperMaterials.forEach(paper => { paper.opacity = paperOpacity; });
           coverMaterial.opacity = THREE.MathUtils.smoothstep(displayedMorph, 0.75, 1);
         }
-        coverHinge.rotation.x = displayedOpen * 0.65;
+        coverHinge.rotation.x = Math.max(displayedOpen * 0.65, clay?.ajar ?? 0);
+        papers[2].visible = !clay?.carrying;
         papers.forEach((paper, i) => {
           // Fanned out, with every bottom edge still down inside the folder.
           paper.position.x = [-0.34, 0.36, 0][i] * displayedOpen;
@@ -500,7 +501,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
           paper.rotation.z = [0.2, -0.2, -0.07][i] * displayedOpen;
         });
         const lift = animate ? Math.sin(time * 0.8) * 0.035 : 0;
-        clay?.update({ delta, morph: displayedMorph, scrolled, kind: settings.current.shape, lift, light: key.position, cut: motion.matches, open: displayedOpen });
+        clay?.update({ delta, morph: displayedMorph, scrolled, kind: settings.current.shape, carried: settings.current.carried, lift, light: key.position, cut: motion.matches, open: displayedOpen });
         model.rotation.set(
           (clay?.pose.pitch ?? 0) + pitch + displayedMorph * (folderPitch + (animate ? Math.sin(time * 0.5) * 0.045 : 0)),
           (clay?.pose.yaw ?? 0) + yaw + displayedMorph * folderYaw,

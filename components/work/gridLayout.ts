@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 /**
  * Where each project goes on the desktop grid, and how purple its border is on
  * the grid and in the list. The order of WORK_ORDER in `projects.tsx` is the only
@@ -35,6 +37,11 @@ export function yoursCell(count: number): Cell {
 export function tierFor(place: number): 1 | 2 | 3 {
   if (place < 4) return 1;
   return place < 9 ? 2 : 3;
+}
+
+/** The card that leaves the folder first is the sheet that was sticking out of it, with the picture the clay had. */
+export function sheetOf(job: string) {
+  return { 'data-sheet': job === 'volleytube' ? 'tall' : 'wide', style: { '--sheet': `url(/projects/faces/${job}.webp)` } as CSSProperties };
 }
 
 /** As the folder opens, the visitor's own sheet stays out of sight until the others have landed (`after`, in ms), and then comes up last. */
