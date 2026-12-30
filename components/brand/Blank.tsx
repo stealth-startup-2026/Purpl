@@ -11,11 +11,11 @@ import styles from './Blank.module.css';
 
 /** The word on the page before any script runs. */
 const FIRST: Kind = 'website';
-/** The opening show, from the moment the clay can be used: what it becomes, and when. */
-const SHOW: { at: number; kind: Kind | null }[] = [
-  { at: 1200, kind: 'website' },
-  { at: 3100, kind: 'app' },
-  { at: 4800, kind: null },
+/** The opening show, from the moment the clay can be used: what it becomes, and when. The last one stays. */
+const SHOW: { at: number; kind: Kind }[] = [
+  { at: 900, kind: 'app' },
+  { at: 2700, kind: 'planner' },
+  { at: 4700, kind: FIRST },
 ];
 /** One per page. `useId` differs between server and browser here, because this file loads by itself. */
 const ID = 'id-like';
@@ -57,10 +57,8 @@ export function Blank({ chosen, onChoose, ready, morph, face, setShape, preload 
   }, []);
 
   const stopped = useRef(false);
-  const stop = useCallback(() => {
-    stopped.current = true;
-    setPlaying(null);
-  }, []);
+  /** The show stays on whatever it had got to. */
+  const stop = useCallback(() => { stopped.current = true; }, []);
   useEffect(() => {
     const onScroll = () => { if (window.scrollY > 2) stop(); };
     // On the way up, so a press on the menu is read before the word changes back.
@@ -81,10 +79,18 @@ export function Blank({ chosen, onChoose, ready, morph, face, setShape, preload 
       setPlaying(kind);
     }, at));
     timers.push(window.setTimeout(() => {
-      if (!stopped.current) SHOW.forEach(({ kind }) => { if (kind) preload(kind); });
+      if (!stopped.current) SHOW.forEach(({ kind }) => preload(kind));
     }, 100));
     return () => timers.forEach(timer => window.clearTimeout(timer));
   }, [ready, chosen, preload]);
+
+  // No show, or stopped before it began: then the clay is what the words say it is. Not while it is folding.
+  useEffect(() => {
+    if (!ready || chosen || playing || morph > 0) return;
+    if (played || reducedMotion()) { setPlaying(FIRST); return; }
+    const timer = window.setInterval(() => { if (stopped.current && window.scrollY < 2) setPlaying(FIRST); }, 300);
+    return () => window.clearInterval(timer);
+  }, [ready, chosen, playing, morph]);
 
   const pressed = useRef(word);
   // What a new menu shows by itself. The logo builds a new one with the choice already made.

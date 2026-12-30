@@ -42,7 +42,27 @@ const sunlight = (x: number) => {
 /** Never quite nothing: a night outside is dark blue, not black. */
 const skylight = (x: number) => {
   const t = ramp(0, 0.85, x);
-  return [mix(0.42, 1, t), mix(0.62, 1, t), mix(1.2, 1, t)].map((tint) => tint * mix(0.07, 1, x ** 1.8));
+  return [mix(0.55, 1, t), mix(0.7, 1, t), mix(1.1, 1, t)].map((tint) => tint * mix(0.18, 1, x ** 1.8));
+};
+/**
+ * The light in the room at these levels: sky, sun, track, shelf and `wall`. The
+ * render has a strip under one shelf only, too little to see by, so as the room
+ * darkens `wall` lights the rest of the stock with it (the track's own light,
+ * kept to the shelves). With everything on it is nothing.
+ */
+const lightsAt = ([day, track, shelves]: Levels) => {
+  const strip = lamp(shelves);
+  const dark = (1 - lamp(track)[0]) * (1 - 0.8 * day);
+  return [skylight(day), sunlight(day), lamp(track), strip, strip.map((c) => c * 0.8 * dark)];
+};
+/** About how bright that is to look at. */
+const brightness = ([sky, sun, track, , wall]: number[][]) => 0.42 * sky[1] + 0.2 * sun[1] + 0.55 * track[1] + 0.35 * wall[1] + 0.03;
+const FULL_BRIGHTNESS = brightness(lightsAt([1, 1, 1]));
+/** The lens opens as the room darkens, as a camera's would. */
+const exposed = (levels: Levels) => {
+  const all = lightsAt(levels);
+  const open = Math.min(2.4, (FULL_BRIGHTNESS / brightness(all)) ** 0.45);
+  return all.map((light) => light.map((c) => c * open));
 };
 
 /** Where on the picture each light is taken hold of, from 0 to 1 across and down. */
@@ -51,6 +71,13 @@ function lightAt(x: number, y: number): number | null {
   if (x < 0.34) return 0;
   return x > 0.42 && x < 0.92 ? 2 : null;
 }
+
+/** A knob for each light, on the picture: how far down it is, and where it is at nothing and at full. */
+const KNOBS: { y: number; from: number; to: number }[] = [
+  { y: 0.5, from: 0.05, to: 0.3 },
+  { y: 0.12, from: 0.12, to: 0.6 },
+  { y: 0.58, from: 0.46, to: 0.9 },
+];
 
 /** The opening show: when, then the three lights. */
 const SHOW: [ms: number, ...Levels][] = [
@@ -100,13 +127,14 @@ function painter(canvas: HTMLCanvasElement, notes: Notes, images: HTMLImageEleme
     gl.uniform1i(gl.getUniformLocation(program, look ? "look" : PARTS[unit]), unit);
   });
   gl.uniform3fv(gl.getUniformLocation(program, "scale"), notes.look);
-  const gain = gl.getUniformLocation(program, "gain");
-  return (width: number, height: number, [day, track, shelves]: Levels) => {
+  const gain = gl.getUniformLocation(program, "gain"), shelving = gl.getUniformLocation(program, "wall");
+  return (width: number, height: number, levels: Levels) => {
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     gl.viewport(0, 0, width, height);
-    const strengths = [skylight(day), sunlight(day), lamp(track), lamp(shelves)];
-    gl.uniform3fv(gain, strengths.flatMap((colour, i) => colour.map((c) => c * notes.peaks[PARTS[i]])));
+    const lights = exposed(levels);
+    gl.uniform3fv(gain, PARTS.flatMap((part, i) => lights[i].map((c) => c * notes.peaks[part])));
+    gl.uniform3fv(shelving, lights[PARTS.length].map((c) => c * notes.peaks.track));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 }
@@ -131,6 +159,8 @@ export function LightRoom({ onOpen, onOff, kept, snapshot }: Props) {
   const room = useRef<{ go: (to: Levels, now?: boolean) => void; at: () => Levels; save: () => void } | null>(null);
   const [live, setLive] = useState(false);
   const [levels, setLevels] = useState<Levels>(FULL);
+  // Once a light has been moved on the picture itself, the knobs have said what they had to.
+  const [learnt, setLearnt] = useState(false);
   const off = useRef(onOff);
   useEffect(() => { off.current = onOff; }, [onOff]);
 
@@ -215,7 +245,7 @@ export function LightRoom({ onOpen, onOff, kept, snapshot }: Props) {
       sized.observe(host);
       signal.addEventListener("abort", () => sized.disconnect());
       draw();
-      host.append(canvas);
+      host.prepend(canvas);
       setLive(true);
 
       if (kept.current) go(kept.current);
@@ -293,18 +323,26 @@ export function LightRoom({ onOpen, onOff, kept, snapshot }: Props) {
           if (!drag.moved) {
             if (Math.hypot(by, y - drag.y) * width < 7) return;
             drag.moved = true;
+            if (drag.light !== null) setLearnt(true);
             e.currentTarget.setPointerCapture(e.pointerId);
           }
           if (drag.light === null) return;
-          // The whole way takes half the picture, or less where the edge is nearer.
-          const span = Math.min(0.5, Math.max(72 / width, by < 0 ? drag.x : 1 - drag.x));
+          // The knob stays under the finger, or gets there sooner where the edge is nearer.
+          const { from, to } = KNOBS[drag.light];
+          const span = Math.min(to - from, Math.max(72 / width, by < 0 ? drag.x : 1 - drag.x));
           set(drag.light, drag.from + by / span);
         }}
         onPointerUp={release}
         onPointerCancel={release}
-      />
+      >
+        <div className={styles.knobs} data-learnt={learnt} aria-hidden="true">
+          {KNOBS.map(({ y, from, to }, i) => (
+            <i key={LIGHTS[i]} style={{ top: `${y * 100}%`, left: `${mix(from, to, levels[i]) * 100}%` }} />
+          ))}
+        </div>
+      </div>
       <div className={styles.controls} data-live={live}>
-        <div className={styles.lights}>
+        <div className={styles.lights} role="group" aria-label="lights">
           {LIGHTS.map((name, i) => {
             const at = Math.round(levels[i] * 20) * 5;
             return (

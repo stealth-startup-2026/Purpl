@@ -15,6 +15,9 @@ const NOTHING: Yours = { kind: null, name: '' };
 /** The longest name kept. */
 export const NAME_LIMIT = 80;
 
+/** Where the contact form keeps its blanks in this tab (KEPT in useEnquiry.ts). It fills itself in from here. */
+const FORM = 'purpl:enquiry';
+
 /** What was last written, if the browser refused to store it. */
 let kept: string | null = null;
 let raw: string | null = null, parsed = NOTHING;
@@ -61,7 +64,20 @@ export function writeYours(change: Partial<Yours>) {
     // Private windows can refuse. The page still works, it just forgets sooner.
     kept = next;
   }
+  tellForm(change);
   listeners.forEach(listener => listener());
+}
+
+/** The contact form's "what" and "for" are the same two answers, so it opens with them. Its other blanks are left alone. */
+function tellForm({ kind, name }: Partial<Yours>) {
+  try {
+    const blanks = JSON.parse(window.sessionStorage.getItem(FORM) ?? '{}') ?? {};
+    if (kind) blanks.what = kind;
+    if (name !== undefined) blanks.who = name;
+    window.sessionStorage.setItem(FORM, JSON.stringify(blanks));
+  } catch {
+    // Then the form starts empty, as it always did.
+  }
 }
 
 function subscribe(listener: () => void) {

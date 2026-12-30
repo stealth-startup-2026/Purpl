@@ -50,15 +50,18 @@ export interface GalleryItem {
 /** The other side of a project's picture: what its owner got. */
 export interface Back {
   picture?: string;
-  /** Used under 1,024 px: a part of it, large enough to read. */
+  /** Used under 768 px, where the page is laid out `runPhone` wide. Taller than the sheet, which grows to show more of it. */
   phone?: string;
   alt?: string;
   /** The real thing, which takes over from the picture. Only sites that allow being shown inside another page. */
   run?: string;
-  /** The narrowest window it runs in. */
-  runFrom?: number;
-  /** How wide it is laid out before being scaled to fit. */
+  /** How many pages it goes through before it can be used. */
+  runLoads?: number;
+  /** How wide it is laid out before being scaled to fit. The pictures were taken at these widths, so nothing changes when it takes over. */
   runWidth?: number;
+  runPhone?: number;
+  /** The narrowest window with something to show on the back. */
+  from?: number;
   /** Large type instead of a picture. The words of the write-up. */
   facts?: string[];
 }
@@ -494,8 +497,8 @@ const projectsUnordered: Project[] = [
     back: {
       picture: "/projects/provolley/back.webp",
       phone: "/projects/provolley/back-phone.webp",
-      alt: "ProVolley team rankings and statistics table",
-      run: "https://provolley.com.au/teams",
+      alt: "ProVolley Women's Premier team page with its season record",
+      run: "https://provolley.com.au/teams/women-s-premier",
     },
     gallery: [
       { id: "01", alt: "ProVolley home page on desktop and phone", node: provolleyPreview },
@@ -1142,11 +1145,12 @@ const projectsUnordered: Project[] = [
     liveLabel: "visualiser.maxe.com.au",
     back: {
       picture: "/projects/maxe-visualiser/back.webp",
-      phone: "/projects/maxe-visualiser/back-phone.webp",
-      alt: "MAXe Visualiser parts list",
-      run: "https://visualiser.maxe.com.au",
-      runFrom: 1024,
-      runWidth: 1280,
+      alt: "MAXe Visualiser open on a boutique wall with shelves and hangrails",
+      // One of maxe.com.au's own ready-made layouts. This page sets it up, then opens the planner.
+      run: "https://visualiser.maxe.com.au/seed.html?layout=fashion-boutique-wall",
+      runLoads: 2,
+      // The planner needs a mouse and a wide window.
+      from: 1024,
     },
     gallery: [
       {

@@ -3,6 +3,11 @@
 .room[data-live='true']:is([data-over='day'], [data-over='track'], [data-over='shelves']) { cursor: ew-resize; }
 .room canvas { display: block; width: 100%; height: 100%; animation: arrive 200ms ease both; }
 @keyframes arrive { from { opacity: 0; } }
+/* The sliders' own knobs, on the lamps they belong to. They move with the light. */
+.knobs { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 300ms ease; }
+.room[data-live='true'] .knobs[data-learnt='false'] { opacity: 1; }
+.knobs i { position: absolute; width: 18px; height: 18px; margin: -9px; border: 2px solid #fff; border-radius: 50%; background: #310c5d; box-shadow: 0 1px 6px #1a0d2b66; }
+@media (hover: hover) { .room[data-live='true']:hover .knobs { opacity: 1; } }
 
 .controls { display: flex; align-items: center; gap: 24px; min-height: 48px; opacity: 0; transition: opacity 300ms ease; }
 .controls[data-live='true'] { opacity: 1; }
@@ -30,6 +35,11 @@
   .ends { gap: 28px; }
   .ends :is(button, a) { font-size: 15px; }
 }
-@media (max-width: 640px) { .controls { padding-inline: 18px; } }
+@media (max-width: 640px) { .knobs i { width: 14px; height: 14px; margin: -7px; } }
+/* On a phone "save" stands at the end of the sliders, not on a row of its own. */
+@media (max-width: 640px) {
+  .controls { flex-wrap: nowrap; align-items: flex-end; gap: 16px; padding-inline: 18px; }
+  .lights { flex-basis: 0; gap: 16px; }
+}
 @media (forced-colors: active) { .light input { appearance: auto; } }
-@media (prefers-reduced-motion: reduce) { .room canvas { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .room canvas { animation: none; } .knobs { transition: none; } }

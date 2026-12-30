@@ -66,7 +66,7 @@ export function ProjectGrid({ projects, open, art = projects.length }: { project
         [{ opacity: 0 }, { opacity: 1 }],
         { ...(lead ? appear : { delay: across.delay, duration: 1 }), easing: "ease-out", fill: "backwards" },
       );
-      if (extra) return [layer, drop, show, ...openOut(card, extra, 0, { ...across, easing, fill: "backwards" })];
+      if (extra) return [layer, slide, drop, show, ...openOut(card, extra, 0, { ...across, easing, fill: "backwards" })];
       if (!lead) return [layer, slide, drop, show];
       const sheet = card.animate(
         [{ opacity: 1 }, { opacity: 0 }],

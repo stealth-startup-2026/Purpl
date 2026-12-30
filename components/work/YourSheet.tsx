@@ -8,12 +8,18 @@ import type { PlaceAnswer } from "@/components/enquiry/b2/scene/place";
 import { EMPTY, KINDS, clean, isKind, labelOf } from "@/components/enquiry/b2/sentence";
 import { usePicture } from "@/components/enquiry/b2/usePicture";
 import { NAME_LIMIT, useYours, writeYours } from "@/lib/yours";
+import { GROW_MS, grow } from "./growFrom";
 import { ENTER_MS, useDialog } from "./useDialog";
+import { keepPicture } from "./yourPicture";
 import styles from "./YourSheet.module.css";
 
 const load = () => import("@/components/enquiry/b2/scene/place").then(({ loadPlace }) => loadPlace());
 /** How long after the last key a name counts as finished. The contact page waits as long. */
 const SETTLE = 900;
+/** How long the founders take over a building and its sign, and over a sign alone. */
+const BUILT = 5200, SIGNED = 1300;
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ownCard = () => document.querySelector<HTMLElement>("[data-yours-card]");
 
 /**
  * The last sheet in the folder, open: the visitor's own project. The founders'
@@ -36,13 +42,26 @@ export function YourSheet({ direct = false }: { direct?: boolean }) {
   const who = draft ?? yours.name;
   const settledWho = draft === null ? yours.name : rested;
 
+  // It always opens on the empty plot, and then they build what is already known.
+  const [begun, setBegun] = useState(false);
+  /** Goes up to have the place drawn once more, for its picture. */
+  const [again, setAgain] = useState(0);
   const answer = useMemo<PlaceAnswer>(
-    () => ({ typed: { ...EMPTY, what, who }, settled: { ...EMPTY, what, who: settledWho }, at, opened: false }),
-    [what, who, settledWho, at],
+    () => (begun ? { typed: { ...EMPTY, what, who }, settled: { ...EMPTY, what, who: settledWho }, at, opened: false }
+      : { typed: EMPTY, settled: EMPTY, at: null, opened: false }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `again` asks for the same answer anew
+    [begun, what, who, settledWho, at, again],
   );
   const { canvas, live, drag } = usePicture(load, answer);
+  useEffect(() => {
+    if (begun) return;
+    if (calm()) { setBegun(true); return; }
+    // Without the 3D the finished building is shown instead, so nobody is left with a plot.
+    const timer = window.setTimeout(() => setBegun(true), live ? 450 : 6000);
+    return () => window.clearTimeout(timer);
+  }, [begun, live]);
   // The still only follows the choice, and only downloads, while it can be seen.
-  const choice = what || "empty";
+  const choice = (begun && what) || "empty";
   const [still, setStill] = useState<string>(choice);
   if (!live && still !== choice) setStill(choice);
 
@@ -51,6 +70,30 @@ export function YourSheet({ direct = false }: { direct?: boolean }) {
     const timer = window.setTimeout(() => setRested(draft), SETTLE);
     return () => window.clearTimeout(timer);
   }, [draft]);
+
+  // The card keeps a picture of the finished place. Taken in the frame it is drawn in, right after it.
+  const changed = useRef({ what: "", at: 0 });
+  const taken = useRef("");
+  const takePicture = useRef(() => {});
+  useEffect(() => {
+    takePicture.current = () => {
+      if (!canvas.current || !live) return;
+      keepPicture(canvas.current, { kind: isKind(what) ? what : null, name: clean(who) });
+      taken.current = `${what} ${clean(who)}`;
+    };
+  });
+  useEffect(() => {
+    if (!live || !begun || !(what || settledWho)) return;
+    if (changed.current.what !== what) changed.current = { what, at: performance.now() };
+    const wait = calm() ? 100 : Math.max(SIGNED, BUILT - (performance.now() - changed.current.at));
+    const timer = window.setTimeout(() => setAgain((n) => n + 1), wait);
+    return () => window.clearTimeout(timer);
+  }, [live, begun, what, settledWho]);
+  useEffect(() => {
+    if (!again) return;
+    const frame = requestAnimationFrame(() => takePicture.current());
+    return () => cancelAnimationFrame(frame);
+  }, [again]);
 
   // Two 3D pictures never run together, and this one hands its graphics back when it closes.
   useEffect(() => holdPebble(), []);
@@ -64,17 +107,52 @@ export function YourSheet({ direct = false }: { direct?: boolean }) {
   }, [canvas]);
 
   // Two frames, so there is a first state to move from.
+  const place = useRef<HTMLDivElement>(null);
+  /** Out of its card, and later back into it. Null when there is no card to be seen, or no movement is wanted. */
+  const travel = useRef((way: "out" | "back") => {
+    const card = direct || calm() ? null : ownCard();
+    const art = card?.querySelector<HTMLElement>("[data-art]");
+    if (!panel.current || !place.current || !card || !art) return null;
+    const { top, bottom } = card.getBoundingClientRect();
+    if (bottom < 0 || top > window.innerHeight) return null;
+    return grow(panel.current, card, place.current, art, way);
+  });
   useEffect(() => {
+    let card: HTMLElement | null = null, timer = 0;
     let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => setVisible(true));
+      frame = requestAnimationFrame(() => {
+        setVisible(true);
+        const moving = travel.current("out");
+        // One shop on the screen, not two: it goes once the sheet lies over it. Unseen, not hidden, so it can take the focus back.
+        card = direct ? null : ownCard();
+        timer = window.setTimeout(() => { if (card) card.style.opacity = "0"; }, moving ? 120 : 0);
+      });
     });
-    return () => cancelAnimationFrame(frame);
-  }, []);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+      if (card) card.style.opacity = "";
+    };
+  }, [direct]);
 
-  const close = () => {
+  const closing = useRef(false);
+  const close = async () => {
+    if (closing.current) return;
+    closing.current = true;
     // On its own page (reloaded, or back from contact) the folder is not behind it, so open that.
-    if (direct) router.replace("/#folder-projects");
-    else router.back();
+    if (direct) { router.replace("/#folder-projects"); return; }
+    // Typed and closed at once: the sign goes with them, if the building is up.
+    if (live && begun && taken.current !== `${what} ${clean(who)}` && performance.now() - changed.current.at > BUILT - 700) {
+      setAgain((n) => n + 1);
+      await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    }
+    const back = travel.current("back");
+    if (back) {
+      setVisible(false);
+      window.setTimeout(() => ownCard()?.style.removeProperty("opacity"), GROW_MS * 0.66);
+      await back.finished.catch(() => {});
+    }
+    router.back();
   };
   const placed = useRef(false);
   useDialog({
@@ -86,13 +164,14 @@ export function YourSheet({ direct = false }: { direct?: boolean }) {
       placed.current = document.activeElement !== title.current;
       return title.current;
     },
-    home: () => document.querySelector<HTMLElement>("[data-yours-card]"),
+    home: ownCard,
     onEscape: close,
   });
 
   const type = (value: string) => {
     if (draft === null) setRested(yours.name);
     setDraft(value);
+    setBegun(true);
     setAt("who");
     writeYours({ name: clean(value) });
   };
@@ -104,6 +183,7 @@ export function YourSheet({ direct = false }: { direct?: boolean }) {
     <div
       className={styles.overlay}
       data-visible={visible}
+      data-from-card={!direct}
       style={{ transitionDuration: `${ENTER_MS}ms` }}
       onPointerDown={(e) => { outside.current = e.target === e.currentTarget; }}
       onClick={(e) => { if (outside.current && e.target === e.currentTarget) close(); }}
@@ -145,7 +225,7 @@ export function YourSheet({ direct = false }: { direct?: boolean }) {
                 ref={menu}
                 id="yours-kind"
                 value={what}
-                onChange={(e) => { if (isKind(e.target.value)) writeYours({ kind: e.target.value }); }}
+                onChange={(e) => { if (isKind(e.target.value)) { setBegun(true); writeYours({ kind: e.target.value }); } }}
                 onFocus={() => setAt("what")}
                 onBlur={() => setAt(null)}
               >
@@ -157,9 +237,9 @@ export function YourSheet({ direct = false }: { direct?: boolean }) {
             </span>
           </div>
         </div>
-        <div className={styles.place} data-live={live} aria-hidden="true" {...drag}>
+        <div ref={place} className={styles.place} data-live={live} aria-hidden="true" {...drag}>
           <picture>
-            <img src={`/lab/enquiry/b2/${still}-phone.webp`} alt="" className={styles.still} />
+            <img src={`/brand/yours/${still}.webp`} alt="" className={styles.still} />
           </picture>
           <canvas ref={canvas} className={styles.canvas} />
         </div>

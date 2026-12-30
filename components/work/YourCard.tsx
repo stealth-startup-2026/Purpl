@@ -4,30 +4,33 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { labelOf } from "@/components/enquiry/b2/sentence";
 import { useYours } from "@/lib/yours";
+import { usePictureOf } from "./yourPicture";
 import styles from "./YourCard.module.css";
 
 /**
- * The last sheet in the folder, closed. Blank until it has a name; then set like
- * the projects before it, at the same size. The pictures are the contact page's
- * own scene, drawn wide. `look` is the project card's own class, since the grid
+ * The last sheet in the folder, closed: the founders' empty plot, waiting. Once
+ * the visitor has been in, their own place as they left it, name and all. After
+ * a visit too short for that, the same building without its sign. `look` is the project card's own class, since the grid
  * and the list each have their own.
  */
 export function YourCard({ look, copy, style, art }: { look: string; copy: string; style?: CSSProperties; /** The other cards have their pictures. */ art: boolean }) {
-  const { kind, name } = useYours();
+  const yours = useYours();
+  const { kind, name } = yours;
+  const own = usePictureOf(yours);
+  const wish = labelOf(kind ?? "") || (name ? "something" : "");
   return (
-    <Link href="/yours" scroll={false} className={`${look} ${styles.card}`} style={style} data-cell data-tier="1" data-yours-card data-filled={Boolean(name)}>
-      <span className={styles.art}>
-        {name && art && (
+    <Link href="/yours" scroll={false} className={`${look} ${styles.card}`} style={style} data-cell data-tier="1" data-yours-card>
+      <span className={styles.art} data-art>
+        {art && (
           <picture>
-            <img src={`/brand/yours/${kind ?? "empty"}.webp`} alt="" />
+            <img src={own ?? `/brand/yours/${(name && kind) || "empty"}.webp`} alt="" />
           </picture>
         )}
       </span>
-      <span className={copy}>
-        <strong className={styles.name}>{name || "\u00a0"}</strong>
-        <small>{name ? <>i&rsquo;d like {labelOf(kind ?? "") || "something"}</> : "\u00a0"}</small>
+      <span className={`${copy} ${styles.copy}`}>
+        <strong className={styles.name}>{name || "yours"}</strong>
+        {wish && <small>i&rsquo;d like {wish}</small>}
       </span>
-      {!name && <span className={styles.word}>yours</span>}
     </Link>
   );
 }

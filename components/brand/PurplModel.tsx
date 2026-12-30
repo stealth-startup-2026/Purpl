@@ -17,7 +17,8 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
   const [face, setFace] = useState<Kind | null>(null);
   const step = (by: number) => {
     if (!blank) return;
-    const from = blank.kind ? KINDS.findIndex(({ kind }) => kind === blank.kind) : by > 0 ? -1 : 0;
+    const now = blank.kind ?? settings.current.shape;
+    const from = now ? KINDS.findIndex(({ kind }) => kind === now) : by > 0 ? -1 : 0;
     blank.choose(KINDS[(from + by + KINDS.length) % KINDS.length].kind);
   };
   const { host, settings, clay, status, morph, setMorph, folderOpen, setFolderOpen } = usePurplModel({ lockOpenMorph, onFolderBottomChange, clayEvents: blank && { onTap: () => step(1), onFace: setFace } });
@@ -112,7 +113,8 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
         }}
       >
         <div className={styles.hitArea} data-model-hit-area aria-hidden="true" />
-        <span ref={dragHint} className={styles.dragHint} aria-hidden="true">drag me</span>
+        {/* It still drags, but the first thing to do is press it. */}
+        {!blank && <span ref={dragHint} className={styles.dragHint} aria-hidden="true">drag me</span>}
       </div>
       {blank && <Blank chosen={blank.kind} onChoose={blank.choose} ready={ready} morph={morph} face={face} setShape={setShape} preload={preload} />}
       {showHint && (

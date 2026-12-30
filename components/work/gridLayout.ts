@@ -17,18 +17,18 @@ export function cellFor(place: number): Cell {
   return { gridColumn: place < 4 ? column + 1 : MIDDLE_OUT[column], gridRow: 1 + Math.floor(place / 4) };
 }
 
-/** Fourteen projects leave two for the last row, one either side of the visitor's own sheet. */
+/** Fourteen projects leave two for the last row, on its left, and the visitor's own sheet after them. */
 const sharesLastRow = (count: number) => count === 14;
 
 /** The same, when the visitor's own sheet follows this many projects. */
 export function cellBeforeYours(place: number, count: number): Cell {
   const cell = cellFor(place);
-  return sharesLastRow(count) && place >= 12 ? { ...cell, gridColumn: place === 12 ? 1 : 4 } : cell;
+  return sharesLastRow(count) && place >= 12 ? { ...cell, gridColumn: place - 11 } : cell;
 }
 
-/** The visitor's own sheet: two columns, in the middle of the last row. */
+/** The visitor's own sheet: two columns, last of all. */
 export function yoursCell(count: number): Cell {
-  return { gridColumn: '2 / span 2', gridRow: Math.ceil(count / 4) + (sharesLastRow(count) ? 0 : 1) };
+  return { gridColumn: '3 / span 2', gridRow: Math.ceil(count / 4) + (sharesLastRow(count) ? 0 : 1) };
 }
 
 /** 1 is the four leading projects, 2 the five after them, 3 the rest. */

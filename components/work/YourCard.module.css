@@ -1,19 +1,19 @@
-/* Two cells wide. The two classes beat the grid's and the list's own card,
-   whatever order styles load. */
-.card.card { display: flex; flex-direction: column; }
+/* Two cells wide: the words in one, the place in the other. The two classes beat
+   the grid's and the list's own card, whatever order styles load. */
+.card.card { display: flex; flex-direction: row-reverse; gap: 16px; }
 /* Its edges while it opens out (see openOut in gridLayout.ts). */
 .card::before { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1.5px var(--line); opacity: 0; pointer-events: none; }
-/* As tall as the pictures beside it. A long name may take some of its height. */
-.art { position: relative; flex: 0 1 auto; display: block; width: 100%; min-height: 0; aspect-ratio: 3.34; overflow: hidden; }
-.art::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px #310c5d12; pointer-events: none; }
+.art { position: relative; flex: 0 0 calc(50% - 8px); display: block; min-height: 0; overflow: hidden; }
 .art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
-.name { overflow-wrap: anywhere; }
-/* A blank sheet keeps the room for its picture and name, so it is the same size after. */
-.card[data-filled='false'] > :not(.word) { visibility: hidden; }
-.word { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-inter), sans-serif; font-size: 34px; font-weight: 450; letter-spacing: -.055em; line-height: 1.1; }
-.card:focus-visible .word { text-decoration: underline from-font; text-underline-position: from-font; }
-@media (hover: hover) { .card:hover .word { text-decoration: underline from-font; text-underline-position: from-font; } }
+.copy.copy { flex: 1; justify-content: flex-end; min-width: 0; padding: 0 0 4px 4px; }
+.copy.copy .name { font-size: clamp(26px, 2.6vw, 36px); font-weight: 450; letter-spacing: -.055em; line-height: 1.05; overflow-wrap: anywhere; }
+.copy.copy small { font-size: 14px; }
 
 /* The list, where its row is its own height. */
-@media (max-width: 1023px) { .card.card { grid-column: 1 / -1; } }
-@media (max-width: 640px) { .art { aspect-ratio: 2; } .word { font-size: 28px; } }
+@media (max-width: 1023px) { .card.card { grid-column: 1 / -1; padding: 12px; } .art { aspect-ratio: 1.2; } }
+@media (max-width: 640px) {
+  .card.card { flex-direction: column; gap: 0; padding: 8px 8px 0; }
+  .art { flex: none; width: 100%; aspect-ratio: 1.15; }
+  .copy.copy { padding: 12px 2px 14px; }
+  .copy.copy .name { font-size: 28px; }
+}

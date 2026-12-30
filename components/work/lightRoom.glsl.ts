@@ -19,6 +19,8 @@ in vec2 at;
 out vec4 colour;
 uniform sampler2D sky, sun, track, shelf, look;
 uniform vec3 gain[4];
+/** The lamps under the shelves, on the whole wall of stock: see \`wall\` in LightRoom.tsx. */
+uniform vec3 wall;
 /** Steps a side in the look, and the two numbers of its log scale. */
 uniform vec3 scale;
 
@@ -33,6 +35,13 @@ vec3 light(sampler2D part, vec3 strength, vec3 grain) {
   return pow(max(texture(part, at, -.6).rgb + grain, 0.), vec3(2.6)) * strength;
 }
 
+/** 1 on the wall of shelves, soft at its edges. It is seen from one side, so its top and foot slope. */
+float shelving() {
+  float along = (at.x - .43) / .475;
+  float top = mix(.2, .11, along), foot = mix(.73, .93, along);
+  return smoothstep(-.03, .03, along) * smoothstep(1.03, .97, along) * smoothstep(top - .02, top + .05, at.y) * smoothstep(foot + .02, foot - .05, at.y);
+}
+
 vec3 looked(vec3 v) {
   float n = scale.x;
   vec3 c = clamp(log2(1. + v * scale.y) / scale.z, 0., 1.) * (n - 1.);
@@ -44,7 +53,7 @@ vec3 looked(vec3 v) {
 void main() {
   vec2 p = gl_FragCoord.xy;
   vec3 grain = (vec3(hash(p), hash(p + 131.), hash(p + 277.)) - .5) / 128.;
-  vec3 room = light(sky, gain[0], grain) + light(sun, gain[1], grain) + light(track, gain[2], grain) + light(shelf, gain[3], grain);
+  vec3 room = light(sky, gain[0], grain) + light(sun, gain[1], grain) + light(track, gain[2] + wall * shelving(), grain) + light(shelf, gain[3], grain);
   vec3 c = looked(room);
   // The lens: corners a little darker, as in the published picture.
   vec2 from = at * 2. - 1.;

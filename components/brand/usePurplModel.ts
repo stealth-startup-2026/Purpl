@@ -415,11 +415,14 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       fill.position.set(1 - Math.sin(time * 0.28) * 1.5, -2, 3);
       if (model) {
         const ease = motion.matches ? 1 : 1 - Math.exp(-delta * 9);
-        displayedMorph = THREE.MathUtils.lerp(displayedMorph, THREE.MathUtils.smoothstep(settings.current.morph, 0, 1), ease);
+        const folded = THREE.MathUtils.lerp(displayedMorph, THREE.MathUtils.smoothstep(settings.current.morph, 0, 1), ease);
+        // With a shape to lose on the way, a quick scroll would skip the steps. So it never goes faster than they can be seen.
+        displayedMorph = clay && !motion.matches ? THREE.MathUtils.clamp(folded, displayedMorph - delta * 1.7, displayedMorph + delta * 1.7) : folded;
         const openTarget = settings.current.morph > 0.8 ? Number(settings.current.folderOpen) : 0;
         displayedOpen = THREE.MathUtils.lerp(displayedOpen, openTarget, ease);
+        const folder = clay?.folder(displayedMorph) ?? displayedMorph;
         model.traverse(child => {
-          if (child instanceof THREE.Mesh && child.morphTargetInfluences) child.morphTargetInfluences[0] = displayedMorph;
+          if (child instanceof THREE.Mesh && child.morphTargetInfluences) child.morphTargetInfluences[0] = folder;
         });
         details.visible = displayedMorph > 0.75;
         if (UPGRADES.base) {
@@ -453,7 +456,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
           (clay?.pose.yaw ?? 0) + yaw + displayedMorph * folderYaw,
           0,
         );
-        model.position.y = lift;
+        model.position.y = lift + (clay?.pose.up ?? 0);
         if (clay) model.position.z = clay.pose.back;
       }
       updateHitArea();

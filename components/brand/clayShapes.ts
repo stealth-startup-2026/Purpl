@@ -23,11 +23,13 @@ interface Shape {
   picture: { width: number; height: number; y: number; corner: number };
   /** The three buttons of a browser window, pressed into its top edge. */
   buttons: boolean;
+  /** Drawn this much larger, so the work on it can be read. A slab is thin where the pebble is round. */
+  zoom: number;
 }
 const SHAPES: Record<ShapeName, Shape> = {
-  window: { width: 1.9, height: 1.2, corner: 0.085, depth: 0.06, picture: { width: 1.8, height: 0.99, y: -0.055, corner: 0.035 }, buttons: true },
-  phone: { width: 0.72, height: 1.5, corner: 0.125, depth: 0.06, picture: { width: 0.654, height: 1.431, y: 0, corner: 0.093 }, buttons: false },
-  slab: { width: 1.9, height: 1.1, corner: 0.05, depth: 0.06, picture: { width: 1.82, height: 1.02, y: 0, corner: 0.02 }, buttons: false },
+  window: { width: 1.9, height: 1.2, corner: 0.085, depth: 0.06, picture: { width: 1.8, height: 0.99, y: -0.055, corner: 0.035 }, buttons: true, zoom: 1.36 },
+  phone: { width: 0.72, height: 1.5, corner: 0.125, depth: 0.06, picture: { width: 0.654, height: 1.431, y: 0, corner: 0.093 }, buttons: false, zoom: 1.26 },
+  slab: { width: 1.9, height: 1.1, corner: 0.05, depth: 0.06, picture: { width: 1.82, height: 1.02, y: 0, corner: 0.02 }, buttons: false, zoom: 1.36 },
 };
 const NAMES = Object.keys(SHAPES) as ShapeName[];
 const SHAPE_OF: Record<Kind, ShapeName | null> = {
@@ -99,6 +101,23 @@ class Settle {
   cut(value: number) { this.value = value; this.speed = 0; }
 }
 
+/** A knock that dies away: it goes past, comes back and stops. */
+class Knock {
+  value = 0;
+  private speed = 0;
+  step(delta: number) {
+    // Small steps, or a slow frame would throw it further than it was hit.
+    for (let left = delta; left > 0; left -= 1 / 240) {
+      const dt = Math.min(left, 1 / 240);
+      this.speed += (-340 * this.value - 17 * this.speed) * dt;
+      this.value += this.speed * dt;
+    }
+    return this.value;
+  }
+  hit(speed: number) { this.speed += speed; }
+  cut() { this.value = 0; this.speed = 0; }
+}
+
 export interface ClayFrame {
   delta: number;
   /** 0 is the pebble, 1 the folder. */
@@ -110,6 +129,9 @@ export interface ClayFrame {
   /** Reduced motion: no in-between. */
   cut: boolean;
 }
+
+/** How much of a shape is left as the page is scrolled: gone, and a pebble again, before the folder begins. */
+const leaving = (morph: number) => 1 - THREE.MathUtils.smoothstep(morph, 0.06, 0.42);
 
 /** The shapes, the picture on the clay's face, its give under a finger and its shadow. */
 export function createClay({ mesh, model, scene, renderer, onFace }: {
@@ -131,7 +153,7 @@ export function createClay({ mesh, model, scene, renderer, onFace }: {
   }
   mesh.updateMorphTargets();
 
-  const weights = NAMES.map(() => new Settle(9));
+  const weights = NAMES.map(() => new Settle(11));
   const boxes = NAMES.map(name => {
     const { width, height, depth } = SHAPES[name];
     return new THREE.Box3(new THREE.Vector3(-width / 2, -height / 2, -depth), new THREE.Vector3(width / 2, height / 2, depth));
@@ -196,10 +218,11 @@ export function createClay({ mesh, model, scene, renderer, onFace }: {
           color = mix(color, vec3(0.561, 0.376, 0.741), inDot);
           alpha = max(alpha, inDot);
         }
-        // The clay's own fine grain and the same slow light run over the picture.
+        // The same slow light runs over the picture.
         float grain = speck(floor(vPlace * 460.0)) - 0.5;
         float lit = 0.9 + 0.12 * max(dot(vNormalWorld, normalize(light)), 0.0);
-        gl_FragColor = vec4(color * lit * (1.0 + grain * 0.1), alpha);
+        // The grain stays on the clay: over a white page it looks like dirt.
+        gl_FragColor = vec4(color * lit * (1.0 + grain * 0.015), alpha);
       }`,
   });
   const face = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), faceMaterial);
@@ -248,10 +271,12 @@ export function createClay({ mesh, model, scene, renderer, onFace }: {
   /** What the clay is, or is on its way to. The old picture sinks in before it moves. */
   let current: Kind | null = null, faceUp: Kind | null = null;
   let shown = 0, squeezeFor = 0, seen = 0, warm = false;
-  const press = new Settle(11), squeeze = new Settle(13);
+  const press = new Settle(11), squeeze = new Settle(13), knock = new Knock();
+  /** On its way to a new shape, and so still to land. */
+  let flying = false;
   let pressed = false;
   const pressAt = new THREE.Vector2();
-  const pose = { pitch: 0, yaw: 0, back: 0 };
+  const pose = { pitch: 0, yaw: 0, back: 0, up: 0 };
   const tell = (kind: Kind | null) => { if (faceUp !== kind) { faceUp = kind; onFace(kind); } };
 
   return {
@@ -259,11 +284,20 @@ export function createClay({ mesh, model, scene, renderer, onFace }: {
     pose,
     press(x: number, y: number) { pressed = true; pressAt.set(x, y); },
     release() { pressed = false; },
+    /**
+     * How much of the folder there is at this point of the scroll. A shape has to
+     * lose its picture and round off into the pebble first, or the two shapes
+     * mix into a lump, so its folder starts later and catches up.
+     */
+    folder(morph: number) {
+      const formed = Math.min(1, weights.reduce((sum, { value }) => sum + value, 0));
+      return morph * THREE.MathUtils.lerp(1, THREE.MathUtils.smoothstep(morph, 0.34, 0.74), formed);
+    },
     /** Grows the pebble's box towards the shape's, for the part of the page that takes touches. */
     fit(box: THREE.Box3, morph: number) {
       weights.forEach(({ value }, i) => {
-        box.min.lerp(boxes[i].min, value * (1 - morph));
-        box.max.lerp(boxes[i].max, value * (1 - morph));
+        box.min.lerp(boxes[i].min, value * leaving(morph));
+        box.max.lerp(boxes[i].max, value * leaving(morph));
       });
     },
     update({ delta, morph, kind, lift, light, cut }: ClayFrame) {
@@ -272,18 +306,24 @@ export function createClay({ mesh, model, scene, renderer, onFace }: {
         // Between two windows only the picture changes, but the clay still gives.
         current = kind;
         squeezeFor = 0.13;
+        flying = true;
         if (cut) shown = 0;
       }
       const name = current && SHAPE_OF[current];
       weights.forEach((weight, i) => {
         const target = NAMES[i] === name ? 1 : 0;
         if (cut) weight.cut(target); else weight.step(target, delta);
-        mesh.morphTargetInfluences![first + i] = weight.value * (1 - morph);
+        mesh.morphTargetInfluences![first + i] = weight.value * leaving(morph);
       });
       const formed = name ? weights[NAMES.indexOf(name)].value : 0;
+      // It lands as it takes its shape: past its size by a few percent, and back.
+      if (flying && (name ? formed : 1 - Math.min(1, weights.reduce((sum, { value }) => sum + value, 0))) > 0.86) {
+        flying = false;
+        if (!cut) knock.hit(1);
+      }
       const picture = current && pictures.get(current);
       // Scrolling lets the picture sink back before the slab turns into the folder.
-      const folding = THREE.MathUtils.smoothstep(morph, 0.01, 0.16);
+      const folding = THREE.MathUtils.smoothstep(morph, 0.005, 0.1);
       const up = Boolean(name && picture && kind === current && formed > 0.94);
       if (cut) shown = up ? 1 : 0;
       else shown = THREE.MathUtils.clamp(shown + (up ? delta / 0.6 : -delta / 0.2), 0, 1);
@@ -309,14 +349,19 @@ export function createClay({ mesh, model, scene, renderer, onFace }: {
       squeezeFor = Math.max(0, squeezeFor - delta);
       const give = cut ? 0 : press.step(pressed ? 1 : 0, delta);
       const squash = cut ? 0 : squeeze.step(squeezeFor > 0 ? 1.6 : 0, delta) * (1 - morph);
+      if (cut) knock.cut(); else knock.step(delta);
+      const over = knock.value * leaving(morph);
       const spread = 1 / Math.sqrt(1 - 0.12 * give), widen = 1 / Math.sqrt(1 - 0.12 * squash);
-      model.scale.set(spread * widen, spread * (1 - 0.12 * squash), (1 - 0.12 * give) * widen);
-      const total = Math.min(1, weights.reduce((sum, { value }) => sum + value, 0)) * (1 - morph);
+      const total = Math.min(1, weights.reduce((sum, { value }) => sum + value, 0)) * leaving(morph);
+      const zoom = 1 + weights.reduce((sum, { value }, i) => sum + (SHAPES[NAMES[i]].zoom - 1) * value, 0) * leaving(morph);
+      model.scale.set(spread * widen, spread * (1 - 0.12 * squash), (1 - 0.12 * give) * widen).multiplyScalar(zoom * (1 + over));
       pose.yaw = POSE.yaw * total + pressAt.x * 0.07 * give;
       pose.pitch = POSE.pitch * total - pressAt.y * 0.07 * give;
 
       // Pushed away as it spreads, or it would seem to grow.
       pose.back = -0.22 * give;
+      // Down as it gathers itself, up as it lands.
+      pose.up = (over * 0.9 - squash * 0.035) * leaving(morph);
 
       // One soft shadow. It tightens and darkens as the clay floats down.
       seen = cut ? 1 : Math.min(1, seen + delta / 0.6);
@@ -324,14 +369,15 @@ export function createClay({ mesh, model, scene, renderer, onFace }: {
       let width = 1.5, depth = 0.95, height = 0;
       weights.forEach(({ value }, i) => {
         const shape = SHAPES[NAMES[i]];
-        width += (shape.width * 1.05 - 1.5) * value;
+        width += (shape.width * shape.zoom * 1.0 - 1.5) * value;
         depth += (0.6 - 0.95) * value;
-        height += (1 - shape.height / 2) * value;
+        height += (1 - (shape.height * shape.zoom) / 2) * value;
       });
-      const loose = 1 + lift * 2.4 + height * 0.25;
+      const high = lift + pose.up;
+      const loose = 1 + high * 2.4 + height * 0.25;
       shadow.scale.set(width * loose, depth * loose, 1);
       shadow.position.y = GROUND + height * 0.55;
-      shadowUniforms.strength.value = 0.3 * (1 - lift * 5) * (1 - height * 0.35) * seen * (1 - away);
+      shadowUniforms.strength.value = 0.3 * Math.max(0, 1 - high * 5) * (1 - height * 0.35) * seen * (1 - away);
       shadow.visible = shadowUniforms.strength.value > 0.002;
     },
     dispose() {

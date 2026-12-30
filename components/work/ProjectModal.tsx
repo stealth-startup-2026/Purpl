@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { X, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import { KIND_OF } from "@/lib/kinds";
 import { UPGRADES } from "@/lib/upgrades";
 import { cn } from "@/lib/utils";
+import { readYours, writeYours } from "@/lib/yours";
 import { YouTubeStage } from "./YouTubeStage";
 import { VideoStage } from "./VideoStage";
 import type { Levels } from "./LightRoom";
@@ -20,6 +21,12 @@ const TurnSheet = dynamic(() => import("./TurnSheet").then((m) => m.TurnSheet), 
 interface Props {
   project: Project | null;
   onClose: () => void;
+}
+
+/** How wide the window is, for the backs that need room. Nothing on the server. */
+function onResize(change: () => void) {
+  window.addEventListener("resize", change);
+  return () => window.removeEventListener("resize", change);
 }
 
 const EXIT_MS = 220;
@@ -45,6 +52,7 @@ export function ProjectModal({ project, onClose }: Props) {
   const lightKept = useRef<Levels | null>(null);
   // The live page on the back is open over the write-up.
   const [covered, setCovered] = useState(false);
+  const roomy = useSyncExternalStore(onResize, () => window.innerWidth >= (renderProject?.back?.from ?? 0), () => false);
   const lightSnapshot = useRef<(() => string | null) | null>(null);
 
   // Reset gallery slot when switching projects
@@ -173,7 +181,9 @@ export function ProjectModal({ project, onClose }: Props) {
     setActiveIdx(stills[(stillPos + dir + stills.length) % stills.length]);
   };
 
-  const back = UPGRADES.turn ? renderProject.back : undefined;
+  // The render with its lights gets the whole width of the window, for every slide, so nothing moves between them.
+  const wide = UPGRADES.light && renderProject.gallery.some((item) => item.stage === "light");
+  const back = UPGRADES.turn && roomy ? renderProject.back : undefined;
 
   const stage = (
     <div className={lit ? styles.lit : styles.stage} key={active.id} ref={stageRef}>
@@ -284,7 +294,7 @@ export function ProjectModal({ project, onClose }: Props) {
           </button>
         </header>
 
-        <div className={styles.body} ref={bodyRef} data-covered={covered || undefined}>
+        <div className={styles.body} ref={bodyRef} data-covered={covered || undefined} data-wide={wide || undefined}>
           <div className={styles.gallery}>
             {back ? (
               <div className={styles.turns} key={active.id}>
@@ -429,7 +439,12 @@ export function ProjectModal({ project, onClose }: Props) {
               )}
               {/* A plain link: a soft move to another page would leave this window up on top of it. */}
               {UPGRADES.turn && (
-                <a href={`/contact?what=${KIND_OF[renderProject.id] ?? "other"}`} className={styles.liveLink}>contact</a>
+                <a
+                  href={`/contact?what=${KIND_OF[renderProject.id] ?? "other"}`}
+                  // The form opens on this kind, unless they have already said what they would like.
+                  onClick={() => { if (!readYours().kind) writeYours({ kind: KIND_OF[renderProject.id] ?? "other" }); }}
+                  className={styles.liveLink}
+                >contact</a>
               )}
 
               {renderProject.legalLinks && renderProject.legalLinks.length > 0 && (
