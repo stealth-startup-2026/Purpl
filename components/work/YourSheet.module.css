@@ -1,0 +1,74 @@
+/* The same window as a project's (see ProjectModal.module.css), as narrow as the
+   picture is, so the place fills it from side to side at the shape of its stills. */
+.overlay { --bars: 218px; position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 24px; background: #310c5d26; opacity: 0; transition: opacity cubic-bezier(.16, 1, .3, 1); }
+.panel { position: relative; isolation: isolate; display: flex; flex-direction: column; width: min(100%, clamp(460px, (100dvh - 48px - var(--bars)) * 1.108, 760px)); max-height: calc(100dvh - 48px); overflow: hidden auto; overscroll-behavior: contain; background: #fff; color: #310c5d; font-family: var(--font-inter), sans-serif; opacity: 0; transform: translateY(14px); transition: opacity cubic-bezier(.16, 1, .3, 1), transform cubic-bezier(.16, 1, .3, 1); }
+.overlay[data-visible='true'], .overlay[data-visible='true'] .panel { opacity: 1; transform: none; }
+
+/* Above the picture, which may reach up beside it. */
+.header { position: relative; z-index: 1; flex: none; padding: 26px 76px 0 32px; }
+/* The title is a blank to fill in, with the rule of the site's other blanks. */
+.name { display: grid; font-size: clamp(30px, 4vw, 42px); font-weight: 450; letter-spacing: -.06em; line-height: 1.12; }
+.name::after { content: attr(data-words) ' '; visibility: hidden; }
+.name::after, .name textarea { grid-area: 1 / 1; min-width: 0; min-height: 1.12em; margin: 0; padding: 4px 0 6px; font: inherit; letter-spacing: inherit; line-height: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.name textarea { display: block; width: 100%; height: 100%; border: 0; border-bottom: 1px solid #a57fcb; border-radius: 0; outline: 0; background: transparent; color: inherit; resize: none; overflow: hidden; transition: border-color 180ms ease; }
+.name::after { border-bottom: 1px solid transparent; }
+.name textarea::placeholder { color: #9a88a8; opacity: 1; }
+.name textarea:hover { border-color: #310c5d; }
+.name textarea:focus { border-color: #310c5d; box-shadow: 0 1px 0 #310c5d; }
+
+.line { display: flex; align-items: baseline; gap: .28em; margin-top: 6px; font-size: 22px; font-weight: 450; letter-spacing: -.045em; line-height: 44px; white-space: nowrap; }
+.pick { display: grid; min-width: 0; }
+.pick select, .twin { grid-area: 1 / 1; height: 44px; }
+.pick select { width: 0; min-width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; appearance: none; cursor: pointer; }
+.pick select:has(option[value='']:checked) { color: #77618b; }
+.pick option { background: #fff; color: #310c5d; font-size: 16px; letter-spacing: 0; }
+/* The same words unseen, so the arrow and the rule can follow them. */
+.twin { position: relative; display: flex; align-items: center; pointer-events: none; }
+.twin i { visibility: hidden; font-style: normal; }
+.twin svg { flex: none; width: 20px; height: 20px; margin-left: 5px; color: #8f60bd; }
+.twin::after { content: ''; position: absolute; left: 0; right: 25px; bottom: 6px; border-bottom: 1px solid #a57fcb; transition: border-color 180ms ease; }
+.pick select:hover + .twin::after { border-color: #310c5d; }
+.pick select:focus-visible + .twin { outline: 2px solid #79529a; outline-offset: 1px; }
+
+/* The place stands on the foot of the sheet: its ground is the same purple, with nothing between them. */
+.place { position: relative; flex: 0 1 auto; width: 100%; min-height: 200px; aspect-ratio: 1.108; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.place[data-live='true'] { cursor: grab; }
+.place[data-held] { cursor: grabbing; }
+.still, .canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.still { object-fit: cover; object-position: 50% 100%; }
+.canvas { visibility: hidden; }
+.place[data-live='true'] .canvas { visibility: visible; }
+.place[data-live='true'] .still { visibility: hidden; }
+
+.foot { flex: none; display: flex; padding: 10px 32px 20px; background: #310c5d; }
+.foot a { display: flex; align-items: center; min-height: 52px; padding: 0 20px; background: #fff; color: #310c5d; font-size: 22px; font-weight: 450; letter-spacing: -.045em; text-decoration: none; }
+.foot a:active { opacity: .7; }
+.foot a:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+
+.close { position: absolute; z-index: 2; top: 0; right: 0; display: grid; place-items: center; width: 56px; height: 56px; border: 0; background: #fff; color: #705582; cursor: pointer; user-select: none; -webkit-user-select: none; transition: background 180ms ease, color 180ms ease; }
+.close:hover { background: #f6f2f8; color: #310c5d; }
+.close:focus-visible { outline: 2px solid #79529a; outline-offset: -6px; }
+.unseen { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* At the top of a phone, so the name goes up on the sign in sight of the keyboard. */
+@media (max-width: 640px) {
+  .overlay { align-items: flex-start; padding: 10px; }
+  .panel { width: 100%; max-height: calc(100dvh - 20px); }
+  .header { padding: 18px 60px 0 18px; }
+  .line { font-size: 20px; }
+  .place { aspect-ratio: 1; }
+  .foot { padding: 8px 18px 18px; }
+}
+/* A phone on its side: everything still fits, with the plot as wide as the sheet. */
+@media (max-height: 480px) {
+  .overlay { padding: 10px; }
+  .panel { max-height: calc(100dvh - 20px); }
+  .header { padding-top: 12px; }
+  .name { font-size: 26px; }
+  .line { margin-top: 0; }
+  .place { min-height: 140px; }
+  .foot { padding-block: 6px 12px; }
+}
+/* Fills are dropped in high contrast mode, so the button's edge has to be drawn. */
+@media (forced-colors: active) { .foot a { border: 1px solid; } }
+@media (prefers-reduced-motion: reduce) { .overlay, .panel, .panel * { transition: none !important; } }

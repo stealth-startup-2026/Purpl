@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { readHeroScrollRange } from './heroScroll';
+import { pebbleHeld } from './holdPebble';
 import { UPGRADES } from '@/lib/upgrades';
 import type { Kind } from '@/components/enquiry/b2/sentence';
 import type { Clay } from './clayShapes';
@@ -224,6 +225,8 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
         }
         folderBottomCallback.current(bottom);
       }
+      // A new size wipes the canvas, and nothing else would draw it again.
+      if (pebbleHeld()) renderer.render(scene, camera);
     };
     const observer = new ResizeObserver(resize);
     observer.observe(container);
@@ -364,7 +367,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
     renderer.setAnimationLoop(now => {
       const delta = Math.min((now - previous) / 1000, 0.05);
       previous = now;
-      if (document.hidden) return;
+      if (document.hidden || pebbleHeld()) return;
       if (lastFinish !== settings.current.finish) {
         lastFinish = settings.current.finish;
         const { label: _label, color, ...properties } = finishes[lastFinish];

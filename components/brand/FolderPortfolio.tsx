@@ -1,13 +1,14 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Kind } from '@/components/enquiry/b2/sentence';
 import { orderFor } from '@/lib/kinds';
 import { UPGRADES } from '@/lib/upgrades';
-import { writeYours } from '@/lib/yours';
+import { readYours, writeYours } from '@/lib/yours';
 import { cardLink, projects } from '@/components/work/projects';
-import { tierFor } from '@/components/work/gridLayout';
+import { openOut, tierFor } from '@/components/work/gridLayout';
 import { ProjectGrid } from '@/components/work/ProjectGrid';
 import { ProjectLinks } from '@/components/work/ProjectLinks';
 import { PurplModel } from './PurplModel';
@@ -17,6 +18,8 @@ import { heroScrollEnd } from './heroScroll';
 import { useHeroViewport } from './useHeroViewport';
 import { useLiveCards } from './useLiveCards';
 import styles from './FolderPortfolio.module.css';
+
+const YourCard = dynamic(() => import('@/components/work/YourCard').then(module => module.YourCard));
 
 // Wide screens open the folder into the project grid; narrower ones keep the
 // list. Matches the grid's media query in the CSS.
@@ -103,6 +106,13 @@ export function FolderPortfolio() {
     writeYours({ kind: next });
   }, []);
 
+  // The last sheet can change the choice too. The clay and the order follow once the folder has shut.
+  useEffect(() => {
+    if (!UPGRADES.yours || open) return;
+    const timer = window.setTimeout(() => setKind(now => readYours().kind ?? now), 650);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
   useLayoutEffect(() => {
     const anchor = scrollAnchor.current;
     if (!anchor || !intro.current) return;
@@ -166,10 +176,18 @@ export function FolderPortfolio() {
       ];
       // A cell taller than the first would show below it, so trim it to fit.
       const spare = Math.max(-1, box.height - lead.height);
+      const showing = cell.animate([{ opacity: 0 }, { opacity: 1 }], { delay: across.delay, duration: 1, fill: 'backwards' });
+      // The visitor's own sheet is two cards wide, so it opens out as the others part.
+      if (cell.hasAttribute('data-yours-card')) return [
+        layer,
+        showing,
+        cell.animate([{ transform: `translateY(${lead.top - box.top}px)` }, { transform: 'none' }], { ...down, easing, fill: 'backwards' }),
+        ...openOut(cell, (box.width - lead.width) / 2, Math.max(0, spare), { ...across, easing, fill: 'backwards' }),
+      ];
       return [
         layer,
         slide,
-        cell.animate([{ opacity: 0 }, { opacity: 1 }], { delay: across.delay, duration: 1, fill: 'backwards' }),
+        showing,
         cell.animate(
           [
             { transform: `translateY(${lead.top - box.top}px)`, clipPath: `inset(-1px -1px ${spare}px -1px)` },
@@ -214,7 +232,7 @@ export function FolderPortfolio() {
       <div className={styles.spill} data-open={open} inert={!open} aria-hidden={!open}>
         <div className={styles.spillClip}>
           <section id="folder-projects" className={styles.projects} aria-label="Our work">
-            {showGrid ? <ProjectGrid projects={work} open={open} art={art} /> : <div ref={list} className={styles.list}>
+            {showGrid ? <ProjectGrid projects={work} open={open} art={art} /> : <div ref={list} className={styles.list} data-yours={UPGRADES.yours} style={UPGRADES.yours ? { gridTemplateRows: `repeat(${Math.ceil(work.length / 2)}, 1fr)` } : undefined}>
               {work.map((project, index) => (
                 <Link
                   key={project.id}
@@ -234,6 +252,7 @@ export function FolderPortfolio() {
                   <span className={styles.arrow} aria-hidden="true">↗</span>
                 </Link>
               ))}
+              {UPGRADES.yours && <YourCard look={styles.card} copy={styles.copy} art={art >= projects.length} />}
             </div>}
           </section>
         </div>

@@ -21,6 +21,8 @@
    and a shared thin line whose purple is strongest at the top. Where two cells
    meet, the stronger colour lies on top. */
 .list { --zoom: 1.2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+/* The visitor's own sheet has the last row to itself, at its own height. */
+.list[data-yours='true'] { grid-auto-rows: auto; }
 .card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; gap: 0 20px; min-width: 0; margin: 0 1px 1px 0; padding: 12px 12px 0; background: #fff; box-shadow: 0 0 0 1px var(--line), inset 0 0 0 var(--inner, .5px) var(--line); color: #310c5d; opacity: 0; transition: opacity 220ms; }
 .spill [data-tier='1'] { --line: #310c5d; --inner: 1px; z-index: 2; }
 .spill [data-tier='2'] { --line: #8f60bd; z-index: 1; }

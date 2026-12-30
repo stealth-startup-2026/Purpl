@@ -1,11 +1,15 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
 import { cardLink, type Project } from "./projects";
 import { ProjectLinks } from "./ProjectLinks";
-import { cellFor, tierFor } from "./gridLayout";
+import { cellBeforeYours, cellFor, openOut, tierFor, yoursCell } from "./gridLayout";
+import { UPGRADES } from "@/lib/upgrades";
 import styles from "./ProjectGrid.module.css";
+
+const YourCard = dynamic(() => import("./YourCard").then((module) => module.YourCard));
 
 /**
  * Desktop view of the project folder: a flat, ruled grid with the best work
@@ -38,6 +42,8 @@ export function ProjectGrid({ projects, open, art = projects.length }: { project
     const easing = "cubic-bezier(.45,0,.15,1)";
     const drops = cards.flatMap(({ card, box }) => {
       const fromMiddle = box.left + box.width / 2 - middle;
+      // The visitor's own sheet is two cards wide, so it opens out as the stack parts.
+      const extra = card.hasAttribute("data-yours-card") ? box.width / 4 : 0;
       const outer = Math.abs(fromMiddle) > box.width;
       const left = fromMiddle < 0;
       const step = outer ? outerStep : 0;
@@ -60,6 +66,7 @@ export function ProjectGrid({ projects, open, art = projects.length }: { project
         [{ opacity: 0 }, { opacity: 1 }],
         { ...(lead ? appear : { delay: across.delay, duration: 1 }), easing: "ease-out", fill: "backwards" },
       );
+      if (extra) return [layer, drop, show, ...openOut(card, extra, 0, { ...across, easing, fill: "backwards" })];
       if (!lead) return [layer, slide, drop, show];
       const sheet = card.animate(
         [{ opacity: 1 }, { opacity: 0 }],
@@ -90,7 +97,7 @@ export function ProjectGrid({ projects, open, art = projects.length }: { project
               key={item.id}
               {...cardLink(item)}
               className={styles.card}
-              style={cellFor(index)}
+              style={UPGRADES.yours ? cellBeforeYours(index, projects.length) : cellFor(index)}
               data-card={item.id}
               data-tier={tierFor(index)}
             >
@@ -105,6 +112,7 @@ export function ProjectGrid({ projects, open, art = projects.length }: { project
             </Link>
           );
         })}
+        {UPGRADES.yours && <YourCard look={styles.card} copy={styles.copy} style={yoursCell(projects.length)} art={art >= projects.length} />}
       </div>
     </div>
   );

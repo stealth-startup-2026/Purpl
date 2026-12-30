@@ -1,0 +1,19 @@
+/* Two cells wide. The two classes beat the grid's and the list's own card,
+   whatever order styles load. */
+.card.card { display: flex; flex-direction: column; }
+/* Its edges while it opens out (see openOut in gridLayout.ts). */
+.card::before { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1.5px var(--line); opacity: 0; pointer-events: none; }
+/* As tall as the pictures beside it. A long name may take some of its height. */
+.art { position: relative; flex: 0 1 auto; display: block; width: 100%; min-height: 0; aspect-ratio: 3.34; overflow: hidden; }
+.art::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px #310c5d12; pointer-events: none; }
+.art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+.name { overflow-wrap: anywhere; }
+/* A blank sheet keeps the room for its picture and name, so it is the same size after. */
+.card[data-filled='false'] > :not(.word) { visibility: hidden; }
+.word { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-inter), sans-serif; font-size: 34px; font-weight: 450; letter-spacing: -.055em; line-height: 1.1; }
+.card:focus-visible .word { text-decoration: underline from-font; text-underline-position: from-font; }
+@media (hover: hover) { .card:hover .word { text-decoration: underline from-font; text-underline-position: from-font; } }
+
+/* The list, where its row is its own height. */
+@media (max-width: 1023px) { .card.card { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .art { aspect-ratio: 2; } .word { font-size: 28px; } }

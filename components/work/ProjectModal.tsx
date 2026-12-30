@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { YouTubeStage } from "./YouTubeStage";
 import { VideoStage } from "./VideoStage";
 import type { Project } from "./projects";
+import { ENTER_MS, useDialog } from "./useDialog";
 import styles from "./ProjectModal.module.css";
 
 interface Props {
@@ -14,7 +15,6 @@ interface Props {
   onClose: () => void;
 }
 
-const ENTER_MS = 320;
 const EXIT_MS = 220;
 const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 
@@ -31,13 +31,8 @@ export function ProjectModal({ project, onClose }: Props) {
   const [thumbScroll, setThumbScroll] = useState({ prev: false, next: false });
   const [moreBelow, setMoreBelow] = useState(false);
   const [fullImage, setFullImage] = useState<{ src: string; alt: string; width: number; height: number } | null>(null);
-  // The keyboard handler below is bound once per open; refs let it see the
-  // current lightbox state and gallery position without rebinding.
-  const expandedRef = useRef(false);
-  expandedRef.current = expanded;
   const stepRef = useRef<(dir: 1 | -1) => void>(() => {});
   const closeBtnRef = useRef<HTMLButtonElement>(null);
-  const previousFocus = useRef<HTMLElement | null>(null);
 
   // Reset gallery slot when switching projects
   useEffect(() => {
@@ -137,55 +132,19 @@ export function ProjectModal({ project, onClose }: Props) {
   }, [project]);
 
   // Focus, scroll lock, escape, focus trap
-  useEffect(() => {
-    if (!renderProject || !visible) return;
-    previousFocus.current = document.activeElement as HTMLElement | null;
-    const focusTimer = window.setTimeout(() => closeBtnRef.current?.focus(), ENTER_MS);
-    const prevOverflow = document.body.style.overflow;
-    const prevRootOverflow = document.documentElement.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
-
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        // Escape steps back one layer: full-size view first, then the modal.
-        if (expandedRef.current) setExpanded(false);
-        else onClose();
-        return;
-      }
-      if (expandedRef.current && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
-        e.preventDefault();
-        stepRef.current(e.key === "ArrowLeft" ? -1 : 1);
-        return;
-      }
-      const trap = expandedRef.current ? lightboxRef.current : dialogRef.current;
-      if (e.key === "Tab" && trap) {
-        const focusables = trap.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), iframe, video[controls], [tabindex]:not([tabindex="-1"])',
-        );
-        if (focusables.length === 0) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    }
-
-    document.addEventListener("keydown", onKey);
-    return () => {
-      window.clearTimeout(focusTimer);
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
-      document.documentElement.style.overflow = prevRootOverflow;
-      previousFocus.current?.focus({ preventScroll: true });
-    };
-  }, [renderProject, visible, onClose]);
+  useDialog({
+    open: Boolean(renderProject && visible),
+    trap: () => (expanded ? lightboxRef.current : dialogRef.current),
+    first: () => closeBtnRef.current,
+    // Escape steps back one layer: full-size view first, then the modal.
+    onEscape: () => (expanded ? setExpanded(false) : onClose()),
+    onKey: (e) => {
+      if (!expanded || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return false;
+      e.preventDefault();
+      stepRef.current(e.key === "ArrowLeft" ? -1 : 1);
+      return true;
+    },
+  });
 
   if (!renderProject) return null;
   const active = renderProject.gallery[activeIdx] ?? renderProject.gallery[0];
