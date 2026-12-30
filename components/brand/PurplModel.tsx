@@ -95,10 +95,17 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
         className={styles.canvas}
         tabIndex={0}
         role="button"
-        aria-label={isFolder ? `${folderOpen ? 'Close' : 'Open'} project folder. Drag to rotate.` : `Purpl logo${blank?.kind ? `, now ${labelOf(blank.kind)}` : ''}. Scroll or press Enter to form a folder. ${blank ? 'Left and right arrow keys change what it is. ' : ''}Drag to rotate.`}
+        aria-label={isFolder ? `${folderOpen ? 'Close' : 'Open'} project folder. Drag to rotate.` : `Purpl logo${blank?.kind ? `, now ${labelOf(blank.kind)}` : ''}. Scroll or press Enter to form a folder. ${blank ? 'Left and right arrow keys change what it is. ' : ''}${UPGRADES.room && face.kind === 'planner' ? 'Shift and arrow keys move the chair, Shift and Enter turns it. ' : ''}Drag to rotate.`}
         aria-expanded={isFolder ? folderOpen : undefined}
         aria-controls={controls}
         onKeyDown={event => {
+          // On the planner, shift makes a key the chair's.
+          const told = UPGRADES.room && blank && event.shiftKey && morph < 0.1 ? clay.current?.key(event.key) ?? null : null;
+          if (told !== null) {
+            event.preventDefault();
+            setSaid(told);
+            return;
+          }
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
             settings.current.manualMorph = true;

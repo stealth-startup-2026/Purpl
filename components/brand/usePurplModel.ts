@@ -272,7 +272,14 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
     let drag = false, lastX = 0, lastY = 0, downX = 0, downY = 0;
     let pointer: number | null = null;
     let moved = false;
+    /** The hand has something on the clay, and not the clay. */
+    let holding = false;
     const raycaster = new THREE.Raycaster();
+    const aim = (event: PointerEvent) => {
+      const whole = container.getBoundingClientRect();
+      raycaster.setFromCamera(new THREE.Vector2((event.clientX - whole.left) / whole.width * 2 - 1, -(event.clientY - whole.top) / whole.height * 2 + 1), camera);
+      return raycaster.ray;
+    };
     const onModel = (event: PointerEvent) => {
       if (!model) return false;
       const rect = container.getBoundingClientRect();
@@ -294,14 +301,23 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       dragSamples.push({ x: event.clientX, y: event.clientY, time: event.timeStamp });
       downX = event.clientX; downY = event.clientY;
       if (clay && displayedMorph < 0.1) {
-        const whole = container.getBoundingClientRect(), rect = (hitArea ?? container).getBoundingClientRect();
-        raycaster.setFromCamera(new THREE.Vector2((event.clientX - whole.left) / whole.width * 2 - 1, -(event.clientY - whole.top) / whole.height * 2 + 1), camera);
-        landed = clay.hit(raycaster.ray);
-        clay.press((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1, landed);
+        const rect = (hitArea ?? container).getBoundingClientRect(), ray = aim(event);
+        holding = clay.grab(ray);
+        if (holding) drag = false;
+        else {
+          landed = clay.hit(ray);
+          clay.press((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1, landed);
+        }
       }
       container.setPointerCapture(event.pointerId);
     };
     const move = (event: PointerEvent) => {
+      if (holding && event.pointerId === pointer) {
+        moved ||= Math.hypot(event.clientX - downX, event.clientY - downY) >= 7;
+        if (moved) clay?.slide(aim(event));
+        return;
+      }
+      if (UPGRADES.room && pointer === null && event.pointerType === 'mouse') clay?.hover(aim(event));
       if (!drag || event.pointerId !== pointer) return;
       moved ||= Math.hypot(event.clientX - downX, event.clientY - downY) >= 7;
       if (moved) clay?.release();
@@ -315,6 +331,13 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       if (event.pointerId !== pointer) return;
       if (event.type === 'lostpointercapture'
         && (event.target !== container || container.hasPointerCapture(event.pointerId))) return;
+      if (holding) {
+        holding = false;
+        pointer = null;
+        if (container.hasPointerCapture(event.pointerId)) container.releasePointerCapture(event.pointerId);
+        clay?.drop(event.type === 'pointerup' && !moved);
+        return;
+      }
       const isClick = drag && !moved && Math.hypot(event.clientX - downX, event.clientY - downY) < 7;
       pointer = null;
       drag = false;
@@ -353,6 +376,8 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
     container.addEventListener('pointerdown', down);
     container.addEventListener('pointermove', move);
     container.addEventListener('pointerup', up);
+    const left = () => { clay?.hover(null); };
+    container.addEventListener('pointerleave', left);
     container.addEventListener('pointercancel', up);
     container.addEventListener('lostpointercapture', up);
     const returnOnScroll = () => {
@@ -523,6 +548,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       container.removeEventListener('pointerdown', down);
       container.removeEventListener('pointermove', move);
       container.removeEventListener('pointerup', up);
+      container.removeEventListener('pointerleave', left);
       container.removeEventListener('pointercancel', up);
       container.removeEventListener('lostpointercapture', up);
       window.removeEventListener('scroll', returnOnScroll);

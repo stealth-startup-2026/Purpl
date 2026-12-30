@@ -33,6 +33,14 @@ interface Part {
   reach: THREE.Box3;
   /** `time` runs from the moment the clay has its shape. `away` goes from 0 to 1. */
   update(frame: PropsFrame, time: number, away: number): void;
+  /** What a visitor can do with it, if anything. Rays are in the model's own axes. */
+  grab?(ray: THREE.Ray): boolean;
+  slide?(ray: THREE.Ray): void;
+  /** Let go, after a tap or a drag. */
+  drop?(tap: boolean): void;
+  hover?(ray: THREE.Ray | null): void;
+  /** A key held with shift. Gives back what a screen reader should say, or null if the key is not for it. */
+  key?(name: string): string | null;
   dispose(): void;
 }
 interface Scenery {
@@ -304,10 +312,228 @@ function camera(): Part {
   };
 }
 
+/**
+ * The room: a floor folds down out of the slab, which is its wall. `top` is the height of the floor, `long` how far
+ * it comes out from the middle of the wall. The grid is `across` by `deep` squares, and starts clear of the wall.
+ */
+const ROOM = { half: 0.95, top: -0.505, long: 0.61, thick: 0.06, across: 6, deep: 2, square: { x: 0.3, z: 0.25 }, back: 0.085 };
+/** In seconds, from the moment the clay has its shape. */
+const PLAN = { fall: 0.28, score: 0.24, scored: 0.54, chair: 0.5, land: 0.68, turn: 0.7 };
+/** Where the visitor left the chair. Kept while the page is open, and sent nowhere. `turn` counts quarters. */
+const seat = { column: ROOM.across - 1, row: ROOM.deep - 1, turn: 0 };
+const columnAt = (column: number) => (column + 0.5 - ROOM.across / 2) * ROOM.square.x;
+const rowAt = (row: number) => ROOM.back + (row + 0.5) * ROOM.square.z;
+const FACING = ['front', 'right', 'back', 'left'];
+
+/** The planner's armchair from the contact page. A facet is given its tone as it is cut, so it is cut four times, once for each quarter it can be turned: `tone0` to `tone3`. */
+function armchair() {
+  /** [height, half its width, half its depth, how much is cut off its corners, how far back it leans], from the foot up. */
+  type Ring = readonly [number, number, number, number, number?];
+  const PIECES: { x: number; z: number; rings: readonly Ring[]; ramp: Ramp }[] = [
+    ...[-0.1, 0.1].flatMap(x => [-0.085, 0.085].map(z => ({ x, z, rings: [[0, 0.011, 0.011, 0.003], [0.04, 0.017, 0.017, 0.003]] as Ring[], ramp: INK }))),
+    { x: 0, z: 0, rings: [[0.035, 0.115, 0.108, 0.01], [0.09, 0.115, 0.108, 0.01]], ramp: STONE },
+    { x: 0, z: 0.016, rings: [[0.08, 0.088, 0.094, 0.012], [0.112, 0.09, 0.1, 0.014], [0.13, 0.078, 0.086, 0.014]], ramp: LILAC },
+    { x: 0, z: -0.088, rings: [[0.06, 0.115, 0.03, 0.01], [0.235, 0.118, 0.028, 0.014, 0.022], [0.265, 0.098, 0.018, 0.01, 0.026]], ramp: LILAC },
+    ...[-0.115, 0.115].map(x => ({ x, z: 0, rings: [[0.03, 0.024, 0.114, 0.008], [0.155, 0.026, 0.118, 0.01], [0.172, 0.018, 0.108, 0.008]] as Ring[], ramp: STONE })),
+    { x: 0, z: -0.038, rings: [[0.126, 0.052, 0.016, 0.008], [0.165, 0.062, 0.022, 0.012, 0.006], [0.212, 0.05, 0.012, 0.008, 0.016]], ramp: PURPLE },
+  ];
+  const at: number[] = [], tones: number[][] = [[], [], [], []];
+  tones.forEach((tone, quarter) => PIECES.forEach(({ x, z, rings, ramp }) => {
+    const cut = solid(loft(rings.map(([y, w, d, c, lean = 0]) => ([[w - c, d], [w, d - c], [w, c - d], [w - c, -d], [c - w, -d], [-w, c - d], [-w, d - c], [c - w, d]] as const)
+      .map(([a, b]) => vec(x + a, y, z + b - lean).applyAxisAngle(THREE.Object3D.DEFAULT_UP, quarter * Math.PI / 2)))), ramp).children[0] as THREE.Mesh;
+    tone.push(...cut.geometry.attributes.color.array);
+    if (!quarter) at.push(...cut.geometry.attributes.position.array);
+    cut.geometry.dispose(); (cut.material as THREE.Material).dispose();
+  }));
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  tones.forEach((tone, i) => geometry.setAttribute(`tone${i}`, new THREE.Float32BufferAttribute(tone, 3)));
+  /** How much of each of the four it shows, so the light stays where it is while the chair turns. */
+  const lit = { value: new THREE.Vector4(1, 0, 0, 0) };
+  const material = new THREE.ShaderMaterial({
+    uniforms: { lit },
+    side: THREE.DoubleSide,
+    vertexShader: `
+      attribute vec3 tone0, tone1, tone2, tone3;
+      uniform vec4 lit;
+      varying vec3 vTone;
+      void main() {
+        vTone = tone0 * lit.x + tone1 * lit.y + tone2 * lit.z + tone3 * lit.w;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: CUT_GLSL,
+  });
+  return { mesh: new THREE.Mesh(geometry, material), lit };
+}
+
+function room({ mesh }: Scenery): Part {
+  const { half, top, long, thick, across, deep, square, back } = ROOM, squares = across * deep;
+  const group = new THREE.Group(), hinge = new THREE.Group(), chair = armchair();
+  // Folded, it stands inside the wall with its upper side to the back.
+  const slab = pad(half * 2, long, 0.05, thick, 0.014).rotateY(Math.PI).translate(0, long / 2, -thick / 2);
+  const uniforms = {
+    /** How far out from the wall the grid is scored. */
+    scored: { value: 0 },
+    /** How far each square is filled. */
+    filled: { value: new Array<number>(squares).fill(0) },
+    /** Where the chair is, how high, and how large, for its shadow. */
+    chairAt: { value: new THREE.Vector4() },
+  };
+  const clay = (mesh.material as THREE.MeshPhysicalMaterial).clone();
+  clay.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = `varying vec3 vClayPosition;\n${shader.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvClayPosition = position;');
+    shader.fragmentShader = `uniform float scored;\nuniform float filled[${squares}];\nuniform vec4 chairAt;\nvarying vec3 vClayPosition;\n${shader.fragmentShader}`
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${GRAIN_GLSL}`)
+      // After the light and the tone mapping, so the lines are the page's own purple.
+      .replace('#include <colorspace_fragment>', `#include <colorspace_fragment>
+        if (vClayPosition.z < ${(-thick / 2 + 0.006).toFixed(4)}) {
+          vec2 on = vClayPosition.xy, size = vec2(${square.x.toFixed(3)}, ${square.z.toFixed(3)});
+          vec2 grid = (on - vec2(${(-across * square.x / 2).toFixed(4)}, ${back.toFixed(4)})) / size;
+          vec2 cell = clamp(floor(grid), vec2(0.0), vec2(${across - 1}.0, ${deep - 1}.0)), soft = max(fwidth(on), 0.0001);
+          vec2 inCell = abs((grid - cell - 0.5) * size), room = size * 0.5 - inCell;
+          // Tiled, like the floor on the contact page: every second square is a paler clay.
+          float laid = step(abs(grid.x - ${across / 2}.0), ${across / 2}.0) * step(abs(grid.y - ${deep / 2}.0), ${deep / 2}.0) * smoothstep(0.0, 0.03, scored - on.y);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.647, 0.498, 0.796), 0.3 * laid * mod(cell.x + cell.y, 2.0));
+          // A filled square grows from its middle, just inside its lines.
+          float fill = filled[int(cell.y) * ${across} + int(cell.x)];
+          vec2 short1 = size * 0.5 * fill - 0.012 - inCell;
+          vec2 full = clamp(short1 / soft + 0.5, 0.0, 1.0);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.647, 0.498, 0.796), full.x * full.y * 0.92);
+          // Each line is a cut in the clay: pale, with its far lip in the shade.
+          vec2 wide = max(vec2(0.0036), soft * 0.55);
+          vec2 cut = 1.0 - smoothstep(wide - soft * 0.5, wide + soft * 0.5, abs(room));
+          vec2 past = abs(on - vec2(0.0, ${(back + deep * square.z / 2).toFixed(4)})) - vec2(${across}.0, ${deep}.0) * size * 0.5;
+          float inside = step(max(past.x - wide.x, past.y - wide.y), 0.0) * smoothstep(0.0, 0.03, scored - on.y);
+          vec2 lip = 1.0 - smoothstep(wide, wide + 0.012, abs(room));
+          gl_FragColor.rgb *= 1.0 - 0.35 * max(lip.x, lip.y) * inside;
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.647, 0.498, 0.796), max(cut.x, cut.y) * inside);
+          // Dark in the corner under the wall, and under the chair.
+          gl_FragColor.rgb *= 1.0 - 0.5 * exp(-max(on.y - 0.06, 0.0) * 26.0);
+          float blur = 0.03 + chairAt.z * 0.35;
+          vec2 off = max(abs(on - chairAt.xy - vec2(0.012, 0.006) * (1.0 + chairAt.z * 14.0)) - 0.08 * chairAt.w, 0.0);
+          gl_FragColor.rgb *= 1.0 - vec3(0.5, 0.56, 0.36) * chairAt.w * (0.03 / blur) * exp(-dot(off, off) / (blur * blur));
+        }`);
+  };
+  clay.customProgramCacheKey = () => 'room-floor';
+  const floor = new THREE.Mesh(slab, clay);
+  hinge.position.y = top - thick / 2;
+  hinge.add(floor);
+  group.add(hinge, chair.mesh);
+
+  /** It is a little loose on its square, and in its turn. */
+  const x = new Knock(620, 38), z = new Knock(620, 38), turn = new Knock(760, 42), up = new Knock(520, 34), thud = new Knock(900, 26), bounce = new Knock(700, 24);
+  /** Where the hand has it, or null, and from where on it that hand holds it. */
+  let hand: THREE.Vector2 | null = null, over = false, landed = false, down = false, tilt = 0;
+  const grip = new THREE.Vector3(), at = new THREE.Vector3(), body = new THREE.Box3();
+  const home = () => { x.cut(columnAt(seat.column)); z.cut(rowAt(seat.row)); turn.cut(seat.turn - 1); up.cut(); thud.cut(); bounce.cut(); hand = null; over = landed = down = false; };
+  home();
+  const box = () => body.set(vec(x.value - 0.17, top - 0.03, z.value - 0.15), vec(x.value + 0.17, top + 0.3, z.value + 0.15));
+  /** Where the ray is over the floor, at the height it took hold of the chair. Above the back wall, or past the front, it stays on the nearest row. */
+  const onFloor = ({ origin, direction }: THREE.Ray, height: number, dz: number) => {
+    const near = rowAt(0), far = rowAt(deep - 1), steep = direction.y < -0.02;
+    const deepAt = steep ? origin.z + direction.z * (height - origin.y) / direction.y + dz : -9;
+    const held = THREE.MathUtils.clamp(deepAt, near, far);
+    return new THREE.Vector2(origin.x + direction.x * (held - dz - origin.z) / Math.min(direction.z, -0.05), held);
+  };
+  const place = (px: number, pz: number) => {
+    seat.column = THREE.MathUtils.clamp(Math.round((px - columnAt(0)) / square.x), 0, across - 1);
+    seat.row = THREE.MathUtils.clamp(Math.round((pz - rowAt(0)) / square.z), 0, deep - 1);
+  };
+  const { smoothstep } = THREE.MathUtils;
+  return {
+    group,
+    reach: new THREE.Box3(vec(-half, top - thick, 0), vec(half, top + 0.02, long)),
+    update({ delta, cut }, time, away) {
+      if (away >= 1) { home(); uniforms.filled.value.fill(0); return; }
+      const stay = 1 - smoothstep(away, 0.25, 1), now = cut ? 9 : time;
+      if (away > 0) hand = null;
+
+      // It falls open, and gives once where it lands.
+      const fallen = Math.min(1, now / PLAN.fall);
+      if (fallen >= 1 && !down) { down = true; if (!cut) bounce.hit(1.5); }
+      if (cut) bounce.cut(); else bounce.step(delta);
+      const open = Math.min(1, fallen * fallen * (1 - Math.abs(bounce.value))) * stay;
+      hinge.rotation.x = open * Math.PI / 2;
+      // It turns on the wall's front edge, or a strip of the picture would show under it, and then slides home beneath the wall.
+      hinge.position.z = 0.055 * smoothstep(open, 0, 0.12) * (1 - smoothstep(open, 0.6, 1));
+      // Inside the clay it is narrower, or it would show past the round corners.
+      const out = smoothstep(open, 0, 0.3);
+      hinge.scale.set(0.97 + 0.03 * out, 0.9 + 0.1 * out, 1);
+      uniforms.scored.value = now < PLAN.score ? 0 : (long + 0.04) * Math.min(1, (now - PLAN.score) / (PLAN.scored - PLAN.score));
+
+      // The chair drops in, stops, and turns to its place.
+      const drop = THREE.MathUtils.clamp((now - PLAN.chair) / (PLAN.land - PLAN.chair), 0, 1);
+      if (drop >= 1 && !landed) { landed = true; if (!cut) thud.hit(2.2); }
+      const toX = hand ? hand.x : columnAt(seat.column), toZ = hand ? hand.y : rowAt(seat.row), toTurn = now > PLAN.turn ? seat.turn : seat.turn - 1;
+      const before = x.value;
+      if (cut) { x.cut(toX); z.cut(toZ); turn.cut(toTurn); up.cut(); thud.cut(); }
+      else {
+        x.step(delta, toX); z.step(delta, toZ); turn.step(delta, toTurn); thud.step(delta);
+        up.step(delta, hand ? 0.05 : over ? 0.014 : 0);
+      }
+      // It hangs back a little as it is pulled along.
+      const pull = cut || !delta ? 0 : THREE.MathUtils.clamp((x.value - before) / delta * 0.07, -0.2, 0.2);
+      tilt += (pull - tilt) * (1 - Math.exp(-delta * 16));
+      const high = Math.max(0, up.value) + 0.35 * (1 - drop * drop);
+      const size = smoothstep(now, PLAN.chair, PLAN.chair + 0.07) * (1 - smoothstep(away, 0, 0.35)), squash = THREE.MathUtils.clamp(thud.value, -0.1, 0.14);
+      chair.mesh.visible = size > 0;
+      chair.mesh.position.set(x.value, top + high, z.value);
+      chair.mesh.rotation.set(0, turn.value * Math.PI / 2, tilt, 'ZYX');
+      chair.mesh.scale.set(1 + squash * 0.5, 1 - squash, 1 + squash * 0.5).multiplyScalar(size * 0.92);
+      const quarter = THREE.MathUtils.euclideanModulo(turn.value, 4), first = Math.floor(quarter) % 4, part = quarter - Math.floor(quarter);
+      chair.lit.value.set(0, 0, 0, 0).setComponent(first, 1 - part);
+      chair.lit.value.setComponent((first + 1) % 4, part);
+      uniforms.chairAt.value.set(x.value, z.value, high, size);
+      const mine = seat.row * across + seat.column, filled = uniforms.filled.value;
+      for (let i = 0; i < squares; i++) {
+        const to = i === mine && now > PLAN.turn && away <= 0 ? 1 : 0;
+        filled[i] = cut ? to : filled[i] + (to - filled[i]) * (1 - Math.exp(-delta * 18));
+      }
+    },
+    grab(ray) {
+      // Not from behind, where the wall is in front of it.
+      if (!landed || ray.direction.z > -0.2 || !ray.intersectBox(box(), at)) return false;
+      grip.set(0, THREE.MathUtils.clamp(at.y, top, top + 0.24), 0);
+      const from = onFloor(ray, grip.y, 0);
+      // Taken anywhere on it, it must not jump to the hand.
+      grip.z = z.value - from.y;
+      grip.x = x.value - onFloor(ray, grip.y, grip.z).x;
+      hand = new THREE.Vector2(x.value, z.value);
+      return true;
+    },
+    slide(ray) {
+      if (!hand || ray.direction.z > -0.05) return;
+      hand.copy(onFloor(ray, grip.y, grip.z));
+      hand.x = THREE.MathUtils.clamp(hand.x + grip.x, columnAt(0) - 0.05, columnAt(across - 1) + 0.05);
+      place(hand.x, hand.y);
+    },
+    drop(tap) {
+      if (!hand) return;
+      hand = null;
+      thud.hit(1);
+      if (tap) seat.turn += 1;
+    },
+    hover(ray) { over = Boolean(ray && landed && ray.direction.z < -0.2 && ray.intersectsBox(box())); },
+    key(name) {
+      const by = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[name];
+      if (!by && name !== 'Enter') return null;
+      if (by) {
+        seat.column = THREE.MathUtils.clamp(seat.column + by[0], 0, across - 1);
+        seat.row = THREE.MathUtils.clamp(seat.row + by[1], 0, deep - 1);
+      } else seat.turn += 1;
+      up.hit(1.1);
+      return by ? `chair, ${seat.column + 1} across, ${seat.row ? 'front' : 'back'}` : `chair, facing ${FACING[seat.turn % 4]}`;
+    },
+    dispose() { slab.dispose(); clay.dispose(); chair.mesh.geometry.dispose(); chair.mesh.material.dispose(); },
+  };
+}
+
 /** What each kind puts on. A kind that is switched off, or has nothing, is as it always was. */
 const MAKE: Partial<Record<Kind, (scenery: Scenery) => Part>> = {
   ...(UPGRADES.shopfront && { store: shopfront }),
   ...(UPGRADES.camera && { renders: camera }),
+  ...(UPGRADES.room && { planner: room }),
 };
 
 export function createProps(scenery: Scenery) {
@@ -326,6 +552,8 @@ export function createProps(scenery: Scenery) {
     // Made ready beside the drawing, so the first frame with it is not a slow one.
     renderer.compileAsync(part.group, camera, scene).catch(() => {}).then(() => { if (!gone) part.ready = true; });
   };
+  /** The parts that are out. */
+  const out = () => (on && away < 0.5 ? made.get(on) : undefined);
   return {
     /** From 0, everything out, to 1, everything put away. The clay waits for 1 before it changes. */
     get away() { return away; },
@@ -346,9 +574,14 @@ export function createProps(scenery: Scenery) {
       });
     },
     /** Whether a finger is on one of the parts. The ray is in the model's own axes. */
-    hit: (ray: THREE.Ray) => Boolean(on && away < 0.5 && ray.intersectsBox(made.get(on)!.reach)),
+    hit: (ray: THREE.Ray) => { const part = out(); return Boolean(part && ray.intersectsBox(part.reach)); },
     /** Grows the clay's box by what is out. */
-    fit(box: THREE.Box3) { if (on && away < 0.5) box.union(made.get(on)!.reach); },
+    fit(box: THREE.Box3) { const part = out(); if (part) box.union(part.reach); },
+    grab: (ray: THREE.Ray) => out()?.grab?.(ray) ?? false,
+    slide(ray: THREE.Ray) { out()?.slide?.(ray); },
+    drop(tap: boolean) { out()?.drop?.(tap); },
+    hover(ray: THREE.Ray | null) { out()?.hover?.(ray); },
+    key: (name: string) => out()?.key?.(name) ?? null,
     dispose() {
       gone = true;
       made.forEach(part => { part.dispose(); model.remove(part.group); });

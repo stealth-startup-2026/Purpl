@@ -46,25 +46,26 @@ const NAMES = (Object.keys(SHAPES) as ShapeName[]).filter(name => Object.values(
 const BEVEL = 0.045;
 /** Seen a little from the side, like the folder. */
 const POSE = { yaw: 0.2, pitch: 0.07 };
-/** How each kind is held: how large, turned and tipped, and how far up. */
-interface Look { zoom: number; yaw: number; pitch: number; up: number }
+/** How each kind is held: how large, turned and tipped, how far up, and how much lower its shadow falls. */
+interface Look { zoom: number; yaw: number; pitch: number; up: number; under: number }
 const lookOf = (kind: Kind): Look => {
   const shape = SHAPE_OF[kind];
-  return shape ? { zoom: SHAPES[shape].zoom, ...POSE, up: 0 } : { zoom: 1, yaw: 0, pitch: 0, up: 0 };
+  return shape ? { zoom: SHAPES[shape].zoom, ...POSE, up: 0, under: 0 } : { zoom: 1, yaw: 0, pitch: 0, up: 0, under: 0 };
 };
 /** A kind whose own upgrade is on can be held in its own way. The others keep the values of their shape. */
 const LOOK: Record<Kind, Look> = {
   website: lookOf('website'),
   // An awning stands out from it, and has to stay on the canvas.
-  store: UPGRADES.shopfront ? { zoom: 1.28, yaw: 0.2, pitch: 0.07, up: -0.06 } : lookOf('store'),
+  store: UPGRADES.shopfront ? { zoom: 1.28, yaw: 0.2, pitch: 0.07, up: -0.06, under: 0 } : lookOf('store'),
   app: lookOf('app'),
-  planner: lookOf('planner'),
+  // From a little above, so the floor that folds out of it is seen. Smaller, for the same reason.
+  planner: UPGRADES.room ? { zoom: 1.16, yaw: 0.3, pitch: 0.3, up: 0.1, under: 0.03 } : lookOf('planner'),
   // Lower, for the finder on top.
-  renders: UPGRADES.camera ? { zoom: 1.32, yaw: 0.2, pitch: 0.07, up: -0.12 } : lookOf('renders'),
+  renders: UPGRADES.camera ? { zoom: 1.32, yaw: 0.2, pitch: 0.07, up: -0.12, under: 0 } : lookOf('renders'),
   other: lookOf('other'),
 };
 /** Whether any kind has small parts to put on. Their code is not fetched otherwise. */
-const DRESSED = UPGRADES.shopfront || UPGRADES.camera;
+const DRESSED = UPGRADES.shopfront || UPGRADES.camera || UPGRADES.room;
 
 /** The four jerseys on the store's page, where they are on the clay: read off the picture, 1024 by 563. */
 const onPage = (x: number, y: number) => {
@@ -429,7 +430,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
     light: faceUniforms.light, land: () => landing.hit(-1.7),
   }) : null;
   /** How this kind is held beyond what its shape already does. */
-  const held = { zoom: new Settle(11), yaw: new Settle(11), pitch: new Settle(11), up: new Settle(11) };
+  const held = { zoom: new Settle(11), yaw: new Settle(11), pitch: new Settle(11), up: new Settle(11), under: new Settle(11) };
 
   /** What the clay is, or is on its way to. The old picture sinks in before it moves. */
   let current: Kind | null = null, told: Kind | null = null, toldPictured = false;
@@ -454,6 +455,9 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
     return morph * THREE.MathUtils.lerp(1, THREE.MathUtils.smoothstep(morph, 0.34, 0.74), formed);
   };
 
+  /** A ray in the clay's own axes. */
+  const inside = (ray: THREE.Ray) => local.copy(ray).applyMatrix4(into.copy(model.matrixWorld).invert());
+
   return {
     load,
     /** The sheet from the clay is out, in the place of the folder's front paper, and how far the cover leans open for it. */
@@ -466,15 +470,21 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
       const formed = Math.min(1, weights.reduce((sum, { value }) => sum + value, 0));
       const size = pebble.clone();
       weights.forEach(({ value }, i) => { size.min.lerp(boxes[i].min, value); size.max.lerp(boxes[i].max, value); });
-      local.copy(ray).applyMatrix4(into.copy(model.matrixWorld).invert());
+      inside(ray);
       const front = size.max.z * THREE.MathUtils.lerp(0.6, 1, formed);
       const at = local.at((front - local.origin.z) / local.direction.z, new THREE.Vector3());
       const middle = size.getCenter(new THREE.Vector3()), half = size.getSize(new THREE.Vector3()).multiplyScalar(0.5);
       const x = Math.abs(at.x - middle.x) / half.x, y = Math.abs(at.y - middle.y) / half.y;
       if ((formed > 0.5 ? Math.max(x, y) : Math.hypot(x, y)) <= 1.03) return at;
       // What stands out from the clay is pressed where it is fixed.
-      return props?.hit(local) ? at.set(THREE.MathUtils.clamp(at.x, -half.x, half.x), Math.min(at.y, half.y * 0.9), at.z) : null;
+      return props?.hit(local) ? at.set(THREE.MathUtils.clamp(at.x, -half.x, half.x), THREE.MathUtils.clamp(at.y, -half.y * 0.9, half.y * 0.9), at.z) : null;
     },
+    /** Takes hold of a small part that can be moved, if the ray is on one. Then the clay is neither pressed nor turned. */
+    grab: (ray: THREE.Ray) => props?.grab(inside(ray)) ?? false,
+    slide(ray: THREE.Ray) { props?.slide(inside(ray)); },
+    drop(tap: boolean) { props?.drop(tap); },
+    hover(ray: THREE.Ray | null) { props?.hover(ray && inside(ray)); },
+    key: (name: string) => props?.key(name) ?? null,
     /** From -1 to 1 over its box, and where on the clay itself, if it was hit. */
     press(x: number, y: number, on: THREE.Vector3 | null) {
       pressed = true; pressAt.set(x, y);
@@ -630,8 +640,10 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, onFace 
       if (cut) landing.cut(); else landing.step(delta);
       pose.up += more('up') + landing.value * morph - (cut ? 0 : carry?.down ?? 0);
       const loose = 1 + high * 2.4 + height * 0.25;
-      shadow.scale.set(width * loose, depth * loose, 1);
-      shadow.position.y = GROUND + height * 0.55;
+      const under = more('under');
+      shadow.scale.set(width * loose, (depth + under * 5) * loose, 1);
+      shadow.position.y = GROUND + height * 0.55 - under;
+      shadow.position.z = under * 4;
       shadowUniforms.strength.value = 0.3 * Math.max(0, 1 - high * 5) * (1 - height * 0.35) * seen * (1 - Math.min(1, open * 4));
       shadow.visible = shadowUniforms.strength.value > 0.002;
     },
