@@ -43,7 +43,7 @@ function useOneLine(measure: () => [number, number] | null, on: () => HTMLElemen
     const element = on();
     if (!element) return;
     const row = element.closest<HTMLElement>('[data-row]');
-    element.style.removeProperty('--size');
+    element.style.removeProperty('--share');
     if (under && row) delete row.dataset.under;
     let sizes = measure();
     if (!sizes || !sizes[1] || sizes[0] <= sizes[1]) return;
@@ -54,7 +54,7 @@ function useOneLine(measure: () => [number, number] | null, on: () => HTMLElemen
       if (!sizes || sizes[0] <= sizes[1]) return;
     }
     // As a share of the full size, not in px: a browser set to enlarge text alone would enlarge a px size a second time.
-    element.style.setProperty('--size', `calc(var(--type) * ${Math.max(SMALLEST, Math.floor(full * sizes[1] / sizes[0] * 2) / 2) / full})`);
+    element.style.setProperty('--share', `${Math.max(SMALLEST, Math.floor(full * sizes[1] / sizes[0] * 2) / 2) / full}`);
   }, [measure, on, under]);
   useLayoutEffect(fit, [fit, again]);
   useEffect(() => {
