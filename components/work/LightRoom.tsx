@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { holdPebble } from "@/components/brand/holdPebble";
 import { UPGRADES } from "@/lib/upgrades";
 import { FRAGMENT, VERTEX } from "./lightRoom.glsl";
@@ -66,20 +66,6 @@ const exposed = (levels: Levels) => {
   const open = Math.min(2.4, (FULL_BRIGHTNESS / brightness(all)) ** 0.45) * noon;
   return all.map((light) => light.map((c) => c * open));
 };
-
-/** Where on the picture each light is taken hold of, from 0 to 1 across and down. */
-function lightAt(x: number, y: number): number | null {
-  if (y < 0.22) return x < 0.64 ? 1 : null;
-  if (x < 0.34) return 0;
-  return x > 0.42 && x < 0.92 ? 2 : null;
-}
-
-/** A knob for each light, on the picture: where it is at nothing and at full, and how far down. The track's runs along its rail. */
-const KNOBS: { y: [number, number]; from: number; to: number }[] = [
-  { y: [0.5, 0.5], from: 0.05, to: 0.3 },
-  { y: [0.115, 0.032], from: 0.283, to: 0.44 },
-  { y: [0.58, 0.58], from: 0.46, to: 0.9 },
-];
 
 /** The opening show: when, then the three lights. */
 const SHOW: [ms: number, ...Levels][] = [
@@ -161,8 +147,6 @@ export function LightRoom({ onOpen, onOff, kept, snapshot }: Props) {
   const room = useRef<{ go: (to: Levels, now?: boolean) => void; at: () => Levels; save: () => void } | null>(null);
   const [live, setLive] = useState(false);
   const [levels, setLevels] = useState<Levels>(FULL);
-  // Once a light has been moved on the picture itself, the knobs have said what they had to.
-  const [learnt, setLearnt] = useState(false);
   const off = useRef(onOff);
   useEffect(() => { off.current = onOff; }, [onOff]);
 
@@ -287,66 +271,14 @@ export function LightRoom({ onOpen, onOff, kept, snapshot }: Props) {
     room.current.go(next);
   };
 
-  const held = useRef<{ pointer: number; x: number; y: number; light: number | null; from: number; moved: boolean } | null>(null);
-  const spot = (e: PointerEvent<HTMLDivElement>) => {
-    const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
-    return { x: (e.clientX - left) / width, y: (e.clientY - top) / height, width };
-  };
-  const release = (e: PointerEvent<HTMLDivElement>) => {
-    const was = held.current;
-    if (was?.pointer !== e.pointerId) return;
-    held.current = null;
-    if (e.type === "pointerup" && !was.moved) onOpen();
-  };
-
   return (
     <>
-      <div
-        ref={box}
-        className={styles.room}
-        data-live={live}
-        onPointerDown={(e) => {
-          if (e.button !== 0 || held.current) return;
-          const { x, y } = spot(e);
-          // The edge of a phone's screen is its own way back.
-          const light = e.pointerType === "touch" && e.clientX < 24 ? null : lightAt(x, y);
-          held.current = { pointer: e.pointerId, x, y, light, from: light === null ? 0 : room.current?.at()[light] ?? 1, moved: false };
-        }}
-        onPointerMove={(e) => {
-          const { x, y, width } = spot(e);
-          const drag = held.current;
-          if (!drag) {
-            const over = lightAt(x, y);
-            e.currentTarget.dataset.over = over === null ? "" : LIGHTS[over];
-            return;
-          }
-          if (drag.pointer !== e.pointerId) return;
-          const by = x - drag.x;
-          if (!drag.moved) {
-            if (Math.hypot(by, y - drag.y) * width < 7) return;
-            drag.moved = true;
-            if (drag.light !== null) setLearnt(true);
-            e.currentTarget.setPointerCapture(e.pointerId);
-          }
-          if (drag.light === null) return;
-          // The knob stays under the finger, or gets there sooner where the edge is nearer.
-          const { from, to } = KNOBS[drag.light];
-          const span = Math.min(to - from, Math.max(72 / width, by < 0 ? drag.x : 1 - drag.x));
-          set(drag.light, drag.from + by / span);
-        }}
-        onPointerUp={release}
-        onPointerCancel={release}
-      >
-        <div className={styles.knobs} data-learnt={learnt} aria-hidden="true">
-          {KNOBS.map(({ y, from, to }, i) => (
-            <i key={LIGHTS[i]} style={{ top: `${mix(y[0], y[1], levels[i]) * 100}%`, left: `${mix(from, to, levels[i]) * 100}%` }} />
-          ))}
-        </div>
-      </div>
+      {/* The picture is pressed for the full size view, as on every other slide. The lights are worked below it. */}
+      <div ref={box} className={styles.room} data-live={live} onClick={onOpen} />
       <div className={styles.controls} data-live={live}>
         <div className={styles.lights} role="group" aria-label="lights">
           {LIGHTS.map((name, i) => {
-            const at = Math.round(levels[i] * 20) * 5;
+            const at = Math.round(levels[i] * 100);
             return (
               <label key={name} className={styles.light}>
                 <span>{name}</span>
@@ -354,12 +286,18 @@ export function LightRoom({ onOpen, onOff, kept, snapshot }: Props) {
                   type="range"
                   min={0}
                   max={100}
-                  step={5}
                   value={at}
                   disabled={!live}
                   aria-valuetext={`${at}%`}
                   style={{ "--at": at / 100 } as React.CSSProperties}
                   onChange={(e) => set(i, Number(e.target.value) / 100)}
+                  // The pointer moves it smoothly. The keys go a twentieth at a time.
+                  onKeyDown={(e) => {
+                    const by = ["ArrowRight", "ArrowUp"].includes(e.key) ? 0.05 : ["ArrowLeft", "ArrowDown"].includes(e.key) ? -0.05 : 0;
+                    if (!by) return;
+                    e.preventDefault();
+                    set(i, Math.round((levels[i] + by) * 20) / 20);
+                  }}
                 />
               </label>
             );

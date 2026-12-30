@@ -1,47 +1,37 @@
 /* Lies exactly over the finished picture, in the same cell of the slide's grid. */
-.room { position: relative; z-index: 1; grid-area: 1 / 1; overflow: hidden; cursor: zoom-in; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.room[data-live='true']:is([data-over='day'], [data-over='track'], [data-over='shelves']) { cursor: ew-resize; }
+.room { position: relative; z-index: 1; grid-area: 1 / 1; overflow: hidden; cursor: zoom-in; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .room canvas { display: block; width: 100%; height: 100%; animation: arrive 200ms ease both; }
 @keyframes arrive { from { opacity: 0; } }
-/* The sliders' own knobs, on the lamps they belong to. They move with the light. */
-.knobs { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 300ms ease; }
-.room[data-live='true'] .knobs[data-learnt='false'] { opacity: 1; }
-.knobs i { position: absolute; width: 18px; height: 18px; margin: -9px; border: 2px solid #fff; border-radius: 50%; background: #310c5d; box-shadow: 0 1px 6px #1a0d2b66; }
-@media (hover: hover) { .room[data-live='true']:hover .knobs { opacity: 1; } }
-/* With no pointer to bring them back, they stay. */
-@media (hover: none) { .room[data-live='true'] .knobs { opacity: 1; } }
 
-.controls { display: flex; align-items: center; gap: 24px; min-height: 48px; opacity: 0; transition: opacity 300ms ease; }
+/* One quiet row under the picture: a word, a hairline, a small dot. */
+.controls { display: flex; align-items: center; gap: 28px; min-height: 44px; padding-top: 6px; opacity: 0; transition: opacity 300ms ease; }
 .controls[data-live='true'] { opacity: 1; }
-.lights { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; min-width: 0; }
-.light { display: flex; align-items: center; gap: 10px; min-width: 0; color: #310c5d; font-size: 14px; letter-spacing: -.015em; }
-.light input { flex: 1; width: 0; min-width: 0; height: 44px; margin: 0; background: transparent; appearance: none; cursor: ew-resize; touch-action: pan-y; }
-.light input::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(#310c5d, #310c5d) 0 / calc(var(--at) * 100%) 100% no-repeat #d9cde2; }
-.light input::-moz-range-track { height: 2px; background: #d9cde2; }
-.light input::-moz-range-progress { height: 2px; background: #310c5d; }
-.light input::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -8px; border: 0; border-radius: 50%; background: #310c5d; appearance: none; }
-.light input::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #310c5d; }
-.light input:focus-visible { outline: 2px solid #79529a; outline-offset: 0; }
+.lights { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; min-width: 0; }
+.light { display: flex; align-items: center; gap: 12px; min-width: 0; color: #705c7e; font-size: 13px; letter-spacing: -.01em; line-height: 1; }
+.light input { --dot: 12px; flex: 1; width: 0; min-width: 0; height: 44px; margin: 0; outline: 0; background: transparent; appearance: none; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.light input::-webkit-slider-runnable-track { height: 1px; background: linear-gradient(#310c5d, #310c5d) 0 / calc(var(--at) * 100%) 100% no-repeat #cdbedb; }
+.light input::-moz-range-track { height: 1px; background: #cdbedb; }
+.light input::-moz-range-progress { height: 1px; background: #310c5d; }
+.light input::-webkit-slider-thumb { width: var(--dot); height: var(--dot); margin-top: calc(var(--dot) / -2 + .5px); border: 0; border-radius: 50%; background: #310c5d; box-shadow: 0 0 0 0 #310c5d1f; appearance: none; transition: box-shadow 160ms ease; }
+.light input::-moz-range-thumb { width: var(--dot); height: var(--dot); border: 0; border-radius: 50%; background: #310c5d; box-shadow: 0 0 0 0 #310c5d1f; transition: box-shadow 160ms ease; }
+.light input:hover::-webkit-slider-thumb, .light input:active::-webkit-slider-thumb { box-shadow: 0 0 0 7px #310c5d1f; }
+.light input:hover::-moz-range-thumb, .light input:active::-moz-range-thumb { box-shadow: 0 0 0 7px #310c5d1f; }
+.light input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #6b3f94; }
+.light input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #6b3f94; }
+.light input:disabled { cursor: default; }
 .ends { display: flex; flex: none; gap: 18px; }
-.ends :is(button, a) { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: #310c5d; font: inherit; font-size: 14px; letter-spacing: -.015em; text-decoration: underline; text-decoration-color: #a57fcb; text-decoration-thickness: 1.5px; text-underline-offset: 6px; cursor: pointer; }
+.ends :is(button, a) { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: #310c5d; font: inherit; font-size: 13px; letter-spacing: -.01em; text-decoration: underline; text-decoration-color: #a57fcb; text-decoration-thickness: 1px; text-underline-offset: 6px; cursor: pointer; }
 .ends :is(button, a):hover { text-decoration-color: #310c5d; }
 
-/* Under 1024 the picture is narrow, so the word sits over its slider and the two ends go below. */
+/* Under 1024 the picture is narrow: one light to a line, its word in a column of its own, so the three hairlines start and end together. */
 @media (max-width: 1023px) {
-  .controls { flex-wrap: wrap; gap: 0 24px; padding-top: 10px; }
-  .lights { flex-basis: 100%; gap: 22px; }
-  .light { flex-direction: column; align-items: stretch; gap: 0; font-size: 15px; }
-  .light input { flex: none; width: 100%; margin-top: -4px; }
-  .light input::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -10px; }
-  .light input::-moz-range-thumb { width: 22px; height: 22px; }
-  .ends { gap: 28px; }
-  .ends :is(button, a) { font-size: 15px; }
+  .controls { align-items: flex-end; gap: 20px; padding-top: 8px; }
+  .lights { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .light { gap: 0; font-size: 14px; }
+  .light span { flex: none; width: 68px; }
+  .light input { --dot: 14px; height: 40px; }
+  .ends :is(button, a) { min-height: 40px; font-size: 14px; }
 }
-@media (max-width: 640px) { .knobs i { width: 14px; height: 14px; margin: -7px; } }
-/* On a phone "save" stands at the end of the sliders, not on a row of its own. */
-@media (max-width: 640px) {
-  .controls { flex-wrap: nowrap; align-items: flex-end; gap: 16px; padding-inline: 18px; }
-  .lights { flex-basis: 0; gap: 16px; }
-}
+@media (max-width: 640px) { .controls { padding-inline: 18px; } }
 @media (forced-colors: active) { .light input { appearance: auto; } }
-@media (prefers-reduced-motion: reduce) { .room canvas { animation: none; } .knobs { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .room canvas { animation: none; } .light input::-webkit-slider-thumb, .light input::-moz-range-thumb { transition: none; } }
