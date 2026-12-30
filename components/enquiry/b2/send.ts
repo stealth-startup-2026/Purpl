@@ -16,11 +16,18 @@ export type Meta = {
 /** Longer than the server gives the provider, so a slow yes is not taken for a no. */
 const TIMEOUT = 12_000;
 const wait = (ms: number) => new Promise(done => setTimeout(done, ms));
+/** Gives up after this long. Safari before 16 has no AbortSignal.timeout, and without this the whole page fell over there. */
+const within = (ms: number) => {
+  if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+  const stop = new AbortController();
+  setTimeout(() => stop.abort(), ms);
+  return stop.signal;
+};
 
 let asked: Promise<boolean> | undefined;
 /** Asked once per page load. Not being able to ask counts as no, and is asked again next time. */
 export function isConfigured(): Promise<boolean> {
-  asked ??= fetch(ENDPOINT, { signal: AbortSignal.timeout(5000) })
+  asked ??= fetch(ENDPOINT, { signal: within(5000) })
     .then(async response => {
       if (!response.ok) throw new Error('no answer');
       return (await response.json()).configured === true;
@@ -36,7 +43,7 @@ export async function sendEnquiry(answers: Answers, { startedAt, trap }: Meta): 
   if (early > 0) await wait(Math.min(early, MIN_MS));
 
   const payload: Payload = { answers, trap, elapsed: Math.max(MIN_MS, Date.now() - startedAt), id: newId() };
-  const signal = AbortSignal.timeout(TIMEOUT);
+  const signal = within(TIMEOUT);
   const post = () => fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal });
   try {
     // Only a lost connection is tried again. The id stays the same, so it is still one email.

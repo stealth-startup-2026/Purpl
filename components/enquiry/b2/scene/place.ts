@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { stepModelRotation } from '@/components/brand/modelRotation';
-import { clean, isEmail, isKind, type Answers, type Field, type Kind } from '../sentence';
+import { clean, isAddress, isKind, type Answers, type Field, type Kind } from '../sentence';
 import { CREW } from '../config';
 import { disposeUnder, siteFont, type Picture } from '../usePicture';
 import { BANDS, SITE, building, doorway } from './buildings';
@@ -42,6 +42,8 @@ type Dial = { now: number; to: number; seconds: number };
 
 /** How far back the camera stands from the empty plot, and once something else stands on it. */
 const PLOT = 7.5, BUSY = 9.9;
+/** How tall Jaden stands, and the least height kept in a short picture so that no roof is cut. */
+const TOP = [.72, 1.5] as const;
 const LEAVE = .22;
 /** How long a building takes to sink into the ground, and how far it goes. */
 const SINK = .45, DEEP = 2.95;
@@ -78,7 +80,7 @@ export function createPlace(font: string, crew = CREW): Picture<PlaceAnswer> & {
   let clock = 0, free = 0, built = 0, /** When the plot is empty again. */ cleared = 0;
   /** The rock is waiting for the mallet. */
   let crack = false;
-  let was = '', /** The shape of a short picture, across over down. 0 when it is tall. */ near = 0, looking: Field | null = null, finished = false;
+  let was = '', /** The shape of a short picture, across over down. 0 when it is tall. */ near = 0, /** How far it has shrunk: 0 at full height, 1 at its shortest. */ shrunk = 0, framed = false, calm = false, looking: Field | null = null, finished = false;
   /** Seconds since the press, once the letter is on its way in, and since the last letter of the name. */
   let since = 0, dab = Infinity, written = '';
   /** Seconds since the board was nailed down and the sign let go. */
@@ -104,27 +106,32 @@ export function createPlace(font: string, crew = CREW): Picture<PlaceAnswer> & {
     if (at === 'email') return vec(things.MAIL.x, FLOOR + 1.3, things.MAIL.z);
     return vec(things.way().x, FLOOR + .75, things.way().z);
   };
-  /** The corners of everything with the visitor's own words on it, and of the thing in hand. None of it may be cut by an edge. */
-  const marked = (at: Field, has: Partial<Record<Field, boolean>>) => {
-    const points = [subject(at)];
-    if (at === 'who' || has.who) { const { x, y, z, w, h } = kind ? SITE[kind].board : { x: 0, y: -.16, z: -.5, w: 1.6, h: .33 }; points.push(vec(x - w / 2, y + h + .04, z), vec(x + w / 2, y + h + .04, z)); }
-    // Violet stands at the foot of the sign, so he is kept with it.
-    if (at === 'name' || has.name) points.push(vec(-1.95, .38, 1.05), vec(-.93, .38, .85), vec(-1.68, FLOOR, 1.36));
-    if (at === 'email' || has.email) points.push(vec(things.MAIL.x - .3, FLOOR + 1.28, things.MAIL.z), vec(things.MAIL.x + .32, FLOOR + 1.28, things.MAIL.z));
+  /** The corners of everything the visitor's words go on: the board, the sign with Violet at its foot, and the letterbox. None of it may be cut by an edge. */
+  const marked = () => {
+    const { x, y, z, w, h } = kind ? SITE[kind].board : { x: 0, y: -.16, z: -.5, w: 1.6, h: .33 };
+    const points = [vec(x, y + h + .06, z), vec(x - w / 2, y + h + .04, z), vec(x + w / 2, y + h + .04, z),
+      vec(-1.95, .38, 1.05), vec(-.93, .38, .85), vec(-1.68, FLOOR, 1.36), vec(-1.445, .42, .95),
+      vec(things.MAIL.x - .3, FLOOR + 1.28, things.MAIL.z), vec(things.MAIL.x + .32, FLOOR + 1.28, things.MAIL.z), vec(things.MAIL.x, FLOOR + 1.3, things.MAIL.z)];
+    // And the top of the building, with Jaden on it.
+    if (kind) { const { x: jx, y: jy, z: jz } = SITE[kind].jaden; points.push(vec(jx, Math.max(jy + TOP[0], TOP[1]), jz), vec(0, TOP[1], 0)); }
     return points.map(p => p.applyAxisAngle(vec(0, 1, 0), REST_YAW).applyAxisAngle(vec(1, 0, 0), .2));
   };
-  /** Back to see all of it, or, in a short picture, as close as keeps what is written on whole. */
-  const frameUp = (busy: boolean, has: Partial<Record<Field, boolean>>) => {
+  /**
+   * Back to see all of it. As the picture gets shorter the camera comes in, as close as keeps what is written on whole.
+   * It is one view for every blank, so going from one to the next does not move it.
+   */
+  const frameUp = (busy = framed) => {
+    framed = busy;
     const wide = kind ? SITE[kind].far : busy ? BUSY : PLOT;
     Object.assign(goal, { far: wide, x: HOME });
-    if (!near || !looking || looking === 'what') return;
-    const points = marked(looking, has), lens = Math.tan(THREE.MathUtils.degToRad(12)), like = HOME + points[0].x * .45;
-    for (let far = 5; far < wide; far += .1) {
+    if (!near || !shrunk) return;
+    const points = marked(), lens = Math.tan(THREE.MathUtils.degToRad(12)), by = smooth(Math.min(1, shrunk));
+    for (let far = 5; far < wide; far += .02) {
       if (points.some(p => (p.y - far * lens + 1.96) / ((far - p.z) * lens) > .86)) continue;
       // How far to either side the camera may stand and still have every corner inside the picture.
       const reach = (p: THREE.Vector3) => (far - p.z) * lens * near * .95, from = Math.max(...points.map(p => p.x - reach(p))), to = Math.min(...points.map(p => p.x + reach(p)));
       if (from > to) continue;
-      Object.assign(goal, { far, x: Math.min(to, Math.max(from, like)) });
+      Object.assign(goal, { far: wide + (far - wide) * by, x: HOME + (Math.min(to, Math.max(from, HOME)) - HOME) * by });
       return;
     }
   };
@@ -676,11 +683,17 @@ export function createPlace(font: string, crew = CREW): Picture<PlaceAnswer> & {
   return {
     scene, root,
     camera(aspect, visible = aspect) { camera.aspect = aspect; shown = visible; aim(); return camera; },
-    near(on) { near = on; },
+    near(on, by = 1) {
+      near = on; shrunk = by;
+      frameUp();
+      // With motion turned down the view is simply there.
+      if (calm) { view.far = { now: goal.far, speed: 0 }; view.x = { now: goal.x, speed: 0 }; }
+    },
     set({ typed, settled, at, opened }, reduced) {
+      calm = reduced;
       const what = isKind(settled.what) ? settled.what : undefined;
       const who = clean(typed.who), name = clean(typed.name), email = clean(typed.email);
-      const posted = isEmail(settled.email) && isEmail(typed.email), whoDone = !!clean(settled.who) && !!who, named = !!clean(settled.name) && !!name;
+      const posted = isAddress(settled.email) && isAddress(typed.email), whoDone = !!clean(settled.who) && !!who, named = !!clean(settled.name) && !!name;
       if (name !== written && at === 'name' && !reduced && crew) dab = 0;
       written = name;
       const still = reduced || first, on = what ?? '';
@@ -704,7 +717,7 @@ export function createPlace(font: string, crew = CREW): Picture<PlaceAnswer> & {
         held.dashes?.mesh.geometry.setDrawRange(0, Math.min(things.DASHES, Math.ceil([...email].length / 1.6)) * held.dashes.each);
       };
       // Most keys only change the lettering, so nothing else is touched.
-      const now = [...Object.values(want), at, opened, whoDone, named, posted, near, reduced].join('|');
+      const now = [...Object.values(want), at, opened, whoDone, named, posted, reduced].join('|');
       if (now === was) return write();
       was = now;
       first = false;
@@ -719,7 +732,7 @@ export function createPlace(font: string, crew = CREW): Picture<PlaceAnswer> & {
         if (old && old.age > 0) cleared = Math.max(cleared, clock + wait + SINK);
         if (old) old.down = wait;
       }
-      frameUp(!!(at && at !== 'what' && at !== 'slow') || !!(who || name || email), { who: !!who, name: !!name, email: !!email });
+      frameUp(!!(at && at !== 'what' && at !== 'slow') || !!(who || name || email));
       free = Math.max(free, clock);
       for (const slot of SLOTS) {
         const old = standing.get(slot);
@@ -775,7 +788,13 @@ export function createPlace(font: string, crew = CREW): Picture<PlaceAnswer> & {
         standing.forEach(part => { part.age = Infinity; show(part); });
         for (const dial of DIALS) dial.now = dial.to;
         cleared = clock;
-        people.forEach(person => { person.yaw = { now: 0, speed: 0 }; person.pitch = { now: 0, speed: 0 }; land(person); face(person); work(person); });
+        people.forEach(person => {
+          land(person);
+          // The heads are where they will end up, like everything else, and do not swing round to it.
+          const [yaw, pitch] = attention(person);
+          person.yaw = { now: yaw, speed: 0 }; person.pitch = { now: pitch, speed: 0 };
+          face(person); work(person);
+        });
         dab = Infinity;
         fixed.board = fixed.sign = Infinity;
         view.far = { now: goal.far, speed: 0 }; view.x = { now: goal.x, speed: 0 };

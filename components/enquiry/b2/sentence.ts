@@ -41,12 +41,14 @@ const open = (value: string) => clean(value).replace(/[\s.,;]+$/, '');
 const stop = (value: string) => (/[!?…]$/.test(value) ? value : `${value}.`);
 
 export const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@.]+$/.test(clean(value));
+/** The same, minus what could turn one address into two in a mail header. It is what the server takes, so the page asks for no less. */
+export const isAddress = (value: string) => isEmail(value) && !/[<>()[\]\\,;:"]/.test(value) && !/@\.|\.\./.test(value);
 
 export function problemWith(field: Field, answer: string): Problem | undefined {
   const value = clean(answer);
   if (!REQUIRED.includes(field)) return undefined;
   if (field === 'what' ? !isKind(value) : !value) return 'missing';
-  if (field !== 'email' || isEmail(value)) return undefined;
+  if (field !== 'email' || isAddress(value)) return undefined;
   return value.includes('@') ? 'email' : 'not-email';
 }
 

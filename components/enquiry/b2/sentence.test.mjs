@@ -56,6 +56,10 @@ test('email check is forgiving, and knows no address from half of one', () => {
   assert.equal(problemWith('email', 'sam@ex'), 'email');
   assert.equal(problemWith('slow', ''), undefined);
 });
+test('the page asks for no less of an address than the server takes', () => {
+  for (const good of ['a@b.co', "o'neil@example.com", 'josé@exämple.com']) assert.equal(problemWith('email', good), undefined, good);
+  for (const bad of ['sam@gmail..com', 'sam..x@example.com', 'sam@.example.com', '"sam"@example.com', 'mailto:sam@example.com', 'sam@example.com,']) assert.equal(problemWith('email', bad), 'email', bad);
+});
 test('what is left follows the order of the page and skips the optional blank', () => {
   const order = ['what', 'who', 'name', 'email', 'slow'];
   assert.deepEqual(problems(EMPTY, order).map(p => p.field), ['what', 'who', 'name', 'email']);

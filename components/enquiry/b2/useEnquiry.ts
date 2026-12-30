@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type Keyboard
 import { flushSync } from 'react-dom';
 import { copyText } from '@/components/enquiry/shared/copyText';
 import { isConfigured, sendEnquiry } from './send';
-import { EMPTY, LONG_LINK, emailLink, leftToDo, message, problemWith, problems, type Answers, type Field, type Problem } from './sentence';
+import { EMPTY, LIMIT, LONG_LINK, emailLink, isKind, leftToDo, message, problemWith, problems, type Answers, type Field, type Problem } from './sentence';
 
 export type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 export type Phase = 'idle' | 'left' | 'sending' | 'sent' | 'not-sent' | 'opened' | 'opened-long' | 'nothing-opened' | 'copied' | 'copy-by-hand';
@@ -15,6 +15,10 @@ export const OPEN_EVENT = 'purpl:enquiry-open';
 const SETTLE = 900;
 /** A page still in front this long after the press probably opened nothing. */
 const WAIT = 2500;
+/** Where this tab keeps the answers, so that leaving the page and coming back does not empty the blanks. */
+const KEPT = 'purpl:enquiry';
+/** A second press this soon after the email app was asked for is the same press. */
+const TWICE = 600;
 
 export type FieldProps = {
   field: Field;
@@ -41,7 +45,7 @@ export function useEnquiry(order: Field[], labels: Partial<Record<Field, string>
   const [ready, setReady] = useState(false);
   const [hush, setHush] = useState(false);
   const [refused, setRefused] = useState(0);
-  const startedAt = useRef(0), busy = useRef(false);
+  const startedAt = useRef(0), busy = useRef(false), openedAt = useRef(0);
   /** Starts as what the page was built with. That can be out of date, so the server is asked again here and its answer wins. */
   const [configured, setConfigured] = useState(canSend);
   /** It went, or has to go, by the visitor's own email. It stays that way, so nothing is sent twice. */
@@ -60,12 +64,37 @@ export function useEnquiry(order: Field[], labels: Partial<Record<Field, string>
     return next;
   }, []);
 
+  const controls = useCallback((field: Field) =>
+    form.current?.querySelector<Control>(`[name="${field}"]:checked`) ?? form.current?.querySelector<Control>(`[name="${field}"]`), []);
+
   useEffect(() => {
     const now = read();
+    // What the browser did not bring back itself comes from what this tab last held. A browser never brings back the choice.
+    try {
+      const kept: Partial<Record<Field, unknown>> = JSON.parse(window.sessionStorage.getItem(KEPT) ?? '{}') ?? {};
+      for (const field of order) {
+        const value = kept[field];
+        if (now[field] || typeof value !== 'string' || !value || value.length > LIMIT[field] || (field === 'what' && !isKind(value))) continue;
+        now[field] = value;
+        // The choice is drawn from the answers. The typed blanks hold their own.
+        const control = controls(field);
+        if (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement) control.value = value;
+      }
+    } catch { /* nothing kept, or nowhere to keep it */ }
     setAnswers(now);
     setSettled(now);
     setReady(true);
-  }, [read]);
+  }, [controls, order, read]);
+
+  // Kept until it has gone, and never past the tab. Gone is sent by the site, or handed to the visitor's email app:
+  // coming back to open, filled blanks after "press send in your email" looks as if nothing went. If nothing opened, the phase moves on and they are kept again.
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      if (phase === 'sent' || phase === 'opened' || phase === 'opened-long') window.sessionStorage.removeItem(KEPT);
+      else window.sessionStorage.setItem(KEPT, JSON.stringify(answers));
+    } catch { /* a private window can refuse */ }
+  }, [answers, phase, ready]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSettled(answers), SETTLE);
@@ -88,8 +117,12 @@ export function useEnquiry(order: Field[], labels: Partial<Record<Field, string>
     }
   }, []);
 
-  const controls = useCallback((field: Field) =>
-    form.current?.querySelector<Control>(`[name="${field}"]:checked`) ?? form.current?.querySelector<Control>(`[name="${field}"]`), []);
+  /** Goes to a blank. An iPhone does not bring a button into view when it takes the focus, as it does a blank to type in. */
+  const goTo = useCallback((field: Field) => {
+    const control: HTMLElement | null | undefined = controls(field);
+    control?.focus();
+    if (control instanceof HTMLButtonElement) control.scrollIntoView({ block: 'nearest' });
+  }, [controls]);
 
   /** Enter moves on, and only the last blank sends. Not while a word is still being composed. */
   const onNext = useCallback((event: KeyboardEvent<Control>) => {
@@ -116,9 +149,9 @@ export function useEnquiry(order: Field[], labels: Partial<Record<Field, string>
       setPhase('left');
     });
     if (!missing.length) return now;
-    controls(missing[0].field)?.focus();
+    goTo(missing[0].field);
     return null;
-  }, [controls, labels, order, read]);
+  }, [goTo, labels, order, read]);
 
   const openEmail = useCallback((now: Answers) => {
     setByEmail(true);
@@ -153,7 +186,12 @@ export function useEnquiry(order: Field[], labels: Partial<Record<Field, string>
     const now = check();
     if (!now) return;
     // Straight from the press: after waiting for the server, browsers may block it.
-    if (!direct) return openEmail(now);
+    if (!direct) {
+      // One press, one draft: a second press straight after, on the sentence that press closed, must not ask for the email app again.
+      if ((phase === 'opened' || phase === 'opened-long') && Date.now() - openedAt.current < TWICE) return;
+      openedAt.current = Date.now();
+      return openEmail(now);
+    }
     const trap = form.current?.querySelector<HTMLInputElement>('[name="extra"]')?.value ?? '';
     busy.current = true;
     flushSync(() => setPhase('sending'));
@@ -170,8 +208,8 @@ export function useEnquiry(order: Field[], labels: Partial<Record<Field, string>
     // The answers on their way are the ones on the page.
     if (busy.current) return;
     flushSync(() => setPhase('idle'));
-    controls(to)?.focus();
-  }, [controls]);
+    goTo(to);
+  }, [goTo]);
 
   const copy = useCallback(async () => {
     const now = check();

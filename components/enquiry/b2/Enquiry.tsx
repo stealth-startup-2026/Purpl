@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type FocusEvent } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useClearFades } from '@/components/enquiry/shared/useClearFades';
 import { Finished, NextStep } from './AfterPress';
@@ -13,8 +13,6 @@ import styles from './Enquiry.module.css';
 
 const order: Field[] = ['what', 'who', 'name', 'email', 'slow'];
 const labels = { what: "what we'd make", who: "who or what it's for", name: 'your name', email: 'your email', slow: "what's hard about it now, optional" };
-/** Shorter than this and the picture comes in close on the thing being written on. */
-const SHORT = 260;
 const load = () => import('./scene/place').then(({ loadPlace }) => loadPlace());
 
 /** One sentence to finish, and the small place it builds, in the style of the founders' heads. `canSend`: the site can send enquiries itself, as far as the server page knows. */
@@ -37,24 +35,31 @@ export function Enquiry({ canSend = false }: { canSend?: boolean }) {
   const still = `/lab/enquiry/b2/${shown}`;
 
   // On a phone the place stays in view while the blanks scroll under it, and gets shorter as it does. The CSS does the rest.
-  useEffect(() => {
+  // Run again when the blanks close or open: in a short window that changes the height of the place with no scroll to say so.
+  useLayoutEffect(() => {
     const box = place.current, sheet = box?.parentElement, drawing = canvas.current;
     if (!box || !sheet || !drawing) return;
     let was = 1;
     const follow = () => {
       const up = Math.round(Math.min(400, Math.max(-144, -sheet.getBoundingClientRect().top)));
-      if (up !== was) sheet.style.setProperty('--up', `${up}px`);
+      if (up !== was) {
+        sheet.style.setProperty('--up', `${up}px`);
+        // The title is gone within the first few px. A plain number, because not every browser can divide one length by another in CSS.
+        sheet.style.setProperty('--fade', String(Math.min(1, Math.max(0, (-120 - up) / 8))));
+      }
       was = up;
       // The canvas is scaled to the box rather than resized, which would make the graphics start again on every scroll.
       box.style.setProperty('--fit', String(box.clientHeight / drawing.offsetHeight));
-      // In steps, so scrolling does not aim the camera again on every pixel.
-      near(box.clientHeight < SHORT ? Math.round(box.clientWidth / box.clientHeight * 5) / 5 : 0);
+      // As it gets shorter the camera comes in, a little for every bit of scroll, so nothing jumps.
+      const full = drawing.offsetHeight, least = parseFloat(getComputedStyle(sheet).getPropertyValue('--short')) || full, gone = full - box.clientHeight;
+      const shorter = gone > 0 && full > least;
+      near(shorter ? Math.round(box.clientWidth / box.clientHeight * 50) / 50 : 0, shorter ? Math.round(Math.min(1, gone / (full - least)) * 100) / 100 : 0);
     };
     follow();
     window.addEventListener('scroll', follow, { passive: true });
     window.addEventListener('resize', follow);
     return () => { window.removeEventListener('scroll', follow); window.removeEventListener('resize', follow); };
-  }, [canvas, near]);
+  }, [canvas, near, closed]);
 
   // Where each answer stood just before the press, so its words can move from there into the finished sentence.
   const spots = useRef<Record<string, DOMRect>>({});
@@ -77,10 +82,12 @@ export function Enquiry({ canSend = false }: { canSend?: boolean }) {
   // The rows close into the sentence. Only where the words are drawn moves: the layout is already final.
   useLayoutEffect(() => {
     if (!closed || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // No word starts above the sheet: in a short window the place is no longer pinned over it, and the words would cross the picture.
+    const ceiling = sheet.current?.getBoundingClientRect().top ?? 0;
     for (const word of sheet.current?.querySelectorAll<HTMLElement>('p b') ?? []) {
       const from = spots.current[word.dataset.field ?? ''], lines = word.getClientRects(), to = lines[0];
       // An answer broken over two lines only moves up or down: sideways, its second line would start off the page.
-      if (from && to) word.animate([{ left: `${lines.length > 1 ? 0 : from.left - to.left}px`, top: `${from.top + 8 - to.top}px` }, { left: 0, top: 0 }], { duration: 350, easing: 'cubic-bezier(.3, 0, .1, 1)' });
+      if (from && to) word.animate([{ left: `${lines.length > 1 ? 0 : from.left - to.left}px`, top: `${Math.max(from.top + 8, ceiling) - to.top}px` }, { left: 0, top: 0 }], { duration: 350, easing: 'cubic-bezier(.3, 0, .1, 1)' });
     }
     spots.current = {};
   }, [closed]);
@@ -119,8 +126,8 @@ export function Enquiry({ canSend = false }: { canSend?: boolean }) {
         <noscript><p className={styles.scriptless}>write to</p></noscript>
       </div>
       <div className={styles.foot} data-closed={closed}>
-        {/* Disabled until the script runs: Enter would otherwise load this page with the answers in its address. */}
-        <button type="submit" disabled={!ready} aria-label={going || enquiry.direct ? undefined : 'email it, opens your email app'} className={styles.main} data-complete={complete}>
+        {/* Disabled until the script runs: Enter would otherwise load this page with the answers in its address. Firefox would bring back "not disabled" on a reload, before the script, unless told not to remember it. */}
+        <button type="submit" disabled={!ready} {...{ autoComplete: 'off' }} aria-label={going || enquiry.direct ? undefined : 'email it, opens your email app'} className={styles.main} data-complete={complete}>
           {going ? phase : enquiry.direct ? 'send it' : 'email it'}{!going && <ArrowUpRight size={24} strokeWidth={1.4} aria-hidden="true" />}
         </button>
         {closed && !going && <button type="button" data-copy hidden={phase === 'nothing-opened'} aria-label="copy the message" className={styles.copy} onClick={enquiry.copy}>copy</button>}

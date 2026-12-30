@@ -86,6 +86,7 @@ export function useClearFades() {
   return useCallback(({ target }: FocusEvent<HTMLFormElement>) => {
     const box: unknown = target;
     typing.current = typedIn(box) ? box : null;
-    if (box instanceof HTMLTextAreaElement) requestAnimationFrame(() => show(box));
+    // Every blank, not only the growing ones: Safari shows the caret of a one-line blank and takes no notice of its scroll margins.
+    if (typedIn(box)) requestAnimationFrame(() => show(box));
   }, []);
 }
