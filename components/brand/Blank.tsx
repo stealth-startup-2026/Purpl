@@ -34,7 +34,7 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
  * "i'd like (the clay) a website". The words around the pebble, which is the
  * missing word: a real select, readable and usable before the 3D arrives.
  */
-export function Blank({ chosen, onChoose, ready, morph, face, hasClay, setShape, preload }: {
+export function Blank({ chosen, onChoose, ready, morph, face, hasClay, setShape, preload, onList }: {
   chosen: Kind | null;
   onChoose: (kind: Kind) => void;
   ready: boolean;
@@ -46,6 +46,8 @@ export function Blank({ chosen, onChoose, ready, morph, face, hasClay, setShape,
   hasClay: () => boolean;
   setShape: (kind: Kind | null) => void;
   preload: (kind: Kind) => void;
+  /** The list is out, so a choice is coming. */
+  onList: () => void;
 }) {
   const select = useRef<HTMLSelectElement>(null);
   /** Once the scripts are awake the site's own list lies over the plain menu, which goes on showing the word. */
@@ -164,7 +166,7 @@ export function Blank({ chosen, onChoose, ready, morph, face, hasClay, setShape,
               value={wanted}
               said="i'd like"
               // Opening the list takes the word as it stands, as the plain menu does.
-              onOpen={() => { catchUp(); if (!chosen && wanted) onChoose(wanted); }}
+              onOpen={() => { onList(); catchUp(); if (!chosen && wanted) onChoose(wanted); }}
               // The word is in the blank at once, as if picked from the plain menu.
               onPick={kind => { if (select.current) select.current.value = kind; onChoose(kind); }}
             />

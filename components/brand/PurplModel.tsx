@@ -28,6 +28,7 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
   const { host, settings, clay, status, morph, setMorph, folderOpen, setFolderOpen } = usePurplModel({ lockOpenMorph, onFolderBottomChange, clayEvents: blank && { onTap: () => step(1), onFace: (kind, pictured) => setFace({ kind, pictured }) } });
   const setShape = useCallback((kind: Kind | null) => { settings.current.shape = kind; }, [settings]);
   const preload = useCallback((kind: Kind) => { clay.current?.load(kind); }, [clay]);
+  const wake = useCallback(() => { clay.current?.wake(); }, [clay]);
   const hasClay = useCallback(() => Boolean(clay.current), [clay]);
   const isFolder = morph > 0.9;
   const ready = status === 'Drag to explore the shape';
@@ -122,7 +123,7 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
         {!blank && <span ref={dragHint} className={styles.dragHint} aria-hidden="true">drag me</span>}
       </div>
       {blank && <span role="status" className={styles.unseen}>{said}</span>}
-      {blank && <Blank chosen={blank.kind} onChoose={blank.choose} ready={ready} morph={morph} face={face} hasClay={hasClay} setShape={setShape} preload={preload} />}
+      {blank && <Blank chosen={blank.kind} onChoose={blank.choose} ready={ready} morph={morph} face={face} hasClay={hasClay} setShape={setShape} preload={preload} onList={wake} />}
       {showHint && (
         <button
           type="button"

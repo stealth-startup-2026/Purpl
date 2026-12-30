@@ -229,7 +229,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       if (!renderer.getContext().isContextLost()) setStatus('Drag to explore the shape');
       void shapes?.then(({ createClay }) => {
         if (disposed || !model || !hitMeshes[0]) return;
-        clay = createClay({ mesh: hitMeshes[0].mesh, model, scene, renderer, dent, onFace: (kind, pictured) => events.current?.onFace(kind, pictured) });
+        clay = createClay({ mesh: hitMeshes[0].mesh, model, scene, camera, renderer, dent, onFace: (kind, pictured) => events.current?.onFace(kind, pictured) });
         clayRef.current = clay;
       }).catch(() => {
         // The words still work without the shapes.
@@ -463,9 +463,11 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       fill.position.set(1 - Math.sin(time * 0.28) * 1.5, -2, 3);
       if (model) {
         const ease = motion.matches ? 1 : 1 - Math.exp(-delta * 9);
-        const folded = THREE.MathUtils.lerp(displayedMorph, THREE.MathUtils.smoothstep(settings.current.morph, 0, 1), ease);
+        const scrolled = THREE.MathUtils.smoothstep(settings.current.morph, 0, 1), before = displayedMorph;
+        const folded = THREE.MathUtils.lerp(displayedMorph, scrolled, ease);
         // With a shape to lose on the way, a quick scroll would skip the steps. So it never goes faster than they can be seen.
         displayedMorph = clay && !motion.matches ? THREE.MathUtils.clamp(folded, displayedMorph - delta * 1.7, displayedMorph + delta * 1.7) : folded;
+        if (clay && !motion.matches) displayedMorph = clay.hold(displayedMorph, before);
         const openTarget = settings.current.morph > 0.8 ? Number(settings.current.folderOpen) : 0;
         displayedOpen = THREE.MathUtils.lerp(displayedOpen, openTarget, ease);
         const folder = clay?.folder(displayedMorph) ?? displayedMorph;
@@ -498,7 +500,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
           paper.rotation.z = [0.2, -0.2, -0.07][i] * displayedOpen;
         });
         const lift = animate ? Math.sin(time * 0.8) * 0.035 : 0;
-        clay?.update({ delta, morph: displayedMorph, kind: settings.current.shape, lift, light: key.position, cut: motion.matches, open: displayedOpen });
+        clay?.update({ delta, morph: displayedMorph, scrolled, kind: settings.current.shape, lift, light: key.position, cut: motion.matches, open: displayedOpen });
         model.rotation.set(
           (clay?.pose.pitch ?? 0) + pitch + displayedMorph * (folderPitch + (animate ? Math.sin(time * 0.5) * 0.045 : 0)),
           (clay?.pose.yaw ?? 0) + yaw + displayedMorph * folderYaw,
