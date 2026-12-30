@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Kind } from '@/components/enquiry/b2/sentence';
 import { orderFor } from '@/lib/kinds';
 import { UPGRADES } from '@/lib/upgrades';
@@ -59,12 +59,17 @@ export function FolderPortfolio() {
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
   }, []);
   // The cards' pictures wait for the visitor's first move; their names and links do not.
-  const [art, setArt] = useState(!UPGRADES.base);
+  // Then one card a frame, since all of them at once would hold up that first scroll.
+  const [art, setArt] = useState(UPGRADES.base ? 0 : projects.length);
   useEffect(() => {
-    if (art) return;
+    if (art >= projects.length) return;
+    if (art > 0) {
+      const frame = requestAnimationFrame(() => setArt(count => count + 1));
+      return () => cancelAnimationFrame(frame);
+    }
     const show = (event?: Event) => {
       if (event?.type === 'scroll' && window.scrollY < 1) return;
-      startTransition(() => setArt(true));
+      setArt(count => Math.max(count, 1));
     };
     const moves = ['scroll', 'pointerdown', 'touchstart', 'keydown', 'wheel'];
     moves.forEach(name => window.addEventListener(name, show, { passive: true }));
@@ -85,7 +90,7 @@ export function FolderPortfolio() {
   const scrollAnchor = useRef<{ scrollY: number; introHeight: number } | null>(null);
   const changeOpen = useCallback((next: boolean) => {
     if (next === openRef.current) return;
-    if (next) setArt(true);
+    if (next) setArt(projects.length);
     openRef.current = next;
     scrollAnchor.current = { scrollY: window.scrollY, introHeight: intro.current?.offsetHeight ?? 0 };
     setOpen(next);
@@ -219,7 +224,7 @@ export function FolderPortfolio() {
                   data-tier={tierFor(index)}
                 >
                   <span className={styles.artwork} data-live-art={tierFor(index) === 3 ? 'tablet' : ''}>
-                    <span className={styles.artScale}>{art && project.preview}</span>
+                    <span className={styles.artScale}>{index < art && project.preview}</span>
                   </span>
                   <span className={styles.copy}>
                     {/* Some names carry non-breaking spaces, too long for a small cell. */}

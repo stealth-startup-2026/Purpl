@@ -87,9 +87,10 @@ export function Blank({ chosen, onChoose, ready, morph, face, setShape, preload 
   }, [ready, chosen, preload]);
 
   const pressed = useRef(word);
-  const last = useRef(word);
+  // What a new menu shows by itself. The logo builds a new one with the choice already made.
+  const last = useRef<Kind>(FIRST);
   useLayoutEffect(() => {
-    // Not on the first run: the menu may already hold a choice made before this woke up.
+    // Not while nothing is chosen: the menu may already hold a choice made before this woke up.
     if (last.current === word) return;
     last.current = word;
     if (select.current) select.current.value = word;
