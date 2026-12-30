@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { X, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
@@ -21,12 +21,6 @@ const TurnSheet = dynamic(() => import("./TurnSheet").then((m) => m.TurnSheet), 
 interface Props {
   project: Project | null;
   onClose: () => void;
-}
-
-/** How wide the window is, for the backs that need room. Nothing on the server. */
-function onResize(change: () => void) {
-  window.addEventListener("resize", change);
-  return () => window.removeEventListener("resize", change);
 }
 
 const EXIT_MS = 220;
@@ -52,7 +46,6 @@ export function ProjectModal({ project, onClose }: Props) {
   const lightKept = useRef<Levels | null>(null);
   // The live page on the back is open over the write-up.
   const [covered, setCovered] = useState(false);
-  const roomy = useSyncExternalStore(onResize, () => window.innerWidth >= (renderProject?.back?.from ?? 0), () => false);
   const lightSnapshot = useRef<(() => string | null) | null>(null);
 
   // Reset gallery slot when switching projects
@@ -183,7 +176,7 @@ export function ProjectModal({ project, onClose }: Props) {
 
   // The render with its lights gets the whole width of the window, for every slide, so nothing moves between them.
   const wide = UPGRADES.light && renderProject.gallery.some((item) => item.stage === "light");
-  const back = UPGRADES.turn && roomy ? renderProject.back : undefined;
+  const back = UPGRADES.turn ? renderProject.back : undefined;
 
   const stage = (
     <div className={lit ? styles.lit : styles.stage} key={active.id} ref={stageRef}>

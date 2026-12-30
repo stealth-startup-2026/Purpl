@@ -37,17 +37,10 @@ export function tierFor(place: number): 1 | 2 | 3 {
   return place < 9 ? 2 : 3;
 }
 
-/**
- * As the folder opens, the visitor's own sheet starts as wide as the other cards
- * (`side` less at each end) and `below` shorter, then opens out to its two cells.
- * Its edges travel with it, on a line of its own (see YourCard.module.css).
- */
-export function openOut(card: Element, side: number, below: number, timing: KeyframeAnimationOptions): Animation[] {
-  return [
-    card.animate([{ clipPath: `inset(-1px ${side}px ${below}px)` }, { clipPath: 'inset(-1px)' }], timing),
-    card.animate(
-      [{ opacity: 1, inset: `0 ${side}px ${below}px` }, { opacity: 1, inset: '0px' }],
-      { ...timing, pseudoElement: '::before' },
-    ),
-  ];
+/** As the folder opens, the visitor's own sheet stays out of sight until the others have landed (`after`, in ms), and then comes up last. */
+export function arriveLast(card: Element, after: number): Animation[] {
+  return [card.animate(
+    [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }],
+    { delay: after, duration: 420, easing: 'cubic-bezier(.3,0,.15,1)', fill: 'backwards' },
+  )];
 }

@@ -36,6 +36,9 @@ export function keepPicture(canvas: HTMLCanvasElement, yours: Yours) {
   listeners.forEach((listener) => listener());
 }
 
+/** The kind of building they last saw finished, "" for a sign alone, or null if nothing has been yet. */
+export const lastBuilt = () => read()?.of.split(" ")[0] ?? null;
+
 /** The picture of exactly these answers, if there is one. */
 export function usePictureOf(yours: Yours) {
   const shot = useSyncExternalStore(

@@ -80,8 +80,14 @@
    still starts on screen; its width follows the cap to keep 16:10. */
 @media (min-width: 768px) { .body { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } .gallery { padding-right: 28px; } .writeup { padding-top: 12px; padding-left: 8px; } }
 @media (min-width: 1024px) { .body { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); } }
-/* A picture to play with is as wide as the window, with the words under it. Never so tall that its lights are out of reach. */
-@media (min-width: 768px) {
+/* A picture to play with gets a wider window, with the words and the way to us still beside it. On a tablet they go under it. */
+@media (min-width: 1024px) {
+  .panel:has(> .body[data-wide]) { max-width: 1340px; }
+  .body[data-wide] { grid-template-columns: minmax(0, 1fr) clamp(270px, 25vw, 350px); }
+  .body[data-wide] .gallery { width: 100%; max-width: max(480px, calc((100dvh - 296px) * 1.7778 + 60px)); margin-left: auto; padding-top: 4px; }
+}
+/* Never so tall that its lights are out of reach. */
+@media (min-width: 768px) and (max-width: 1023px) {
   .body[data-wide] { grid-template-columns: minmax(0, 1fr); }
   .body[data-wide] .gallery { width: 100%; max-width: max(480px, calc((100dvh - 296px) * 1.7778 + 64px)); margin-inline: auto; padding: 4px 32px 0; }
   .body[data-wide] .writeup { width: 100%; max-width: 760px; margin-inline: auto; padding: 28px 32px 40px; }

@@ -9,13 +9,16 @@ import { LEAD } from '@/lib/kinds';
 import { readYours } from '@/lib/yours';
 import styles from './Blank.module.css';
 
-/** The word on the page before any script runs. */
+/** What stands still for those who asked for no movement. */
 const FIRST: Kind = 'website';
-/** The opening show, from the moment the clay can be used: what it becomes, and when. The last one stays. */
-const SHOW: { at: number; kind: Kind }[] = [
+/** The word while nothing has been asked for and the clay is a pebble: the contact form's own. */
+const NOTHING = 'something';
+/** The opening show, from the moment the clay can be used: what it becomes, and when. It ends as it began, a pebble and an empty blank. */
+const SHOW: { at: number; kind: Kind | null }[] = [
   { at: 900, kind: 'app' },
   { at: 2700, kind: 'planner' },
-  { at: 4700, kind: FIRST },
+  { at: 4700, kind: 'website' },
+  { at: 8600, kind: null },
 ];
 /** One per page. `useId` differs between server and browser here, because this file loads by itself. */
 const ID = 'id-like';
@@ -42,7 +45,7 @@ export function Blank({ chosen, onChoose, ready, morph, face, setShape, preload 
   const select = useRef<HTMLSelectElement>(null);
   const line = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState<Kind | null>(null);
-  const word = chosen ?? playing ?? FIRST;
+  const word: Kind | '' = chosen ?? playing ?? '';
   const hidden = morph > 0.12;
 
   useEffect(() => { setShape(chosen ?? playing); }, [chosen, playing, setShape]);
@@ -52,7 +55,7 @@ export function Blank({ chosen, onChoose, ready, morph, face, setShape, preload 
   choose.current = onChoose;
   useEffect(() => {
     const early = select.current?.value ?? '';
-    const known = isKind(early) && early !== FIRST ? early : readYours().kind;
+    const known = isKind(early) ? early : readYours().kind;
     if (known) choose.current(known);
   }, []);
 
@@ -79,22 +82,17 @@ export function Blank({ chosen, onChoose, ready, morph, face, setShape, preload 
       setPlaying(kind);
     }, at));
     timers.push(window.setTimeout(() => {
-      if (!stopped.current) SHOW.forEach(({ kind }) => preload(kind));
+      if (!stopped.current) SHOW.forEach(({ kind }) => { if (kind) preload(kind); });
     }, 100));
     return () => timers.forEach(timer => window.clearTimeout(timer));
   }, [ready, chosen, preload]);
 
-  // No show, or stopped before it began: then the clay is what the words say it is. Not while it is folding.
-  useEffect(() => {
-    if (!ready || chosen || playing || morph > 0) return;
-    if (played || reducedMotion()) { setPlaying(FIRST); return; }
-    const timer = window.setInterval(() => { if (stopped.current && window.scrollY < 2) setPlaying(FIRST); }, 300);
-    return () => window.clearInterval(timer);
-  }, [ready, chosen, playing, morph]);
+  // No show then, but still something purpl makes.
+  useEffect(() => { if (ready && !chosen && !playing && reducedMotion()) setPlaying(FIRST); }, [ready, chosen, playing]);
 
-  const pressed = useRef(word);
+  const pressed = useRef<Kind | ''>(word);
   // What a new menu shows by itself. The logo builds a new one with the choice already made.
-  const last = useRef<Kind>(FIRST);
+  const last = useRef<Kind | ''>('');
   useLayoutEffect(() => {
     // Not while nothing is chosen: the menu may already hold a choice made before this woke up.
     if (last.current === word) return;
@@ -120,20 +118,22 @@ export function Blank({ chosen, onChoose, ready, morph, face, setShape, preload 
             id={ID}
             className={styles.word}
             // No default given: React would put it back over a choice made before it
-            // woke up. The first option is "a website" anyway.
+            // woke up. The first option is the empty one anyway.
             autoComplete="off"
             // Opening the menu takes the word as it stands, since picking the
             // word already showing tells the page nothing. A swipe that starts
             // here sends no mousedown, so it only scrolls.
             onPointerDown={() => { pressed.current = word; }}
-            onMouseDown={() => { if (!chosen) onChoose(pressed.current); }}
-            onKeyDown={event => { if (!chosen && [' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(event.key)) onChoose(word); }}
+            onMouseDown={() => { if (!chosen && pressed.current) onChoose(pressed.current); }}
+            onKeyDown={event => { if (!chosen && word && [' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(event.key)) onChoose(word); }}
             onChange={event => { if (isKind(event.target.value)) onChoose(event.target.value); }}
           >
+            {/* Not disabled: browsers would then show the next one by themselves. */}
+            <option value="" hidden>{NOTHING}</option>
             {KINDS.map(({ kind, label }) => <option key={kind} value={kind}>{label}</option>)}
           </select>
           {/* The same words unseen, so the line and the arrow can follow them. */}
-          <span className={styles.twin} aria-hidden="true"><i>{labelOf(word)}</i><ChevronDown strokeWidth={1.8} /></span>
+          <span className={styles.twin} aria-hidden="true"><i>{labelOf(word) || NOTHING}</i><ChevronDown strokeWidth={1.8} /></span>
         </div>
         <span className={styles.job}>
           {job && <Link {...cardLink(job)}>{job.brand}</Link>}

@@ -2,13 +2,13 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Kind } from '@/components/enquiry/b2/sentence';
 import { orderFor } from '@/lib/kinds';
 import { UPGRADES } from '@/lib/upgrades';
 import { readYours, writeYours } from '@/lib/yours';
 import { cardLink, projects } from '@/components/work/projects';
-import { openOut, tierFor } from '@/components/work/gridLayout';
+import { arriveLast, tierFor } from '@/components/work/gridLayout';
 import { ProjectGrid } from '@/components/work/ProjectGrid';
 import { ProjectLinks } from '@/components/work/ProjectLinks';
 import { PurplModel } from './PurplModel';
@@ -82,7 +82,9 @@ export function FolderPortfolio() {
   }, [art]);
   // What the visitor would like. It decides which work leaves the folder first.
   const [kind, setKind] = useState<Kind | null>(null);
-  const work = UPGRADES.blank ? orderFor(kind, showGrid ? 4 : 2, projects) : projects;
+  // Out of sight until the folder opens, so the clay's answer to a press never waits for it.
+  const lead = useDeferredValue(kind);
+  const work = UPGRADES.blank ? orderFor(lead, showGrid ? 4 : 2, projects) : projects;
   const updateFolderBottom = useCallback((ratio: number) => {
     page.current?.style.setProperty('--folder-bottom-offset', String(ratio - 0.5));
   }, []);
@@ -154,6 +156,7 @@ export function FolderPortfolio() {
     const total = down.delay + down.duration;
     const easing = 'cubic-bezier(.45,0,.15,1)';
     const animations = cells.flatMap(({ cell, box }, index) => {
+      if (cell.hasAttribute('data-yours-card')) return arriveLast(cell, total - 120);
       // Held to the end, so no cell changes layer while others are moving.
       const zIndex = 4 + cells.length - index;
       const layer = cell.animate([{ zIndex }, { zIndex }], total);
@@ -177,13 +180,6 @@ export function FolderPortfolio() {
       // A cell taller than the first would show below it, so trim it to fit.
       const spare = Math.max(-1, box.height - lead.height);
       const showing = cell.animate([{ opacity: 0 }, { opacity: 1 }], { delay: across.delay, duration: 1, fill: 'backwards' });
-      // The visitor's own sheet is two cards wide, so it opens out as the others part.
-      if (cell.hasAttribute('data-yours-card')) return [
-        layer,
-        showing,
-        cell.animate([{ transform: `translateY(${lead.top - box.top}px)` }, { transform: 'none' }], { ...down, easing, fill: 'backwards' }),
-        ...openOut(cell, (box.width - lead.width) / 2, Math.max(0, spare), { ...across, easing, fill: 'backwards' }),
-      ];
       return [
         layer,
         slide,

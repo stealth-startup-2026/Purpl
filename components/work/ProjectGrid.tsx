@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
 import { cardLink, type Project } from "./projects";
 import { ProjectLinks } from "./ProjectLinks";
-import { cellBeforeYours, cellFor, openOut, tierFor, yoursCell } from "./gridLayout";
+import { cellBeforeYours, arriveLast, cellFor, tierFor, yoursCell } from "./gridLayout";
 import { UPGRADES } from "@/lib/upgrades";
 import styles from "./ProjectGrid.module.css";
 
@@ -41,9 +41,8 @@ export function ProjectGrid({ projects, open, art = projects.length }: { project
     const total = down.delay + down.duration + outerStep;
     const easing = "cubic-bezier(.45,0,.15,1)";
     const drops = cards.flatMap(({ card, box }) => {
+      if (card.hasAttribute("data-yours-card")) return arriveLast(card, total - 120);
       const fromMiddle = box.left + box.width / 2 - middle;
-      // The visitor's own sheet is two cards wide, so it opens out as the stack parts.
-      const extra = card.hasAttribute("data-yours-card") ? box.width / 4 : 0;
       const outer = Math.abs(fromMiddle) > box.width;
       const left = fromMiddle < 0;
       const step = outer ? outerStep : 0;
@@ -66,7 +65,6 @@ export function ProjectGrid({ projects, open, art = projects.length }: { project
         [{ opacity: 0 }, { opacity: 1 }],
         { ...(lead ? appear : { delay: across.delay, duration: 1 }), easing: "ease-out", fill: "backwards" },
       );
-      if (extra) return [layer, slide, drop, show, ...openOut(card, extra, 0, { ...across, easing, fill: "backwards" })];
       if (!lead) return [layer, slide, drop, show];
       const sheet = card.animate(
         [{ opacity: 1 }, { opacity: 0 }],

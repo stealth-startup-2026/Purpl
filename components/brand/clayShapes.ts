@@ -105,11 +105,12 @@ class Settle {
 class Knock {
   value = 0;
   private speed = 0;
-  step(delta: number) {
+  constructor(private pull = 340, private drag = 17) {}
+  step(delta: number, target = 0) {
     // Small steps, or a slow frame would throw it further than it was hit.
     for (let left = delta; left > 0; left -= 1 / 240) {
       const dt = Math.min(left, 1 / 240);
-      this.speed += (-340 * this.value - 17 * this.speed) * dt;
+      this.speed += (this.pull * (target - this.value) - this.drag * this.speed) * dt;
       this.value += this.speed * dt;
     }
     return this.value;
@@ -128,17 +129,46 @@ export interface ClayFrame {
   light: THREE.Vector3;
   /** Reduced motion: no in-between. */
   cut: boolean;
+  /** How far the folder is open, from 0 to 1. */
+  open: number;
+}
+
+/** The dent under a finger: how wide, and how deep on the pebble and on a thin slab. */
+const DENT = { wide: 0.3, pebble: 0.2, slab: 0.1 };
+/** A quick press still sinks this long before the clay springs into something else, in seconds. */
+const SINK = 0.12;
+/** Shared by the clay and the picture on it, so they sink together. */
+const DENT_GLSL = `
+uniform vec3 dent;
+float dentAt(vec2 at) { vec2 off = at - dent.xy; return dent.z * exp(-dot(off, off) / ${(DENT.wide * DENT.wide).toFixed(4)}); }
+vec2 dentSlope(vec2 at) { return (at - dent.xy) * dentAt(at) * ${(-2 / (DENT.wide * DENT.wide)).toFixed(4)}; }
+`;
+/** The clay's own shader, with the dent in it. Only what faces the finger sinks. */
+export function withDent(shader: { uniforms: Record<string, THREE.IUniform>; vertexShader: string }, dent: { value: THREE.Vector3 }) {
+  shader.uniforms.dent = dent;
+  shader.vertexShader = DENT_GLSL + shader.vertexShader
+    // The place is worked out before the normal, which needs it.
+    .replace('#include <defaultnormal_vertex>', `#include <begin_vertex>
+      #include <morphtarget_vertex>
+      float facing = smoothstep(0.0, 0.5, objectNormal.z);
+      objectNormal = normalize(objectNormal + vec3(dentSlope(transformed.xy), 0.0) * facing);
+      transformed.z -= dentAt(transformed.xy) * facing;
+      #include <defaultnormal_vertex>`)
+    .replace(/(#include <normal_vertex>[\s\S]*?)#include <begin_vertex>/, '$1')
+    .replace(/(#include <normal_vertex>[\s\S]*?)#include <morphtarget_vertex>/, '$1');
 }
 
 /** How much of a shape is left as the page is scrolled: gone, and a pebble again, before the folder begins. */
 const leaving = (morph: number) => 1 - THREE.MathUtils.smoothstep(morph, 0.06, 0.42);
 
 /** The shapes, the picture on the clay's face, its give under a finger and its shadow. */
-export function createClay({ mesh, model, scene, renderer, onFace }: {
+export function createClay({ mesh, model, scene, renderer, dent, onFace }: {
   mesh: THREE.Mesh;
   model: THREE.Object3D;
   scene: THREE.Scene;
   renderer: THREE.WebGLRenderer;
+  /** Where the clay is pushed in, in its own axes, and how deep. */
+  dent: { value: THREE.Vector3 };
   onFace: (kind: Kind | null) => void;
 }) {
   const { position, normal } = mesh.geometry.attributes as Record<string, THREE.BufferAttribute>;
@@ -159,6 +189,8 @@ export function createClay({ mesh, model, scene, renderer, onFace }: {
     return new THREE.Box3(new THREE.Vector3(-width / 2, -height / 2, -depth), new THREE.Vector3(width / 2, height / 2, depth));
   });
 
+  const pebble = new THREE.Box3().setFromBufferAttribute(position), local = new THREE.Ray(), into = new THREE.Matrix4();
+
   const blank = new THREE.DataTexture(new Uint8Array([49, 12, 93, 255]), 1, 1);
   blank.needsUpdate = true;
   const faceUniforms = {
@@ -170,21 +202,22 @@ export function createClay({ mesh, model, scene, renderer, onFace }: {
     buttons: { value: 0 },
     shown: { value: 0 },
     light: { value: new THREE.Vector3() },
+    dent,
   };
   const faceMaterial = new THREE.ShaderMaterial({
     uniforms: faceUniforms,
     transparent: true,
     depthWrite: false,
-    vertexShader: `
+    vertexShader: `${DENT_GLSL}
       uniform vec2 slabHalf;
       varying vec2 vPlace;
       varying vec3 vNormalWorld;
       void main() {
         vPlace = position.xy * 2.0 * slabHalf;
         vNormalWorld = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(vPlace, 0.0, 1.0);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(vPlace, -dentAt(vPlace), 1.0);
       }`,
-    fragmentShader: `
+    fragmentShader: `${DENT_GLSL}
       uniform sampler2D picture;
       uniform vec2 slabHalf;
       uniform vec2 pictureHalf;
@@ -196,36 +229,43 @@ export function createClay({ mesh, model, scene, renderer, onFace }: {
       varying vec2 vPlace;
       varying vec3 vNormalWorld;
       float speck(vec2 cell) { return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453); }
-      float cloud(vec2 p) {
-        vec2 cell = floor(p), part = smoothstep(0.0, 1.0, fract(p));
-        return mix(mix(speck(cell), speck(cell + vec2(1.0, 0.0)), part.x), mix(speck(cell + vec2(0.0, 1.0)), speck(cell + vec2(1.0, 1.0)), part.x), part.y);
-      }
       void main() {
-        // Each grain of clay turns by itself, in loose patches.
-        float turn = speck(floor(vPlace * 120.0)) * 0.55 + cloud(vPlace * 5.0) * 0.45;
-        if (turn * 0.98 + 0.01 > shown) discard;
         vec2 place = vPlace - vec2(0.0, pictureY);
-        vec2 past = abs(place) - pictureHalf + corner;
-        float away = length(max(past, 0.0)) + min(max(past.x, past.y), 0.0) - corner;
+        // The clay is pressed in from the middle, and the screen lies under it.
+        vec2 open = pictureHalf * shown;
+        float round = min(min(open.x, open.y), mix(0.22, corner, shown));
+        vec2 past = abs(place) - open + round;
+        float away = length(max(past, 0.0)) + min(max(past.x, past.y), 0.0) - round;
         float soft = max(fwidth(away), 0.0001);
         float inPicture = 1.0 - smoothstep(-soft, 0.0, away);
         vec3 color = texture2D(picture, place / pictureHalf * 0.5 + 0.5).rgb;
         float alpha = inPicture;
+        // While it is on its way, the rim of the clay shades the screen under it and is itself rounded over.
+        float deep = smoothstep(0.0, 0.06, shown) * (1.0 - smoothstep(0.82, 1.0, shown));
+        vec2 out2 = place / max(length(place), 0.001);
+        float sunny = dot(out2, vec2(0.45, -0.89));
+        color *= 1.0 - deep * (0.62 - 0.22 * sunny) * exp(min(away, 0.0) * 22.0);
+        float rim = deep * (1.0 - inPicture) * exp(-max(away, 0.0) * 26.0);
+        color = mix(color, sunny > 0.0 ? vec3(0.42, 0.2, 0.66) : vec3(0.07, 0.01, 0.15), 1.0 - inPicture);
+        alpha = max(alpha, rim * (0.25 + 0.6 * abs(sunny)));
         if (buttons > 0.5) {
           vec2 dot0 = vPlace - vec2(-slabHalf.x + 0.1, slabHalf.y - 0.0775);
           dot0.x -= clamp(floor(dot0.x / 0.075 + 0.5), 0.0, 2.0) * 0.075;
-          float inDot = 1.0 - smoothstep(0.022 - soft, 0.022, length(dot0));
+          float size = 0.022 * smoothstep(0.8, 1.0, shown);
+          float inDot = 1.0 - smoothstep(size - soft, size, length(dot0));
           color = mix(color, vec3(0.561, 0.376, 0.741), inDot);
           alpha = max(alpha, inDot);
         }
         // The same slow light runs over the picture.
         float grain = speck(floor(vPlace * 460.0)) - 0.5;
         float lit = 0.9 + 0.12 * max(dot(vNormalWorld, normalize(light)), 0.0);
+        // The side of a dent that faces away from the light.
+        lit *= clamp(1.0 + dot(dentSlope(vPlace), vec2(-0.5, 0.9)) * 2.0, 0.3, 1.3);
         // The grain stays on the clay: over a white page it looks like dirt.
         gl_FragColor = vec4(color * lit * (1.0 + grain * 0.015), alpha);
       }`,
   });
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), faceMaterial);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 24, 24), faceMaterial);
   // The plane is sized in the shader, so its own bounds mean nothing.
   face.frustumCulled = false;
   face.raycast = () => {};
@@ -271,10 +311,10 @@ export function createClay({ mesh, model, scene, renderer, onFace }: {
   /** What the clay is, or is on its way to. The old picture sinks in before it moves. */
   let current: Kind | null = null, faceUp: Kind | null = null;
   let shown = 0, squeezeFor = 0, seen = 0, warm = false;
-  const press = new Settle(11), squeeze = new Settle(13), knock = new Knock();
+  const press = new Settle(11), squeeze = new Settle(13), knock = new Knock(), push = new Knock(520, 21);
   /** On its way to a new shape, and so still to land. */
   let flying = false;
-  let pressed = false;
+  let pressed = false, pressedFor = Infinity;
   const pressAt = new THREE.Vector2();
   const pose = { pitch: 0, yaw: 0, back: 0, up: 0 };
   const tell = (kind: Kind | null) => { if (faceUp !== kind) { faceUp = kind; onFace(kind); } };
@@ -282,7 +322,25 @@ export function createClay({ mesh, model, scene, renderer, onFace }: {
   return {
     load,
     pose,
-    press(x: number, y: number) { pressed = true; pressAt.set(x, y); },
+    /** Where this ray meets the front of the clay, in its own axes. By its outline, since its 24,000 triangles would hold up the frame. */
+    hit(ray: THREE.Ray) {
+      const formed = Math.min(1, weights.reduce((sum, { value }) => sum + value, 0));
+      const size = pebble.clone();
+      weights.forEach(({ value }, i) => { size.min.lerp(boxes[i].min, value); size.max.lerp(boxes[i].max, value); });
+      local.copy(ray).applyMatrix4(into.copy(model.matrixWorld).invert());
+      const front = size.max.z * THREE.MathUtils.lerp(0.6, 1, formed);
+      const at = local.at((front - local.origin.z) / local.direction.z, new THREE.Vector3());
+      const middle = size.getCenter(new THREE.Vector3()), half = size.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+      const x = Math.abs(at.x - middle.x) / half.x, y = Math.abs(at.y - middle.y) / half.y;
+      return (formed > 0.5 ? Math.max(x, y) : Math.hypot(x, y)) <= 1.03 ? at : null;
+    },
+    /** From -1 to 1 over its box, and where on the clay itself, if it was hit. */
+    press(x: number, y: number, on: THREE.Vector3 | null) {
+      pressed = true; pressAt.set(x, y);
+      if (!on) return;
+      pressedFor = 0;
+      dent.value.x = on.x; dent.value.y = on.y;
+    },
     release() { pressed = false; },
     /**
      * How much of the folder there is at this point of the scroll. A shape has to
@@ -300,8 +358,11 @@ export function createClay({ mesh, model, scene, renderer, onFace }: {
         box.max.lerp(boxes[i].max, value * leaving(morph));
       });
     },
-    update({ delta, morph, kind, lift, light, cut }: ClayFrame) {
-      if (kind) load(kind);
+    update({ delta, morph, kind: wish, lift, light, cut, open }: ClayFrame) {
+      if (wish) load(wish);
+      // It is pushed in first, and only then springs into the next shape.
+      pressedFor += delta;
+      const sinking = !cut && pressedFor < SINK, kind = sinking ? current : wish;
       if (kind !== current && (cut || shown < 0.12)) {
         // Between two windows only the picture changes, but the clay still gives.
         current = kind;
@@ -348,6 +409,10 @@ export function createClay({ mesh, model, scene, renderer, onFace }: {
 
       squeezeFor = Math.max(0, squeezeFor - delta);
       const give = cut ? 0 : press.step(pressed ? 1 : 0, delta);
+      const slabbed = Math.min(1, weights.reduce((sum, { value }) => sum + value, 0));
+      if (cut) push.cut(); else push.step(delta, sinking || (pressed && pressedFor < Infinity) ? 1 : 0);
+      if (!pressed && pressedFor > 2) pressedFor = Infinity;
+      dent.value.z = push.value * THREE.MathUtils.lerp(DENT.pebble, DENT.slab, slabbed) * leaving(morph);
       const squash = cut ? 0 : squeeze.step(squeezeFor > 0 ? 1.6 : 0, delta) * (1 - morph);
       if (cut) knock.cut(); else knock.step(delta);
       const over = knock.value * leaving(morph);
@@ -365,7 +430,7 @@ export function createClay({ mesh, model, scene, renderer, onFace }: {
 
       // One soft shadow. It tightens and darkens as the clay floats down.
       seen = cut ? 1 : Math.min(1, seen + delta / 0.6);
-      const away = THREE.MathUtils.smoothstep(morph, 0, 0.35);
+      const folded = THREE.MathUtils.smoothstep(morph, 0.3, 1);
       let width = 1.5, depth = 0.95, height = 0;
       weights.forEach(({ value }, i) => {
         const shape = SHAPES[NAMES[i]];
@@ -373,11 +438,15 @@ export function createClay({ mesh, model, scene, renderer, onFace }: {
         depth += (0.6 - 0.95) * value;
         height += (1 - (shape.height * shape.zoom) / 2) * value;
       });
+      // Under the folder too, until it opens and flies up the page.
+      width = THREE.MathUtils.lerp(width, 1.9, folded);
+      depth = THREE.MathUtils.lerp(depth, 0.6, folded);
+      height = THREE.MathUtils.lerp(height, 0.5, folded);
       const high = lift + pose.up;
       const loose = 1 + high * 2.4 + height * 0.25;
       shadow.scale.set(width * loose, depth * loose, 1);
       shadow.position.y = GROUND + height * 0.55;
-      shadowUniforms.strength.value = 0.3 * Math.max(0, 1 - high * 5) * (1 - height * 0.35) * seen * (1 - away);
+      shadowUniforms.strength.value = 0.3 * Math.max(0, 1 - high * 5) * (1 - height * 0.35) * seen * (1 - Math.min(1, open * 4));
       shadow.visible = shadowUniforms.strength.value > 0.002;
     },
     dispose() {

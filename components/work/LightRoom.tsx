@@ -61,7 +61,9 @@ const FULL_BRIGHTNESS = brightness(lightsAt([1, 1, 1]));
 /** The lens opens as the room darkens, as a camera's would. */
 const exposed = (levels: Levels) => {
   const all = lightsAt(levels);
-  const open = Math.min(2.4, (FULL_BRIGHTNESS / brightness(all)) ** 0.45);
+  // And at midday with the lamps off it is set for the room, not the street, so noon looks like noon.
+  const noon = 1 + 2.1 * ramp(0.4, 1, levels[0]) * (1 - lamp(levels[1])[0]);
+  const open = Math.min(2.4, (FULL_BRIGHTNESS / brightness(all)) ** 0.45) * noon;
   return all.map((light) => light.map((c) => c * open));
 };
 
@@ -72,11 +74,11 @@ function lightAt(x: number, y: number): number | null {
   return x > 0.42 && x < 0.92 ? 2 : null;
 }
 
-/** A knob for each light, on the picture: how far down it is, and where it is at nothing and at full. */
-const KNOBS: { y: number; from: number; to: number }[] = [
-  { y: 0.5, from: 0.05, to: 0.3 },
-  { y: 0.12, from: 0.12, to: 0.6 },
-  { y: 0.58, from: 0.46, to: 0.9 },
+/** A knob for each light, on the picture: where it is at nothing and at full, and how far down. The track's runs along its rail. */
+const KNOBS: { y: [number, number]; from: number; to: number }[] = [
+  { y: [0.5, 0.5], from: 0.05, to: 0.3 },
+  { y: [0.115, 0.032], from: 0.283, to: 0.44 },
+  { y: [0.58, 0.58], from: 0.46, to: 0.9 },
 ];
 
 /** The opening show: when, then the three lights. */
@@ -337,7 +339,7 @@ export function LightRoom({ onOpen, onOff, kept, snapshot }: Props) {
       >
         <div className={styles.knobs} data-learnt={learnt} aria-hidden="true">
           {KNOBS.map(({ y, from, to }, i) => (
-            <i key={LIGHTS[i]} style={{ top: `${y * 100}%`, left: `${mix(from, to, levels[i]) * 100}%` }} />
+            <i key={LIGHTS[i]} style={{ top: `${mix(y[0], y[1], levels[i]) * 100}%`, left: `${mix(from, to, levels[i]) * 100}%` }} />
           ))}
         </div>
       </div>
@@ -364,7 +366,7 @@ export function LightRoom({ onOpen, onOff, kept, snapshot }: Props) {
           })}
         </div>
         <div className={styles.ends}>
-          <button type="button" disabled={!live} onClick={() => room.current?.save()}>save</button>
+          <button type="button" disabled={!live} aria-label="save picture" onClick={() => room.current?.save()}>save</button>
           {/* A plain link: a soft move to another page would leave this window up on top of it.
               With `turn` on, every project has this link beside its live one. */}
           {!UPGRADES.turn && <a href={CONTACT}>contact</a>}

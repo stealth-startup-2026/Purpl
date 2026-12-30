@@ -1,8 +1,6 @@
 /* Two cells wide: the words in one, the place in the other. The two classes beat
    the grid's and the list's own card, whatever order styles load. */
 .card.card { display: flex; flex-direction: row-reverse; gap: 16px; }
-/* Its edges while it opens out (see openOut in gridLayout.ts). */
-.card::before { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1.5px var(--line); opacity: 0; pointer-events: none; }
 .art { position: relative; flex: 0 0 calc(50% - 8px); display: block; min-height: 0; overflow: hidden; }
 .art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
 .copy.copy { flex: 1; justify-content: flex-end; min-width: 0; padding: 0 0 4px 4px; }

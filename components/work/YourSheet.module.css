@@ -63,8 +63,13 @@
   .panel { width: 100%; max-height: calc(100dvh - 20px); }
   .header { padding: 18px 60px 0 18px; }
   .line { font-size: 20px; }
-  .place { aspect-ratio: 1.108; }
   .foot { padding: 8px 18px 18px; }
+}
+/* All of a phone's screen, with their ground running down to the foot of it. */
+@media (max-width: 640px) and (min-height: 481px) {
+  .panel { height: calc(100dvh - 20px); }
+  .place { flex-shrink: 0; aspect-ratio: 1.02; }
+  .foot { flex: 1 0 auto; align-items: flex-start; }
 }
 /* A phone on its side: everything still fits, with the plot as wide as the sheet. */
 @media (max-height: 480px) {

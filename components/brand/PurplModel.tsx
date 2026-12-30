@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { Pointer } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KINDS, type Kind } from '@/components/enquiry/b2/sentence';
+import { KINDS, labelOf, type Kind } from '@/components/enquiry/b2/sentence';
 import { UPGRADES } from '@/lib/upgrades';
 import { usePurplModel } from './usePurplModel';
 import styles from './PurplModel.module.css';
@@ -15,11 +15,15 @@ const Blank = dynamic(() => import('./Blank').then(module => module.Blank));
 export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockOpenMorph = false, showHint = false, openRequest = 0, blank }: { blank?: { kind: Kind | null; choose: (kind: Kind) => void }; onOpenChange?: (open: boolean) => void; onFolderBottomChange?: (ratio: number) => void; controls?: string; lockOpenMorph?: boolean; showHint?: boolean; openRequest?: number }) {
   // With `blank`, the clay is one of the six things purpl makes, and a press or an arrow key goes to the next.
   const [face, setFace] = useState<Kind | null>(null);
+  /** Said aloud by a screen reader after a press or an arrow key, since nothing else tells it the clay has changed. */
+  const [said, setSaid] = useState('');
   const step = (by: number) => {
     if (!blank) return;
     const now = blank.kind ?? settings.current.shape;
     const from = now ? KINDS.findIndex(({ kind }) => kind === now) : by > 0 ? -1 : 0;
-    blank.choose(KINDS[(from + by + KINDS.length) % KINDS.length].kind);
+    const { kind, label } = KINDS[(from + by + KINDS.length) % KINDS.length];
+    blank.choose(kind);
+    setSaid(label);
   };
   const { host, settings, clay, status, morph, setMorph, folderOpen, setFolderOpen } = usePurplModel({ lockOpenMorph, onFolderBottomChange, clayEvents: blank && { onTap: () => step(1), onFace: setFace } });
   const setShape = useCallback((kind: Kind | null) => { settings.current.shape = kind; }, [settings]);
@@ -86,7 +90,7 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
         className={styles.canvas}
         tabIndex={0}
         role="button"
-        aria-label={isFolder ? `${folderOpen ? 'Close' : 'Open'} project folder. Drag to rotate.` : `Purpl logo. Scroll or press Enter to form a folder. ${blank ? 'Left and right arrow keys change what it is. ' : ''}Drag to rotate.`}
+        aria-label={isFolder ? `${folderOpen ? 'Close' : 'Open'} project folder. Drag to rotate.` : `Purpl logo${blank?.kind ? `, now ${labelOf(blank.kind)}` : ''}. Scroll or press Enter to form a folder. ${blank ? 'Left and right arrow keys change what it is. ' : ''}Drag to rotate.`}
         aria-expanded={isFolder ? folderOpen : undefined}
         aria-controls={controls}
         onKeyDown={event => {
@@ -116,6 +120,7 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
         {/* It still drags, but the first thing to do is press it. */}
         {!blank && <span ref={dragHint} className={styles.dragHint} aria-hidden="true">drag me</span>}
       </div>
+      {blank && <span role="status" className={styles.unseen}>{said}</span>}
       {blank && <Blank chosen={blank.kind} onChoose={blank.choose} ready={ready} morph={morph} face={face} setShape={setShape} preload={preload} />}
       {showHint && (
         <button

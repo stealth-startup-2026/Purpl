@@ -1,16 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, X } from "lucide-react";
 import { holdPebble } from "@/components/brand/holdPebble";
 import type { PlaceAnswer } from "@/components/enquiry/b2/scene/place";
 import { EMPTY, KINDS, clean, isKind, labelOf } from "@/components/enquiry/b2/sentence";
 import { usePicture } from "@/components/enquiry/b2/usePicture";
-import { NAME_LIMIT, useYours, writeYours } from "@/lib/yours";
+import { NAME_LIMIT, readYours, useYours, writeYours } from "@/lib/yours";
 import { GROW_MS, grow } from "./growFrom";
 import { ENTER_MS, useDialog } from "./useDialog";
-import { keepPicture } from "./yourPicture";
+import { keepPicture, lastBuilt, usePictureOf } from "./yourPicture";
 import styles from "./YourSheet.module.css";
 
 const load = () => import("@/components/enquiry/b2/scene/place").then(({ loadPlace }) => loadPlace());
@@ -42,8 +42,16 @@ export function YourSheet({ direct = false }: { direct?: boolean }) {
   const who = draft ?? yours.name;
   const settledWho = draft === null ? yours.name : rested;
 
-  // It always opens on the empty plot, and then they build what is already known.
+  // The first time, and whenever the choice has changed, it opens on the empty plot and they build. What they have built stays built:
+  // the place shows the first answer it is given as finished, sign and all.
   const [begun, setBegun] = useState(false);
+  const changed = useRef({ what: "", at: 0 });
+  useLayoutEffect(() => {
+    const { kind, name } = readYours();
+    if ((!kind && !name) || lastBuilt() !== (kind ?? "")) return;
+    changed.current = { what: kind ?? "", at: -Infinity };
+    setBegun(true);
+  }, []);
   /** Goes up to have the place drawn once more, for its picture. */
   const [again, setAgain] = useState(0);
   const answer = useMemo<PlaceAnswer>(
@@ -61,7 +69,8 @@ export function YourSheet({ direct = false }: { direct?: boolean }) {
     return () => window.clearTimeout(timer);
   }, [begun, live]);
   // The still only follows the choice, and only downloads, while it can be seen.
-  const choice = (begun && what) || "empty";
+  const own = usePictureOf(yours);
+  const choice = (begun && own) || `/brand/yours/${(begun && what) || "empty"}.webp`;
   const [still, setStill] = useState<string>(choice);
   if (!live && still !== choice) setStill(choice);
 
@@ -72,7 +81,6 @@ export function YourSheet({ direct = false }: { direct?: boolean }) {
   }, [draft]);
 
   // The card keeps a picture of the finished place. Taken in the frame it is drawn in, right after it.
-  const changed = useRef({ what: "", at: 0 });
   const taken = useRef("");
   const takePicture = useRef(() => {});
   useEffect(() => {
@@ -239,7 +247,7 @@ export function YourSheet({ direct = false }: { direct?: boolean }) {
         </div>
         <div ref={place} className={styles.place} data-live={live} aria-hidden="true" {...drag}>
           <picture>
-            <img src={`/brand/yours/${still}.webp`} alt="" className={styles.still} />
+            <img src={still} alt="" className={styles.still} />
           </picture>
           <canvas ref={canvas} className={styles.canvas} />
         </div>

@@ -15,6 +15,8 @@ const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 /** A live page that takes longer than this never takes over from its picture. */
 const PATIENCE = 12000;
 const RATIO = 10 / 16;
+/** How far the live page scrolls by itself once, to show that it is one: this share of what can be seen of it. */
+const NOD = 0.34, NOD_MS = 2100;
 /** How wide a live page is laid out, unless it says otherwise. */
 const WIDE = 1280, NARROW = 390;
 const onPhone = () => window.innerWidth < 768;
@@ -140,6 +142,10 @@ export function TurnSheet({ back, name, stage, body, onCover }: Props) {
   const [using, setUsing] = useState(false);
   /** On a phone the back is taller than the picture was, from the moment it lands. */
   const [tall, setTall] = useState(false);
+  /** Opened by a key: large, but the focus never goes in, because no key would bring it back out. */
+  const [keyed, setKeyed] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const nod = useRef<Animation | null>(null);
   const now = useRef({ side, using, tall, layout });
   useLayoutEffect(() => { now.current = { side, using, tall, layout }; });
   const motion = useRef<{ sheet: ReturnType<typeof bend>; at: number; way: 1 | -1; to: 0 | 1; frame: number; held: boolean } | null>(null);
@@ -195,7 +201,8 @@ export function TurnSheet({ back, name, stage, body, onCover }: Props) {
     sheet.style.width = open ? `${to.width}px` : "";
     sheet.style.height = open ? `${to.height}px` : "";
     const scale = wide ? to.width / wide : 1;
-    const high = Math.ceil(to.height / scale);
+    // Longer than can be seen until it is used, so it has something to scroll to. We cannot scroll another site's page, only move it.
+    const high = Math.ceil((to.height * (now.current.using || calm() ? 1 : 1 + NOD)) / scale);
     const moves = moving && !calm();
     if (frame) {
       const before = from.width / wide;
@@ -207,7 +214,8 @@ export function TurnSheet({ back, name, stage, body, onCover }: Props) {
     if (!moves) return Promise.resolve();
     const px = ({ width, height }: typeof from) => ({ width: `${width}px`, height: `${height}px` });
     return sheet.animate([px(from), px(to)], { duration: OPEN_MS, easing: EASE }).finished
-      .then(() => { if (page.current) page.current.style.height = `${high}px`; }, () => {});
+      // Not if the live page came while this was moving: it has its own height by then.
+      .then(() => { if (page.current && wide) page.current.style.height = `${high}px`; }, () => {});
   }, [stage, body, room]);
 
   useLayoutEffect(() => { void fit(); }, [fit, layout]);
@@ -230,10 +238,19 @@ export function TurnSheet({ back, name, stage, body, onCover }: Props) {
 
   /** One press on the live page: it opens out to a size it can be used at, and takes every touch from then on. */
   const openOut = useCallback((byKey: boolean) => {
-    if (now.current.using || motion.current || busy.current) return;
+    if (motion.current || busy.current) return;
+    if (!byKey) setKeyed(false);
+    if (now.current.using) return;
     now.current.using = true;
-    flushSync(() => setUsing(true));
-    if (byKey) page.current?.focus({ preventScroll: true });
+    // From wherever it had got to by itself.
+    const frame = page.current;
+    if (frame && nod.current?.playState === "running") {
+      const { translate } = getComputedStyle(frame);
+      nod.current.cancel();
+      frame.animate([{ translate }, { translate: "0px" }], { duration: OPEN_MS, easing: EASE });
+    }
+    flushSync(() => { setUsing(true); setKeyed(byKey); });
+    if (byKey) button.current?.focus({ preventScroll: true });
     if (window.innerWidth >= 768) onCover(true);
     body.current?.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" });
     void fit(true);
@@ -243,42 +260,51 @@ export function TurnSheet({ back, name, stage, body, onCover }: Props) {
   // The live page: asked for only once the back is up, and gone as soon as it is not.
   const showing = side === "back" && !turning;
   useEffect(() => {
-    const { run, runWidth = WIDE, runPhone = NARROW, runLoads = 1 } = back;
+    const { run, runPhone = NARROW } = back;
     const saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
     if (!showing || !run || saver) return;
     const gone = new AbortController();
     const timer = window.setTimeout(() => { gone.abort(); setLayout(0); }, PATIENCE);
-    let loads = 0;
     const loaded = () => {
-      loads += 1;
-      if (loads !== runLoads) return;
       window.clearTimeout(timer);
-      // Its first drawing comes a moment after it has loaded, and an app needs longer than a page.
-      window.setTimeout(() => { if (!gone.signal.aborted) setLive(true); }, runLoads > 1 ? 2400 : 600);
+      // Its first drawing comes a moment after it has loaded.
+      window.setTimeout(() => { if (!gone.signal.aborted) setLive(true); }, 600);
     };
     // A frame that cannot reach its page still says it has loaded, and shows the browser's own error. So ask first.
     fetch(run, { mode: "no-cors", credentials: "omit", signal: gone.signal }).then(() => {
       if (gone.signal.aborted) return;
-      flushSync(() => setLayout(onPhone() ? runPhone : runWidth));
-      page.current?.addEventListener("load", loaded);
+      flushSync(() => setLayout(onPhone() ? runPhone : WIDE));
+      page.current?.addEventListener("load", loaded, { once: true });
       if (page.current) page.current.src = run;
     }).catch(() => {});
     return () => { gone.abort(); window.clearTimeout(timer); setLayout(0); setLive(false); };
   }, [back, showing]);
+
+  // It moves once by itself, down a little and back, so nobody takes it for a second picture.
+  useEffect(() => {
+    if (!live || calm()) return;
+    const timer = window.setTimeout(() => {
+      const frame = page.current, sheet = over.current;
+      if (!frame || !sheet || now.current.using) return;
+      const down = { translate: `0 ${-Math.round(sheet.offsetHeight * NOD)}px` }, up = { translate: "0 0" };
+      nod.current = frame.animate([{ ...up, easing: "cubic-bezier(.45,0,.2,1)" }, { ...down, offset: 0.42 }, { ...down, offset: 0.52, easing: "cubic-bezier(.45,0,.2,1)" }, up], NOD_MS);
+    }, 420);
+    return () => window.clearTimeout(timer);
+  }, [live]);
 
   // The keyboard passes the live page by until it has been asked for. A page that takes the focus for itself,
   // as the planner does when it loads, has to give it back. Looked for rather than listened for: the browser
   // does not always say so, and keeps sending the keys there if the focus is taken back in the same moment.
   const before = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (!layout || using) return;
+    if (!layout || (using && !keyed)) return;
     const look = window.setInterval(() => {
       const on = document.activeElement;
       if (on !== page.current) { if (on instanceof HTMLElement) before.current = on; return; }
       before.current?.focus({ preventScroll: true });
     }, 100);
     return () => window.clearInterval(look);
-  }, [layout, using]);
+  }, [layout, using, keyed]);
 
   /** Just landed on the back: on a phone it opens out at once, or the page would be cut through its first lines. */
   const grow = useCallback(() => {
@@ -344,12 +370,17 @@ export function TurnSheet({ back, name, stage, body, onCover }: Props) {
     busy.current = true;
     const next = now.current.side === "front" ? "back" : "front";
     setTowards(next);
+    // Left scrolled or on another page, it fades to its first picture before anything bends. Its owner's page cannot be cut into strips.
+    const frame = next === "front" ? page.current : null;
+    const faded = frame?.animate([{ opacity: getComputedStyle(frame).opacity }, { opacity: 0 }], { duration: calm() ? 0 : 280, easing: "ease-out", fill: "forwards" })
+      .finished.catch(() => {});
     if (now.current.using || now.current.tall) {
       now.current.using = now.current.tall = false;
       // Drawn at once: the front needs its height back before it is measured.
-      flushSync(() => { setUsing(false); setTall(false); onCover(false); });
+      flushSync(() => { setUsing(false); setKeyed(false); setTall(false); onCover(false); });
       await fit(true);
     }
+    await faded;
     if (!alive.current) return;
     if (calm()) {
       if (next === "back") flushSync(() => setSide(next));
@@ -427,7 +458,7 @@ export function TurnSheet({ back, name, stage, body, onCover }: Props) {
     <>
       {/* First, so the keyboard reaches the way back before the live page. */}
       <div className={styles.row}>
-        <button type="button" onClick={() => void press()}>{towards === "back" ? "turn back" : "turn over"}</button>
+        <button ref={button} type="button" onClick={() => void press()}>{towards === "back" ? "turn back" : back.run ? "try it" : "turn over"}</button>
       </div>
       <div ref={over} className={styles.over} data-side={side} data-turning={turning} data-using={using}>
         <div className={styles.back} inert={!showing}>
@@ -449,11 +480,14 @@ export function TurnSheet({ back, name, stage, body, onCover }: Props) {
               sandbox="allow-scripts allow-same-origin allow-popups"
               className={styles.page}
               data-live={live}
-              inert={!using}
+              tabIndex={-1}
+              inert={!using || keyed}
             />
           )}
           {/* Until it is pressed, a swipe over the live page still moves the project. */}
-          {live && !using && <button type="button" className={styles.cover} onClick={(e) => openOut(e.detail === 0)} aria-label={`Use the live ${name} page`} />}
+          {live && (!using || keyed) && <button type="button" tabIndex={keyed ? -1 : undefined} className={styles.cover} onClick={(e) => openOut(e.detail === 0)} aria-label={`Use the live ${name} page`} />}
+          {/* Past the end of the live page the focus would leave the window. */}
+          {using && !keyed && <span tabIndex={0} onFocus={() => button.current?.focus()} />}
         </div>
       </div>
     </>

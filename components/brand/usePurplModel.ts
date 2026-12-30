@@ -100,11 +100,19 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
         diffuseColor.rgb = diffuseColor.rgb * (1.0 + (clayGrain - 0.5) * grainAmount * 2.0) + (clayGrain - 0.5) * grainLift * grainHue;
       `);
     };
+    const dent = { value: new THREE.Vector3() };
     material.onBeforeCompile = withGrain(bodyGrainLift);
     let model: THREE.Object3D | undefined;
     let clay: Clay | null = null;
     // Fetched beside the much larger model, so it is here before the pebble is.
     const shapes = UPGRADES.blank && events.current ? import('./clayShapes') : null;
+    // Here before the model is, so the clay's shader is built once, with the dent in it.
+    void shapes?.then(({ withDent }) => {
+      const grain = withGrain(bodyGrainLift);
+      material.onBeforeCompile = shader => { grain(shader); withDent(shader, dent); };
+      material.customProgramCacheKey = () => 'clay-with-a-dent';
+      material.needsUpdate = true;
+    }, () => {});
     const hitArea = container.querySelector<HTMLElement>('[data-model-hit-area]');
     const hitMeshes: { mesh: THREE.Mesh; blob: THREE.Box3; folder: THREE.Box3 }[] = [];
     const details = new THREE.Group();
@@ -198,7 +206,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       setStatus('Drag to explore the shape');
       void shapes?.then(({ createClay }) => {
         if (disposed || !model || !hitMeshes[0]) return;
-        clay = createClay({ mesh: hitMeshes[0].mesh, model, scene, renderer, onFace: kind => events.current?.onFace(kind) });
+        clay = createClay({ mesh: hitMeshes[0].mesh, model, scene, renderer, dent, onFace: kind => events.current?.onFace(kind) });
         clayRef.current = clay;
       }).catch(() => {
         // The words still work without the shapes.
@@ -248,6 +256,8 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       raycaster.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), camera);
       return raycaster.intersectObject(model, true).length > 0;
     };
+    /** Where on the clay the finger came down. */
+    let landed: THREE.Vector3 | null = null;
     const down = (event: PointerEvent) => {
       if (!event.isPrimary || event.button !== 0 || pointer !== null) return;
       pointer = event.pointerId;
@@ -261,8 +271,10 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       dragSamples.push({ x: event.clientX, y: event.clientY, time: event.timeStamp });
       downX = event.clientX; downY = event.clientY;
       if (clay && displayedMorph < 0.1) {
-        const rect = (hitArea ?? container).getBoundingClientRect();
-        clay.press((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
+        const whole = container.getBoundingClientRect(), rect = (hitArea ?? container).getBoundingClientRect();
+        raycaster.setFromCamera(new THREE.Vector2((event.clientX - whole.left) / whole.width * 2 - 1, -(event.clientY - whole.top) / whole.height * 2 + 1), camera);
+        landed = clay.hit(raycaster.ray);
+        clay.press((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1, landed);
       }
       container.setPointerCapture(event.pointerId);
     };
@@ -299,7 +311,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       scrollOrigin = window.scrollY;
       if (!isClick || event.type !== 'pointerup' || !model) return;
       if (displayedMorph < 0.1 && events.current) {
-        if (onModel(event)) events.current.onTap();
+        if (clay ? landed : onModel(event)) events.current.onTap();
         return;
       }
       if (displayedMorph < 0.9) return;
@@ -450,7 +462,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
           paper.rotation.z = [0.2, -0.2, -0.07][i] * displayedOpen;
         });
         const lift = animate ? Math.sin(time * 0.8) * 0.035 : 0;
-        clay?.update({ delta, morph: displayedMorph, kind: settings.current.shape, lift, light: key.position, cut: motion.matches });
+        clay?.update({ delta, morph: displayedMorph, kind: settings.current.shape, lift, light: key.position, cut: motion.matches, open: displayedOpen });
         model.rotation.set(
           (clay?.pose.pitch ?? 0) + pitch + displayedMorph * (folderPitch + (animate ? Math.sin(time * 0.5) * 0.045 : 0)),
           (clay?.pose.yaw ?? 0) + yaw + displayedMorph * folderYaw,
