@@ -1,4 +1,5 @@
 import type { Kind } from '@/components/enquiry/b2/sentence';
+import { UPGRADES } from '@/lib/upgrades';
 
 /** Which of the six things each project is an example of. */
 export const KIND_OF: Record<string, Kind> = {
@@ -27,6 +28,9 @@ export const LEAD: Record<Kind, string | null> = {
   renders: '3d-rendering',
   other: null,
 };
+
+/** The picture on the clay for a job. ProVolley's is another page than its card shows; the one that is carried is the page its card can keep. */
+export const faceOf = (job: string) => UPGRADES.carry && job === 'provolley' ? '/projects/provolley/face.webp' : `/projects/faces/${job}.webp`;
 
 /**
  * The work with the asked-for kind first: its lead job, others like it, then the

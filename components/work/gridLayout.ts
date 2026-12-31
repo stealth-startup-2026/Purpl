@@ -39,13 +39,18 @@ export function tierFor(place: number): 1 | 2 | 3 {
   return place < 9 ? 2 : 3;
 }
 
+/** While its picture is on the sheet, a card keeps what the clay had, so nothing turns into something else. The app's phone stays where it is and gets two more beside it. */
+export const SHEET_PAGE: Record<string, string> = {
+  prosporter: '/projects/prosporter/jerseys-page.webp',
+  provolley: '/projects/provolley/back.webp',
+  volleytube: '/projects/volleytube/screens-page.webp',
+};
+
 /** The card that leaves the folder first is the sheet that was sticking out of it, with the picture the clay had. */
 export function sheetOf(job: string) {
-  return { 'data-sheet': job === 'volleytube' ? 'tall' : 'wide', style: { '--sheet': `url(/projects/faces/${job}.webp)` } as CSSProperties };
+  const picture = job === 'volleytube' ? '/projects/volleytube/sheet.webp' : SHEET_PAGE[job] ?? `/projects/faces/${job}.webp`;
+  return { 'data-sheet': '', style: { '--sheet': `url(${picture})` } as CSSProperties };
 }
-
-/** Where the clay had another page than the job's own card, the card that comes out as the sheet keeps the clay's page. */
-export const SHEET_PAGE: Record<string, string> = { prosporter: '/projects/prosporter/jerseys-page.webp' };
 
 /** As the folder opens, the visitor's own sheet stays out of sight until the others have landed (`after`, in ms), and then comes up last. */
 export function arriveLast(card: Element, after: number): Animation[] {

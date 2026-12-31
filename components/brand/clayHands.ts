@@ -3,7 +3,7 @@ import type { Kind } from '@/components/enquiry/b2/sentence';
 
 /*
  * The clay is worked by hand. A website is rolled out from left to right, an app
- * is pinched at the waist, and "something else" is pressed by three fingers. For
+ * is pinched at the waist, and "something else" has a thumb put to it, print and all. For
  * the first two every point goes from the old shape to the new in its own time,
  * so the change runs across the clay as a ridge.
  */
@@ -17,14 +17,13 @@ const ROLL = 0.6, PINCH = 0.45;
 const span = (late: number) => 1 - late;
 /** How far the clay swells where it is on its way. */
 const RIDGE = 0.11, BULGE = 0.08;
-/** One after the other, and how long each takes to go in. */
-const APART = 0.12, PRESS = 0.18;
-/** Three fingers of one hand, spread: where each goes in, which way it pushes, how it lies, how deep, how wide, and how much longer than wide. Two alike would look like eyes, and one on the edge like a bite. */
-const THUMBS = [
-  { at: [-0.46, 0.1, 0.6], way: [0.1, -0.05, -1], lies: [-0.25, 1, 0], deep: 0.11, wide: 0.15, long: 2.1 },
-  { at: [-0.1, 0.26, 0.6], way: [0.05, -0.05, -1], lies: [0.05, 1, 0], deep: 0.125, wide: 0.16, long: 2.3 },
-  { at: [0.28, 0.24, 0.6], way: [0, -0.05, -1], lies: [0.35, 1, 0], deep: 0.09, wide: 0.14, long: 2 },
-] as const;
+/** How long the thumb takes to go in. */
+const PRESS = 0.3;
+/** One thumb, near the middle: where it goes in, which way it pushes, how it lies, how deep, how wide, and how much longer than wide. Two look like eyes, three like a paw, and one on the edge like a bite. */
+const THUMB = { at: [-0.08, 0.08, 0.8], way: [0.04, 0.02, -1], lies: [0.36, 1, 0], deep: 0.14, wide: 0.4, long: 1.4 } as const;
+
+/** How many lines there are from the middle of its print to the side. */
+const PRINT = 6.5;
 
 const ROLLED = 1, PINCHED = 2;
 const MOVE: Partial<Record<Kind, number>> = { website: ROLLED, app: PINCHED };
@@ -37,26 +36,21 @@ export interface HandUniforms {
   hand: { value: THREE.Vector3 };
   /** Half the clay's length along the move, before and after. */
   handHalf: { value: THREE.Vector2 };
-  /** Where each thumb is, and how deep; which way it goes in; how it lies. */
-  thumbs: { value: THREE.Vector4[] };
-  thumbWay: { value: THREE.Vector3[] };
-  thumbLies: { value: THREE.Vector3[] };
-  /** One over its width squared, and how much of its length is taken out. */
-  thumbSize: { value: THREE.Vector2[] };
+  /** Where the thumb is, and how deep; which way it goes in; how it lies. */
+  thumb: { value: THREE.Vector4 };
+  thumbWay: { value: THREE.Vector3 };
+  thumbLies: { value: THREE.Vector3 };
 }
 const SHAPES_AT_MOST = 8;
+const INTO = new THREE.Vector3(...THUMB.way).normalize();
 export const handUniforms = (): HandUniforms => ({
   handWas: { value: Array(SHAPES_AT_MOST).fill(0) },
   handNow: { value: Array(SHAPES_AT_MOST).fill(0) },
   hand: { value: new THREE.Vector3() },
   handHalf: { value: new THREE.Vector2(1, 1) },
-  thumbs: { value: THUMBS.map(() => new THREE.Vector4(0, 0, 0, 0)) },
-  thumbWay: { value: THUMBS.map(({ way }) => new THREE.Vector3(...way).normalize()) },
-  thumbLies: { value: THUMBS.map(({ way, lies }) => {
-    const into = new THREE.Vector3(...way).normalize(), along = new THREE.Vector3(...lies);
-    return along.addScaledVector(into, -along.dot(into)).normalize();
-  }) },
-  thumbSize: { value: THUMBS.map(({ wide, long }) => new THREE.Vector2(1 / (wide * wide), 1 - 1 / long)) },
+  thumb: { value: new THREE.Vector4(0, 0, 0, 0) },
+  thumbWay: { value: INTO.clone() },
+  thumbLies: { value: new THREE.Vector3(...THUMB.lies).addScaledVector(INTO, -new THREE.Vector3(...THUMB.lies).dot(INTO)).normalize() },
 });
 
 const PARS_GLSL = `
@@ -64,11 +58,11 @@ uniform float handWas[MORPHTARGETS_COUNT];
 uniform float handNow[MORPHTARGETS_COUNT];
 uniform vec3 hand;
 uniform vec2 handHalf;
-uniform vec4 thumbs[3];
-uniform vec3 thumbWay[3];
-uniform vec3 thumbLies[3];
-uniform vec2 thumbSize[3];
+uniform vec4 thumb;
+uniform vec3 thumbWay;
+uniform vec3 thumbLies;
 varying float vThumb;
+varying vec2 vPrint;
 // How far this point has come, and how fast that changes along the clay.
 float handAt = 1.0, handWide = 1.0, handSlope = 0.0;
 float handMix(int i) { return i == 0 ? morphTargetInfluences[0] : mix(handWas[i], handNow[i], handAt); }
@@ -104,7 +98,7 @@ for (int i = 0; i < MORPHTARGETS_COUNT; i++) {
 }`;
 /*
  * Pushing a surface by `by * f(place)` leans its normal: with g the slope of f,
- * it becomes normal * (1 + by.g) - g * by.normal. Both the ridge and the thumbs
+ * it becomes normal * (1 + by.g) - g * by.normal. Both the ridge and the thumb's mark
  * are such a push, so their shading is worked out and not guessed.
  */
 const PLACE_GLSL = `
@@ -133,22 +127,21 @@ if (hand.x > 0.5) {
   transformed += out1 * sin(handAt * 3.14159);
   objectNormal = normalize(objectNormal * max(0.3, 1.0 + dot(by, along) * handSlope) - along * handSlope * dot(by, objectNormal));
 }
+// The roller and the pinch take the mark away as they pass.
+float thumbDeep = thumb.w * (hand.x > 0.5 ? 1.0 - handAt : 1.0);
 vThumb = 0.0;
-for (int i = 0; i < 3; i++) {
-  // The roller and the pinch take the marks away as they pass.
-  float deep = thumbs[i].w * (hand.x > 0.5 ? 1.0 - handAt : 1.0);
-  if (deep <= 0.0) continue;
-  vec3 off = transformed - thumbs[i].xyz;
-  off -= thumbLies[i] * dot(off, thumbLies[i]) * thumbSize[i].y;
-  float far = dot(off, off) * thumbSize[i].x;
-  if (far > 9.0) continue;
+vec3 thumbOff = transformed - thumb.xyz;
+vPrint = vec2(dot(thumbOff, cross(thumbWay, thumbLies)), dot(thumbOff, thumbLies)) / ${THUMB.wide.toFixed(3)};
+if (thumbDeep > 0.0 && objectNormal.z > 0.0) {
+  thumbOff -= thumbLies * dot(thumbOff, thumbLies) * ${(1 - 1 / THUMB.long).toFixed(4)};
+  float size = ${(1 / THUMB.wide ** 2).toFixed(4)}, far = dot(thumbOff, thumbOff) * size;
   // A hollow, and round it the clay that was pushed out.
   float dip = (1.0 - far) * exp(-far);
-  vec3 slope = off * 2.0 * thumbSize[i].x * (far - 2.0) * exp(-far);
-  vec3 by = thumbWay[i] * deep;
+  vec3 slope = thumbOff * 2.0 * size * (far - 2.0) * exp(-far);
+  vec3 by = thumbWay * thumbDeep;
   transformed += by * dip;
   objectNormal = normalize(objectNormal * max(0.3, 1.0 + dot(by, slope)) - slope * dot(by, objectNormal));
-  vThumb += dip * deep * 6.0;
+  vThumb = dip * thumbDeep * 6.0;
 }`;
 
 /** The clay's own shader, worked by hand. It goes in before the dent of the visitor's finger. */
@@ -159,9 +152,26 @@ export function withHands(shader: { uniforms: Record<string, THREE.IUniform>; ve
     .replace('#include <morphnormal_vertex>', NORMAL_GLSL)
     .replace('#include <morphtarget_vertex>', PLACE_GLSL);
   // This clay is very dark, so what the light does to a mark is helped along a little.
-  shader.fragmentShader = 'varying float vThumb;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  shader.fragmentShader = `varying float vThumb;
+varying vec2 vPrint;
+// The lines of the thumb: loops that turn over a point above its middle, and run out at its foot to one side.
+float printAt(vec2 at) {
+  at.y -= 0.22;
+  float down = max(-at.y, 0.0);
+  at.x += 0.32 * down * down;
+  at.x /= 1.0 + 0.25 * down;
+  at.y = at.y > 0.0 ? at.y / 1.15 : at.y * 0.22;
+  return sin(length(at) * ${(PRINT * Math.PI * 2).toFixed(3)});
+}
+` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
     diffuseColor.rgb *= 1.0 - 0.2 * clamp(vThumb, 0.0, 1.0);
-    diffuseColor.rgb += vec3(0.014, 0.005, 0.034) * clamp(-vThumb * 7.0 - 0.25, 0.0, 1.0);`);
+    diffuseColor.rgb += vec3(0.014, 0.005, 0.034) * clamp(-vThumb * 7.0 - 0.25, 0.0, 1.0);
+    // Each line has a lit side and a dark one. Too small to be seen apart, they are left out.
+    float printFine = 1.0 - smoothstep(0.12, 0.3, max(fwidth(vPrint.x), fwidth(vPrint.y)) * ${PRINT.toFixed(2)});
+    float printLeft = smoothstep(0.02, 0.35, vThumb) * printFine;
+    float relief = printAt(vPrint + vec2(-0.022, 0.03)) - printAt(vPrint - vec2(-0.022, 0.03));
+    diffuseColor.rgb *= 1.0 + printLeft * (relief * 0.42 - 0.08);
+    diffuseColor.rgb += vec3(0.022, 0.009, 0.05) * printLeft * max(relief, 0.0);`);
 }
 
 /** How far the hands have got. */
@@ -170,22 +180,20 @@ export function createHands({ position, uniforms, first, tap }: {
   uniforms: HandUniforms;
   /** Where the clay's own shapes begin among its sets of points. */
   first: number;
-  /** A thumb goes in. */
+  /** The thumb goes in. */
   tap: () => void;
 }) {
-  // Each thumb is set down on the clay itself: on the point nearest to where it is aimed.
-  const point = new THREE.Vector3(), aim = new THREE.Vector3();
-  THUMBS.forEach(({ at }, k) => {
-    aim.set(at[0], at[1], at[2]);
-    let near = Infinity;
-    for (let i = 0; i < position.count; i++) {
-      const away = point.fromBufferAttribute(position, i).distanceToSquared(aim);
-      if (away < near) { near = away; uniforms.thumbs.value[k].set(point.x, point.y, point.z, 0); }
-    }
-  });
+  // It is set down on the clay itself: on the point nearest to where it is aimed.
+  const point = new THREE.Vector3(), aim = new THREE.Vector3(...THUMB.at);
+  let near = Infinity;
+  for (let i = 0; i < position.count; i++) {
+    const away = point.fromBufferAttribute(position, i).distanceToSquared(aim);
+    if (away < near) { near = away; uniforms.thumb.value.set(point.x, point.y, point.z, 0); }
+  }
 
   let move = 0, along = 1, was: number[] = [], clock = -1;
-  const level = THUMBS.map(() => 0);
+  /** How far the thumb is in. */
+  let level = 0;
 
   return {
     /** A move is under way, and nothing else may start. */
@@ -214,17 +222,14 @@ export function createHands({ position, uniforms, first, tap }: {
       if (other) {
         const then = clock;
         clock = Math.max(0, clock) + delta;
-        level.forEach((_, k) => {
-          const since = clock - k * APART;
-          if (!cut && since >= 0 && then - k * APART < 0) tap();
-          // In a little too deep, and back.
-          level[k] = cut ? 1 : smoothstep(since, 0, PRESS) + 0.16 * Math.sin(Math.PI * clamp((since - PRESS * 0.7) / 0.24, 0, 1));
-        });
+        if (!cut && then < 0) tap();
+        // In a little too deep, and back.
+        level = cut ? 1 : smoothstep(clock, 0, PRESS) + 0.16 * Math.sin(Math.PI * clamp((clock - PRESS * 0.7) / 0.28, 0, 1));
       } else {
         clock = -1;
-        // A move rubs them out itself.
-        if (cut || (before && !move)) level.fill(0);
-        else if (!move) level.forEach((value, k) => { level[k] = Math.max(0, value - delta / 0.18); });
+        // A move rubs it out itself.
+        if (cut || (before && !move)) level = 0;
+        else if (!move) level = Math.max(0, level - delta / 0.18);
       }
     },
     /** After them: `left` is how much of a shape is left as the page is scrolled. */
@@ -234,7 +239,7 @@ export function createHands({ position, uniforms, first, tap }: {
         uniforms.handNow.value[first + i] = (move ? target(i) : value) * left;
       });
       uniforms.hand.value.set(move, along, left);
-      level.forEach((value, k) => { uniforms.thumbs.value[k].w = value * THUMBS[k].deep * left; });
+      uniforms.thumb.value.w = level * THUMB.deep * left;
     },
   };
 }

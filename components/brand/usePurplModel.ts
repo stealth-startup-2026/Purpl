@@ -536,7 +536,10 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
           0,
         );
         model.position.y = lift + (clay?.pose.up ?? 0);
-        if (clay) { model.position.x = clay.pose.side; model.position.z = clay.pose.back; }
+        if (clay) {
+          model.position.x = clay.pose.side; model.position.z = clay.pose.back;
+          model.scale.multiplyScalar(clay.shrink(camera));
+        }
       }
       updateHitArea();
       renderer.render(scene, camera);

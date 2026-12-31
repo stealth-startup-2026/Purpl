@@ -24,6 +24,8 @@ export interface PropsFrame {
   morph: number;
   /** Where the page is scrolled to, which `morph` follows. */
   scrolled: number;
+  /** The visitor asked for this kind. In the opening show nobody has. */
+  chosen: boolean;
   /** Reduced motion: no in-between. */
   cut: boolean;
 }
@@ -31,6 +33,8 @@ interface Part {
   group: THREE.Group;
   /** What it adds to the outline, for the finger. */
   reach: THREE.Box3;
+  /** Its outermost corners, where they are now. They stay on the canvas however it is turned. */
+  corners?: THREE.Vector3[];
   /** `time` runs from the moment the clay has its shape. `away` goes from 0 to 1. */
   update(frame: PropsFrame, time: number, away: number): void;
   /** What a visitor can do with it, if anything. Rays are in the model's own axes. */
@@ -445,11 +449,11 @@ function room({ mesh }: Scenery): Part {
           float laid = step(abs(grid.x - ${across / 2}.0), ${across / 2}.0) * step(abs(grid.y - ${deep / 2}.0), ${deep / 2}.0) * smoothstep(0.0, 0.03, scored - on.y);
           vec3 pale = mix(vec3(0.63, 0.49, 0.80), vec3(0.79, 0.69, 0.89), mod(cell.x + cell.y, 2.0)) * (1.0 + clayGrain * 0.16);
           gl_FragColor.rgb = mix(gl_FragColor.rgb, pale, 0.94 * laid);
-          // A filled square grows from its middle, just inside its lines.
+          // A filled square comes up a little from its middle, just inside its lines, and fades: shrunk away it would leave a chip on the floor.
           float fill = filled[int(cell.y) * ${across} + int(cell.x)];
-          vec2 short1 = size * 0.5 * fill - 0.012 - inCell;
+          vec2 short1 = size * 0.5 * mix(0.7, 1.0, fill) - 0.012 - inCell;
           vec2 full = clamp(short1 / soft + 0.5, 0.0, 1.0);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.373, 0.145, 0.831), full.x * full.y * 0.9);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.373, 0.145, 0.831), full.x * full.y * 0.9 * fill);
           // Each line is a cut in the clay, with its far lip in the shade.
           vec2 wide = max(vec2(0.0036), soft * 0.55);
           vec2 cut = 1.0 - smoothstep(wide - soft * 0.5, wide + soft * 0.5, abs(room));
@@ -478,8 +482,10 @@ function room({ mesh }: Scenery): Part {
   const x = new Knock(620, 38), z = new Knock(620, 38), turn = new Knock(760, 42), up = new Knock(520, 34), thud = new Knock(900, 26), bounce = new Knock(700, 24);
   /** Where the hand has it, or null, and from where on it that hand holds it. */
   let hand: THREE.Vector2 | null = null, over = false, landed = false, down = false, hopped = false, tilt = 0;
+  /** How long it has been the visitor's own choice. The chair keeps still in the opening show, which moves on before it would be back. */
+  let asked = 0;
   const grip = new THREE.Vector3(), at = new THREE.Vector3(), body = new THREE.Box3();
-  const home = () => { x.cut(columnAt(seat.column)); z.cut(rowAt(seat.row)); turn.cut(seat.turn - 1); up.cut(); thud.cut(); bounce.cut(); hand = null; over = landed = down = hopped = false; };
+  const home = () => { x.cut(columnAt(seat.column)); z.cut(rowAt(seat.row)); turn.cut(seat.turn - 1); up.cut(); thud.cut(); bounce.cut(); hand = null; over = landed = down = hopped = false; asked = 0; };
   home();
   const box = () => body.set(vec(x.value - 0.2, top - 0.03, z.value - 0.18), vec(x.value + 0.2, top + 0.36, z.value + 0.18));
   /** Where the ray is over the floor, at the height it took hold of the chair. Above the back wall, or past the front, it stays on the nearest row. */
@@ -494,10 +500,14 @@ function room({ mesh }: Scenery): Part {
     seat.row = THREE.MathUtils.clamp(Math.round((pz - rowAt(0)) / square.z), 0, deep - 1);
   };
   const { smoothstep } = THREE.MathUtils;
+  /** The back wall's four, then the front of the floor and the top of the side wall. */
+  const { height: tall, depth: flat } = SHAPES.slab;
+  const corners = [vec(-half, -tall / 2, -flat), vec(half, -tall / 2, -flat), vec(-half, tall / 2, -flat), vec(half, tall / 2, -flat), vec(-half, top - thick, 0), vec(half, top - thick, 0), vec(half, top, 0)];
   return {
     group,
+    corners,
     reach: new THREE.Box3(vec(-half, top - thick, 0), vec(half, top + SIDE.high, long)),
-    update({ delta, cut }, time, away) {
+    update({ delta, cut, chosen }, time, away) {
       if (away >= 1) { home(); uniforms.filled.value.fill(0); return; }
       const stay = 1 - smoothstep(away, 0.35, 1), now = cut ? 9 : time;
       if (away > 0) hand = null;
@@ -508,6 +518,7 @@ function room({ mesh }: Scenery): Part {
       if (cut) bounce.cut(); else bounce.step(delta);
       const open = Math.min(1, fallen * fallen * (1 - Math.abs(bounce.value))) * stay;
       hinge.rotation.x = open * Math.PI / 2;
+      corners[4].z = corners[5].z = corners[6].z = long * open;
       // It turns on the wall's front edge, or a strip of the picture would show under it, and then slides home beneath the wall.
       hinge.position.z = 0.055 * smoothstep(open, 0, 0.12) * (1 - smoothstep(open, 0.6, 1));
       // Inside the clay it is narrower, or it would show past the round corners.
@@ -519,13 +530,15 @@ function room({ mesh }: Scenery): Part {
       stand.visible = open > 0.03;
       stand.rotation.y = (1 - stood) * Math.PI / 2;
       stand.scale.x = Math.max(0.2, out);
+      corners[6].y = top + SIDE.high * stood;
       uniforms.stood.value = THREE.MathUtils.clamp(stood, 0, 1);
       uniforms.scored.value = now < PLAN.score ? 0 : (long + 0.04) * Math.min(1, (now - PLAN.score) / (PLAN.scored - PLAN.score));
 
       // The chair drops in, stops, and turns to its place.
       const drop = THREE.MathUtils.clamp((now - PLAN.chair) / (PLAN.land - PLAN.chair), 0, 1);
       if (drop >= 1 && !landed) { landed = true; if (!cut) thud.hit(2.2); }
-      const hops = !known && !cut && !hand && away <= 0 && now > PLAN.hop && now < PLAN.back;
+      if (chosen) asked += delta;
+      const hops = !known && !cut && !hand && away <= 0 && Math.min(now, asked) > PLAN.hop && asked < PLAN.back;
       if (hops !== hopped) { hopped = hops; if (!known && away <= 0) up.hit(2.2); }
       const column = seat.column + (hops ? (seat.column ? -1 : 1) : 0);
       const toX = hand ? hand.x : columnAt(column), toZ = hand ? hand.y : rowAt(seat.row), toTurn = now > PLAN.turn ? seat.turn : seat.turn - 1;
@@ -640,6 +653,8 @@ export function createProps(scenery: Scenery) {
     },
     /** Whether a finger is on one of the parts. The ray is in the model's own axes. */
     hit: (ray: THREE.Ray) => { const part = out(); return Boolean(part && ray.intersectsBox(part.reach)); },
+    /** The corners of what is out, if they have to be kept on the canvas. */
+    get corners() { return on && away < 1 ? made.get(on)?.corners : undefined; },
     /** Grows the clay's box by what is out. */
     fit(box: THREE.Box3) { const part = out(); if (part) box.union(part.reach); },
     grab: (ray: THREE.Ray) => out()?.grab?.(ray) ?? false,

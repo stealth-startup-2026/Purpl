@@ -23,6 +23,6 @@ export const UPGRADES = {
   camera: ON && true,
   /** A 3D planner: a floor folds out of the slab and a side wall stands up, with one chair to place on it. */
   room: ON && true,
-  /** A website is rolled out, an app is pinched, something else is pressed by three fingers. */
+  /** A website is rolled out, an app is pinched, something else has a thumb's print in it. */
   hands: ON && true,
 };

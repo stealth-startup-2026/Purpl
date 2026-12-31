@@ -21,7 +21,6 @@
 /* With a choice made, it is the printed sheet from the folder: the picture lies
    where the card's own comes up. */
 .card[data-sheet]::after { padding: inherit; background: #f1eff2 var(--sheet) top / 100% auto no-repeat content-box border-box; }
-.card[data-sheet='tall']::after { background-size: 28.5% auto; }
 /* Pictures stay inside their cell. Edge to edge, two dark ones side by side
    read as one card. */
 .art { position: relative; flex: none; display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; }

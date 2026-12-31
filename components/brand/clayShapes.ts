@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Kind } from '@/components/enquiry/b2/sentence';
-import { LEAD } from '@/lib/kinds';
+import { faceOf, LEAD } from '@/lib/kinds';
 import { UPGRADES } from '@/lib/upgrades';
 import { createCarry } from './clayCarry';
 import { createHands, handUniforms, withHands, type HandUniforms } from './clayHands';
@@ -66,6 +66,11 @@ const LOOK: Record<Kind, Look> = {
   renders: UPGRADES.camera ? { zoom: 1.32, yaw: 0.2, pitch: 0.07, up: -0.12, side: 0, under: 0 } : lookOf('renders'),
   other: lookOf('other'),
 };
+/** On a phone on its side the words begin right beside the clay, so the room is smaller there. The same query is in Blank.module.css. */
+const SIDEWAYS = '(max-height: 500px) and (min-width: 640px)';
+const BESIDE: Partial<Record<Kind, Partial<Look>>> = UPGRADES.room ? { planner: { zoom: 1, side: -0.13, up: 0.1 } } : {};
+/** How much of the canvas may be used by what stands out of the clay, from the middle to an edge. */
+const ROOMY = 0.97;
 /** Whether any kind has small parts to put on. Their code is not fetched otherwise. */
 const DRESSED = UPGRADES.shopfront || UPGRADES.camera || UPGRADES.room;
 
@@ -409,7 +414,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
     const job = LEAD[kind];
     if (!job || asked.has(kind)) return;
     asked.add(kind);
-    loader.load(`/projects/faces/${job}.webp`, texture => {
+    loader.load(faceOf(job), texture => {
       if (gone) { texture.dispose(); return; }
       texture.anisotropy = 4;
       // Sent to the graphics chip now, not in the middle of a move.
@@ -455,6 +460,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
   let pressed = false, pressedFor = Infinity;
   const pressAt = new THREE.Vector2();
   const pose = { pitch: 0, yaw: 0, back: 0, up: 0, side: 0 };
+  const sideways = window.matchMedia(SIDEWAYS), corner = new THREE.Vector3();
   /** The words change on this, so they change with the clay. */
   const tell = (pictured: boolean, kind = current) => {
     if (told === kind && toldPictured === pictured) return;
@@ -497,6 +503,21 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
     drop(tap: boolean) { props?.drop(tap); },
     hover(ray: THREE.Ray | null) { props?.hover(ray && inside(ray)); },
     key: (name: string) => props?.key(name) ?? null,
+    /** Turned side on, a room is deeper than the canvas is wide. How much smaller it is drawn then, once it has its place and its turn. */
+    shrink(view: THREE.PerspectiveCamera) {
+      let size = 1;
+      const high = Math.tan(THREE.MathUtils.degToRad(view.fov / 2)) * ROOMY, wide = high * view.aspect;
+      const { x, y, z } = model.position, far = view.position.z - z;
+      for (const point of props?.corners ?? []) {
+        corner.copy(point).multiply(model.scale).applyEuler(model.rotation);
+        // Each edge of the canvas is a slanted plane, and the corner may come up to it along its line from the middle.
+        for (const [out, at, edge] of [[corner.x, x, wide], [-corner.x, -x, wide], [corner.y, y, high], [-corner.y, -y, high]]) {
+          const past = out + edge * corner.z;
+          if (past > 0) size = Math.min(size, (edge * far - at) / past);
+        }
+      }
+      return size;
+    },
     /** From -1 to 1 over its box, and where on the clay itself, if it was hit. */
     press(x: number, y: number, on: THREE.Vector3 | null) {
       pressed = true; pressAt.set(x, y);
@@ -596,7 +617,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
       // Past 1 the window's buttons, which stay behind, sink too.
       faceUniforms.taken.value = taken ? 1 + folding : 0;
       // The clay's own kind now, or nothing when it is about to be another.
-      props?.update({ delta, kind: !taken && kind === current && wish === current ? current : null, formed, shown: visible, morph, scrolled, cut });
+      props?.update({ delta, kind: !taken && kind === current && wish === current ? current : null, formed, shown: visible, morph, scrolled, chosen: current === carried, cut });
       if (blades) {
         // The picture lies whole behind them.
         const wide = parted(visible), well = THREE.MathUtils.smoothstep(visible, SHUTTER.from, SHUTTER.there);
@@ -628,7 +649,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
       const total = Math.min(1, weights.reduce((sum, { value }) => sum + value, 0)) * leaving(morph);
       // Held in its own way, beyond what its shape already does.
       const more = (key: keyof Look) => {
-        const by = dressed && current ? LOOK[current][key] - lookOf(current)[key] : 0;
+        const by = dressed && current ? ((sideways.matches && BESIDE[current]?.[key]) || LOOK[current][key]) - lookOf(current)[key] : 0;
         if (cut) held[key].cut(by); else held[key].step(by, delta);
         return held[key].value * leaving(morph);
       };
