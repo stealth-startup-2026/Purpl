@@ -25,12 +25,36 @@ function caretLine(box: Blank) {
   return { top: top - rect.top <= edge ? rect.top : top, bottom: rect.bottom - bottom <= edge ? rect.bottom : bottom };
 }
 
+/** A phone's keyboard is up: it covers the foot of the window without making the window shorter. */
+export const keysUp = (view = window.visualViewport) => !!view && view.height * view.scale < document.documentElement.clientHeight - 120;
+
+/** Whether getBoundingClientRect counts from the top of what can be seen, as an iPhone does, and not from the top of the window. Not known until the two differ. */
+let fromSeen: boolean | undefined;
+/**
+ * Where the part of the window that can be seen starts, as getBoundingClientRect counts.
+ * With a keyboard up, Chromium counts from the top of the window, which the keyboard does
+ * not move. An iPhone counts from the top of what can be seen, and adding the offset there
+ * sent the page hundreds of px the wrong way. The page's own scroll position says which it
+ * is, at a moment when it agrees with one of the two. An iPhone's figures for what can be
+ * seen lag behind a scroll, so they are not used once that is known.
+ */
+function seenFrom(view: VisualViewport | null) {
+  if (!view) return 0;
+  const page = view.pageTop - window.scrollY;
+  if (fromSeen === undefined && view.offsetTop > 1 && (Math.abs(page) < 1 || Math.abs(page - view.offsetTop) < 1)) fromSeen = Math.abs(page) < 1;
+  return fromSeen === undefined ? page : fromSeen ? 0 : view.offsetTop;
+}
+
+/** How long a phone takes to bring a blank above its keyboard by itself. Moving the page before it has done so adds the two moves together. */
+const SETTLE = 160;
+
 /** Moves the page only as far as it takes to show a blank inside its own scroll margins. */
 function show(box: Blank) {
   const view = window.visualViewport;
   const { scrollMarginTop, scrollMarginBottom } = getComputedStyle(box);
-  let top = (view?.offsetTop ?? 0) + parseFloat(scrollMarginTop);
-  let bottom = (view?.offsetTop ?? 0) + (view?.height ?? window.innerHeight) - parseFloat(scrollMarginBottom);
+  const start = seenFrom(view);
+  let top = start + parseFloat(scrollMarginTop);
+  let bottom = start + (view?.height ?? window.innerHeight) - parseFloat(scrollMarginBottom);
   let { top: head, bottom: foot } = box.getBoundingClientRect();
   const extra = foot - head - (bottom - top);
   // A long answer first uses up the air, the foot's before the head's. The fades are deeper on wide screens and leave none.
@@ -58,7 +82,7 @@ export function useClearFades() {
   const typing = useRef<Blank | null>(null);
   useEffect(() => {
     const view = window.visualViewport;
-    let height = view?.height ?? window.innerHeight, frame = 0;
+    let height = view?.height ?? window.innerHeight, frame = 0, timer = 0;
     const check = () => {
       // Pinching to zoom also makes the view smaller, and must not move the page.
       if ((view && view.scale > 1.01) || !typing.current || typing.current !== document.activeElement) return;
@@ -68,7 +92,10 @@ export function useClearFades() {
     const resized = () => {
       const now = view?.height ?? window.innerHeight, shrunk = now < height;
       height = now;
-      if (shrunk) check();
+      if (!shrunk) return;
+      window.clearTimeout(timer);
+      if (keysUp(view)) timer = window.setTimeout(check, SETTLE);
+      else check();
     };
     const moved = (event: KeyboardEvent) => { if (/^(Arrow|Home|End)/.test(event.key) && event.target instanceof HTMLTextAreaElement) check(); };
     const target = view ?? window;
@@ -77,6 +104,7 @@ export function useClearFades() {
     document.addEventListener('keyup', moved);
     return () => {
       cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
       target.removeEventListener('resize', resized);
       document.removeEventListener('input', check);
       document.removeEventListener('keyup', moved);
@@ -87,6 +115,8 @@ export function useClearFades() {
     const box: unknown = target;
     typing.current = typedIn(box) ? box : null;
     // Every blank, not only the growing ones: Safari shows the caret of a one-line blank and takes no notice of its scroll margins.
-    if (typedIn(box)) requestAnimationFrame(() => show(box));
+    if (!typedIn(box)) return;
+    if (keysUp()) window.setTimeout(() => { if (typing.current === box) show(box); }, SETTLE);
+    else requestAnimationFrame(() => show(box));
   }, []);
 }

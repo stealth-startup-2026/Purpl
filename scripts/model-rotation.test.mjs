@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { modelCoastDuration, modelFlickVelocity, modelReleaseVelocity, modelReturnStrength, modelScrollMoved, stepModelRotation } from '../components/brand/modelRotation.ts';
+import { modelCoastDuration, modelFlickVelocity, modelReleaseVelocity, modelReturnStrength, modelScrollMoved, modelSwipeIntent, stepModelRotation } from '../components/brand/modelRotation.ts';
 
 test('dragging follows with weight rather than jumping to the pointer target', () => {
   const result = stepModelRotation(0, 0, 1, 1 / 60, true);
@@ -163,4 +163,15 @@ test('scroll interruption engages the return without waiting out the remaining c
   const returning = stepModelRotation(1, 5, 0, 1 / 60, false, strength);
   assert.ok(returning.velocity < free.velocity);
   assert.ok(Math.abs(returning.angle - 1) < 0.1, 'scroll should not snap to the resting angle');
+});
+
+test('near-vertical swipes scroll, everything else spins, and tiny moves wait', () => {
+  const swipe = (degrees, length = 20) => {
+    const angle = degrees * Math.PI / 180;
+    return modelSwipeIntent(Math.sin(angle) * length, Math.cos(angle) * length);
+  };
+  for (const degrees of [0, 28, -28, 152, 180, 208]) assert.equal(swipe(degrees), 'scroll');
+  for (const degrees of [32, -32, 90, 148, 270]) assert.equal(swipe(degrees), 'spin');
+  assert.equal(swipe(0, 4), undefined);
+  assert.equal(swipe(90, 4), undefined);
 });

@@ -669,13 +669,15 @@ const projectsUnordered: Project[] = [
     category: "in-house",
     description: "Portfolio and personal websites for artists, designers, musicians, writers, makers and anyone with something to show. Open a few designs and try them, then bring your own idea: anything creative can be done.",
     preview: portfolioExamplesPreview,
-    liveUrl: "https://purpl-portfolio.vercel.app",
-    liveLabel: "purpl-portfolio.vercel.app",
+    liveUrl: "https://portfolio.purpl.solutions",
+    liveLabel: "portfolio.purpl.solutions",
     opensLive: true,
     gallery: [{ id: "01", alt: "portfolio website designs", node: portfolioExamplesPreview }],
   },
   {
     id: "beta-one",
+    // Shelved 31 Dec 2026, for now.
+    archived: true,
     brand: "Beta One",
     // Not commissioned by the gym, so every card says it is unofficial.
     subtitle: "Unofficial website concept for a Sydney bouldering gym",

@@ -17,6 +17,16 @@ export function stepModelRotation(angle: number, velocity: number, target: numbe
   return { angle, velocity };
 }
 
+/** Degrees either side of straight up/down where a touch swipe scrolls the page. */
+export const SCROLL_SWIPE_ANGLE = 30;
+
+/** Decide a touch swipe once, from its first few pixels. Undefined: too short to tell. */
+export function modelSwipeIntent(dx: number, dy: number): 'scroll' | 'spin' | undefined {
+  if (Math.hypot(dx, dy) < 6) return undefined;
+  const fromVertical = Math.atan2(Math.abs(dx), Math.abs(dy)) * 180 / Math.PI;
+  return fromVertical <= SCROLL_SWIPE_ANGLE ? 'scroll' : 'spin';
+}
+
 export type RotationSample = { x: number; y: number; time: number };
 
 /** A quick flick can outrun the weighty mesh. Use that stronger hand impulse,
