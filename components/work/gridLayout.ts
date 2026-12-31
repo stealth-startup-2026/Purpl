@@ -54,6 +54,9 @@ export function sheetOf(job: string) {
   return { 'data-sheet': '', style: { '--sheet': `url(${picture})` } as CSSProperties };
 }
 
+/** "something else" has no job, only a thumb's print on its sheet. The card that leaves the folder first has that until its own project comes up. */
+export const THUMBED = { 'data-sheet': '', style: { '--sheet': 'url(/projects/faces/print.webp)' } as CSSProperties };
+
 /** As the folder opens, the visitor's own sheet stays out of sight until the others have landed (`after`, in ms), and then comes up last. */
 export function arriveLast(card: Element, after: number): Animation[] {
   return [card.animate(

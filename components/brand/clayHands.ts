@@ -17,6 +17,8 @@ const ROLL = 0.6, PINCH = 0.45;
 const span = (late: number) => 1 - late;
 /** How far the clay swells where it is on its way. */
 const RIDGE = 0.11, BULGE = 0.08;
+/** Its mark dies away between these, measured as `far` below. The clay's front and back meet a little past that, and one side pushed without the other would open the seam. */
+const FADE = { from: 3.2, to: 5.2 };
 /** How long the thumb takes to go in. */
 const PRESS = 0.3;
 /** One thumb, near the middle: where it goes in, which way it pushes, how it lies, how deep, how wide, and how much longer than wide. Two look like eyes, three like a paw, and one on the edge like a bite. */
@@ -148,8 +150,9 @@ if (thumbDeep > 0.0 && objectNormal.z > 0.0) {
   thumbOff -= thumbLies * dot(thumbOff, thumbLies) * ${(1 - 1 / THUMB.long).toFixed(4)};
   float size = ${(1 / THUMB.wide ** 2).toFixed(4)}, far = dot(thumbOff, thumbOff) * size;
   // A hollow, and round it the clay that was pushed out.
-  float dip = (1.0 - far) * exp(-far);
-  vec3 slope = thumbOff * 2.0 * size * (far - 2.0) * exp(-far);
+  float fade = clamp((far - ${FADE.from.toFixed(1)}) / ${(FADE.to - FADE.from).toFixed(1)}, 0.0, 1.0), kept = 1.0 - fade * fade * (3.0 - 2.0 * fade);
+  float dip = (1.0 - far) * exp(-far) * kept;
+  vec3 slope = thumbOff * 2.0 * size * exp(-far) * ((far - 2.0) * kept - (1.0 - far) * 6.0 * fade * (1.0 - fade) / ${(FADE.to - FADE.from).toFixed(1)});
   vec3 by = thumbWay * thumbDeep;
   transformed += by * dip;
   objectNormal = normalize(objectNormal * max(0.3, 1.0 + dot(by, slope)) - slope * dot(by, objectNormal));

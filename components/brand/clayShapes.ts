@@ -553,6 +553,8 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
       const next = carry?.hold(morph, before) ?? morph;
       return !props || props.away >= 1 ? next : Math.min(next, Math.max(before, props.away < 0.5 ? 0.006 : 0.05));
     },
+    /** The sheet is in the place of the words above the clay, so they have to wait. */
+    covers: (view: THREE.Camera) => carry?.over(view) ?? false,
     /** Grows the pebble's box towards the shape's, for the part of the page that takes touches. */
     fit(box: THREE.Box3, morph: number) {
       weights.forEach(({ value }, i) => {

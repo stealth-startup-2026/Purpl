@@ -77,9 +77,17 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
     // The browser can take the graphics context back and return it later. The
     // still picture stands in meanwhile, and the room light, drawn once on the
     // graphics card, has to be drawn again.
+    /** How much of the words may show: none while the sheet out of the folder is where they are, however quickly the page got back to the top. */
+    let words = 1;
+    const showWords = (to: number) => {
+      if (to === words) return;
+      words = to;
+      container.parentElement?.style.setProperty('--words', to.toFixed(3));
+    };
     const contextLost = () => {
       // Without its context the canvas can turn into a blank sheet over the picture.
       renderer.domElement.style.visibility = 'hidden';
+      showWords(1);
       setLost(true);
       setStatus('Loading the shape…');
     };
@@ -541,6 +549,10 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
         if (clay) {
           model.position.x = clay.pose.side; model.position.z = clay.pose.back;
           model.scale.multiplyScalar(clay.shrink(camera));
+          if (UPGRADES.carry) {
+            model.updateMatrixWorld(true);
+            showWords(clay.covers(camera) ? 0 : motion.matches ? 1 : Math.min(1, words + delta / 0.16));
+          }
         }
       }
       updateHitArea();

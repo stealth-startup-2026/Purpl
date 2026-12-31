@@ -33,6 +33,9 @@ const CLEAR = 0.77, OUT = 0.84;
 const TOP = 0.005, NEAR = 0.12;
 export const HOME = 0.085;
 
+/** Just under "i'd like", which stands above the pebble: the pebble reaches up to 1. */
+const WORDS = 1.06;
+
 /** The picture as it lies on the clay. */
 export interface OnClay { width: number; height: number; x?: number; y: number; z: number; corner: number }
 export interface CarryFrame {
@@ -155,7 +158,7 @@ ${UPGRADES.hands ? `
   // Pressed only where it stands in the folder. On the clay, the clay is pressed.
   sheet.raycast = (raycaster, hits) => { if (held && way > WAIT) THREE.Mesh.prototype.raycast.call(sheet, raycaster, hits); };
   model.add(sheet);
-  const box = new THREE.Box3();
+  const box = new THREE.Box3(), edge = new THREE.Vector3();
 
   /** What is on the sheet, and where it lay on the clay. */
   let held: Kind | null = null, from: OnClay = { width: WIDE, height: WIDE * 0.56, y: 0, z: 0, corner: 0 };
@@ -230,6 +233,14 @@ ${UPGRADES.hands ? `
     get ajar() { return ajar; },
     /** The folder waits a little lower while the sheet is above it, which also keeps that on the canvas. */
     get down() { return held && !uniforms.blank.value ? 0.2 * smoothstep(way, 0.4, ABOVE) * (1 - smoothstep(way, WAIT, 1)) : 0; },
+    /** Whether the sheet stands as high as the words above the clay, as it is drawn now. */
+    over(camera: THREE.Camera) {
+      if (!held) return false;
+      return [-0.5, 0.5].some(side => {
+        sheet.localToWorld(edge.set(side, 0.5, 0.5));
+        return edge.y * camera.position.z / (camera.position.z - edge.z) > WORDS;
+      });
+    },
     /** Grows the folder's box by what stands out of it. */
     fit(to: THREE.Box3) { if (held && way > WAIT && up > 0.5) to.union(box); },
     update(frame: CarryFrame) {
@@ -272,8 +283,10 @@ ${UPGRADES.hands ? `
           if (opened <= 0 || (way <= 0 && (home || morph <= (back ? HOME : TOP)))) held = null;
         }
       }
-      const leaning = held && !uniforms.blank.value && !cut && open <= 0.02 && way >= ABOVE && way < 1 && morph > DROPS - 0.06;
-      ajar = cut ? 0 : lerp(ajar, leaning ? AJAR : 0, 1 - Math.exp(-delta * (leaning ? 20 : 14)));
+      // On the way up it shuts as soon as the sheet is out, or it would be a dark patch on the clay that swallows it.
+      const rising = scrolled < morph;
+      const leaning = held && !uniforms.blank.value && !cut && open <= 0.02 && way >= (rising ? CLEAR : ABOVE) && way < 1 && morph > DROPS - 0.06;
+      ajar = cut ? 0 : lerp(ajar, leaning ? AJAR : 0, 1 - Math.exp(-delta * (leaning ? 20 : rising ? 32 : 14)));
       if (held) place(frame);
       else if (!warm) sheet.scale.setScalar(1e-4);
       // Drawn once with nothing showing, so the chip has it ready.

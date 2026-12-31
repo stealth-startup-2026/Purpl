@@ -305,6 +305,23 @@ const block = (x: number, z: number, profile: readonly (readonly [number, number
 /** The same, standing out from the camera's face: [how far out, radius]. */
 const faced = (x: number, y: number, profile: readonly FlatPoint[], ramp: Ramp, sides: number) => solid(loft(profile.map(([z, r]) =>
   Array.from({ length: sides }, (_, i) => { const a = (i + 0.5) / sides * Math.PI * 2; return vec(x + Math.cos(a) * r, y + Math.sin(a) * r, z); }))), ramp);
+/** The lens, on the side turned away: how far it stands out, where its middle is, under the finder, and its widest ring. */
+const LENS = { x: -0.3, y: -0.02, out: 0.36, wide: 0.405 };
+/** Cut facing us, so the light falls on it as on the rest once it is turned round, and then put on the other side. */
+function lens() {
+  const { x, y, out, wide } = LENS, back = SHAPES.camera.depth - 0.03;
+  const parts = [
+    faced(-x, y, [[back, wide], [0.135, wide], [0.152, 0.385]], SLATE, 12),
+    faced(-x, y, [[back, 0.345], [0.26, 0.345]], INK, 12),
+    faced(-x, y, [[0.18, 0.366], [0.212, 0.366]], PURPLE, 12),
+    // The front ring, and from its edge back down to the glass.
+    faced(-x, y, [[0.245, 0.366], [out - 0.018, 0.366], [out, 0.345], [out, 0.285], [0.295, 0.235]], SLATE, 12),
+    faced(-x, y, [[0.28, 0.232], [0.318, 0.175], [0.336, 0.085]], PURPLE, 8),
+    faced(-x - 0.085, y + 0.09, [[0.3, 0.034], [0.34, 0.028]], LILAC, 4),
+  ];
+  for (const { children } of parts) (children[0] as THREE.Mesh).geometry.rotateY(Math.PI);
+  return parts;
+}
 function camera(): Part {
   const { foot } = TOP, finder = -0.3, dial = 0.34, button = 0.72, grip = 0.82, BACK = SHAPES.camera.depth;
   const parts: { root: THREE.Object3D; mark: readonly [number, number] }[] = [
@@ -321,6 +338,7 @@ function camera(): Part {
     { root: faced(grip, 0.02, [[BACK - 0.03, 0.082], [BACK + 0.02, 0.082], [BACK + 0.032, 0.07]], SLATE, 12), mark: [3, 0] },
     { root: faced(grip, 0.02, [[BACK + 0.02, 0.036], [BACK + 0.045, 0.032]], PURPLE, 8), mark: [3, 0] },
     ...[0.24, -0.24].map(y => ({ root: faced(grip, y, [[BACK - 0.03, 0.036], [BACK + 0.018, 0.034], [BACK + 0.026, 0.026]], INK, 8), mark: [3, 0] as const })),
+    ...lens().map(root => ({ root, mark: [4, 0] as const })),
   ];
   const uniforms = { risen: { value: new THREE.Vector3() }, dip: { value: 0 } };
   const material = new THREE.ShaderMaterial({
@@ -336,7 +354,8 @@ function camera(): Part {
         vTone = color;
         vec3 at = position;
         float up = mark.x < 0.5 ? risen.x : mark.x < 1.5 ? risen.y : risen.z;
-        if (mark.x > 2.5) at.z -= 0.08 * (1.0 - up);
+        if (mark.x > 3.5) at.z = -0.05 + (at.z + 0.05) * up;
+        else if (mark.x > 2.5) at.z -= 0.08 * (1.0 - up);
         else {
           at.y = ${foot} + (at.y - ${foot}) * up - mark.y * dip;
           // Thinner than the clay while it is still in it.
@@ -349,13 +368,16 @@ function camera(): Part {
   const mesh = new THREE.Mesh(join(parts), material), group = new THREE.Group();
   group.add(mesh);
   const { smoothstep } = THREE.MathUtils;
+  const corners = [-1, 1].flatMap(side => [-1, 1].map(up => vec(LENS.x + side * LENS.wide, LENS.y + up * LENS.wide, 0)));
   return {
     group,
+    corners,
     reach: new THREE.Box3(vec(-0.56, 0.5, -0.125), vec(0.8, 0.8, 0.16)),
     update({ shown, cut }, time, away) {
       const stay = 1 - away * away * (3 - 2 * away);
       // The button first: it is about to be pressed.
       for (let i = 0; i < 3; i++) uniforms.risen.value.setComponent(i, (cut ? 1 : settle((time - (2 - i) * TOP.gap) / TOP.rise)) * stay);
+      for (const corner of corners) corner.z = -LENS.out * uniforms.risen.value.z;
       // Down just before the blades part, and up again as they do.
       uniforms.dip.value = cut || away > 0 ? 0 : TOP.dip * smoothstep(shown, SHUTTER.there, SHUTTER.press) * (1 - smoothstep(shown, SHUTTER.press + 0.06, 0.6));
     },

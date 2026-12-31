@@ -144,7 +144,7 @@ export function Blank({ chosen, onChoose, ready, morph, face, hasClay, setShape,
       data-blank
       data-hidden={hidden}
       inert={hidden}
-      style={{ opacity: Math.max(0, 1 - morph * 9) }}
+      style={{ opacity: UPGRADES.carry ? `calc(${Math.max(0, 1 - morph * 9)} * var(--words, 1))` : Math.max(0, 1 - morph * 9) }}
     >
       <label htmlFor={ID} className={styles.before}>i&rsquo;d like</label>
       <div ref={words} className={styles.after}>
