@@ -475,6 +475,10 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
     const shape = kind && SHAPE_OF[kind];
     return shape ? new THREE.Vector2(SHAPES[shape].width / 2, SHAPES[shape].height / 2) : new THREE.Vector2(1, 1);
   };
+  /** The room is folding for another word, or was and is wanted again: its cover is plain until it is right open or right shut. */
+  let plain = false;
+  /** The store after the planner: one flat slab becomes another, so its page need not wait for the last of it. */
+  let alike = false;
   /** On its way to a new shape, and so still to land. */
   let flying = false;
   let pressed = false, pressedFor = Infinity;
@@ -601,6 +605,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
         // The blades are gone by now, and the next picture must not begin where they were.
         if (current && SHAPES[SHAPE_OF[current] ?? 'slab'].blades) shown = 0;
         hands?.begin(cut ? null : kind, weights.map(({ value }) => value), { was: halfOf(current), now: halfOf(kind) });
+        alike = ROOM3D && !cut && current === 'planner' && kind === 'store';
         // Between two windows only the picture changes, but the clay still gives.
         current = kind;
         squeezeFor = 0.13;
@@ -628,7 +633,12 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
       const folding = THREE.MathUtils.smoothstep(morph, 0.005, 0.1);
       const blades = Boolean(name && SHAPES[name].blades);
       // The parts go in first, and then the page closes. Blades shut at once.
-      const up = Boolean(name && picture && (kind === current || (!cut && !blades && props && props.away < (current === 'planner' && ROOM3D ? 1 : 0.5))) && formed > 0.94 && !hands?.busy);
+      // Not the room's: its picture goes while it lies under the floor, so that no other word stands by it as the cover shuts.
+      const away = props?.away ?? 1, folds = ROOM3D && current === 'planner';
+      if (!folds || cut || away <= 0 || away >= 1 || scrolled > 0.005) plain = false;
+      if (folds && kind !== current) plain = true;
+      const flat = alike ? formed + weights[NAMES.indexOf('slab')].value : formed;
+      const up = Boolean(name && picture && !plain && (kind === current || (!cut && !blades && props && away < 0.5)) && flat > 0.94 && formed > (alike ? 0.35 : 0.9) && !hands?.busy);
       const dressed = props?.has(current) ?? false;
       const before = shown;
       if (cut) shown = up ? 1 : 0;
@@ -650,7 +660,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
         // They stay behind when the sheet goes, and sink with the rest of the shape.
         faceUniforms.buttons.value = shape.buttons && !dressed ? 1 - (carry?.held && !cut ? folding : 0) : 0;
         // The last of the pebble's bulge is still sinking as the picture comes up, or comes home from the folder.
-        face.position.z = shape.depth + 0.003 + (1 - formed * (lets ? left : 1)) * 0.62;
+        face.position.z = shape.depth + 0.003 + (1 - Math.min(1, flat) * (lets ? left : 1)) * 0.62;
       }
       const slabNow = Math.min(1, weights.reduce((sum, { value }) => sum + value, 0));
       carry?.update({
@@ -679,9 +689,9 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
       const stage = props?.stage, posed = stage?.posed ?? 0;
       face.visible = (visible > 0 && !stage?.lent && !(taken && folding >= 1)) || !warm;
       warm = true;
-      // A room takes longer to fold, so the next word comes while it does.
+      // A room takes longer to fold, so the next word comes while it does, but never by the old picture. Beside the clay it waits for the cover's corner to pass.
       if (hurry) tell(false, kind);
-      else if (ROOM3D && current === 'planner' && kind !== current && (props?.away ?? 0) > 0.35) tell(Boolean(kind && pictures.has(kind)), kind);
+      else if (folds && kind !== current && shown <= 0 && (props?.away ?? 0) > (sideways.matches ? 0.72 : 0.35)) tell(Boolean(kind && pictures.has(kind)), kind);
       else tell(Boolean(name && picture) && folding < 0.5);
 
       squeezeFor = Math.max(0, squeezeFor - delta);

@@ -601,6 +601,8 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
         vTone = mix(vTone, mid, eased(0.18, facing));
         vTone = mix(vTone, mix(mid, light, 0.45), eased(0.52, facing));
         vTone = mix(vTone, light, eased(0.8, facing));
+        // Still level with the floor, a white top would be a tile in it: it takes the floor's tone until it is clear.
+        if (at[piece].y < ${f(F - 0.002)} && normal.y > 0.5) vTone = mix(mix(ramps[6], ramps[7], 0.4), vTone, smoothstep(0.02, 0.1, on.y - ${f(F)}));
         float toSun = dot(faces, ${v3(SUN.x, SUN.y, SUN.z)});
         vSunny = toSun > 0.02 ? 0.3 + 0.7 * toSun : 0.0;
         gl_Position = projectionMatrix * modelViewMatrix * cover * vec4(on, 1.0);
