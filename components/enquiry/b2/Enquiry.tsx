@@ -1,8 +1,8 @@
 'use client';
 
-import { useLayoutEffect, useMemo, useRef, useState, type FocusEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type MouseEvent } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { useClearFades } from '@/components/enquiry/shared/useClearFades';
+import { keysUp, useClearFades } from '@/components/enquiry/shared/useClearFades';
 import { Finished, NextStep } from './AfterPress';
 import { PickBlank, TextBlank } from './Blanks';
 import type { PlaceAnswer } from './scene/place';
@@ -39,9 +39,18 @@ export function Enquiry({ canSend = false }: { canSend?: boolean }) {
   useLayoutEffect(() => {
     const box = place.current, sheet = box?.parentElement, drawing = canvas.current;
     if (!box || !sheet || !drawing) return;
+    const view = window.visualViewport;
     let was = 1;
     const follow = () => {
-      const up = Math.round(Math.min(400, Math.max(-144, -sheet.getBoundingClientRect().top)));
+      // A phone's keyboard covers the foot of the window without making it shorter, and the page is then moved about inside the window. What is pinned to the top of the window goes out of sight and comes back, so while the keyboard is up the CSS pins nothing, and the place keeps the height it had.
+      const keys = keysUp(view);
+      if (keys !== 'keys' in sheet.dataset) {
+        if (keys) sheet.dataset.keys = ''; else delete sheet.dataset.keys;
+        // The keyboard has gone but a line still has the focus, such as the one that opens the list. What is pinned again must not come back over it.
+        const held = document.activeElement;
+        if (!keys && held && sheet.contains(held) && held.closest('[data-row]')) held.scrollIntoView({ block: 'nearest' });
+      }
+      const up = keys ? was : Math.round(Math.min(400, Math.max(-144, -sheet.getBoundingClientRect().top)));
       if (up !== was) {
         sheet.style.setProperty('--up', `${up}px`);
         // The title is gone within the first few px. A plain number, because not every browser can divide one length by another in CSS.
@@ -58,7 +67,8 @@ export function Enquiry({ canSend = false }: { canSend?: boolean }) {
     follow();
     window.addEventListener('scroll', follow, { passive: true });
     window.addEventListener('resize', follow);
-    return () => { window.removeEventListener('scroll', follow); window.removeEventListener('resize', follow); };
+    view?.addEventListener('resize', follow);
+    return () => { window.removeEventListener('scroll', follow); window.removeEventListener('resize', follow); view?.removeEventListener('resize', follow); };
   }, [canvas, near, closed]);
 
   // Where each answer stood just before the press, so its words can move from there into the finished sentence.
@@ -96,9 +106,17 @@ export function Enquiry({ canSend = false }: { canSend?: boolean }) {
     clearFades(event);
     setAt(order.find(field => field === (event.target as unknown as HTMLInputElement).name) ?? null);
   };
+  // An iPhone brings every blank it is sent to into the middle of what its keyboard leaves, so the page moved with each line tapped. With the keyboard up, a tap on another line goes there with the page left where it is: clearFades moves it, and only when that line cannot be seen.
+  const finger = useRef(false);
+  const onMouseDown = (event: MouseEvent<HTMLFormElement>) => {
+    const to = (event.target as HTMLElement).closest('[data-row]')?.querySelector<HTMLElement>('input:not([type="hidden"]), textarea');
+    if (!finger.current || !to || to === document.activeElement || !('keys' in event.currentTarget.dataset)) return;
+    event.preventDefault();
+    to.focus({ preventScroll: true });
+  };
 
   return (
-    <form {...enquiry.formProps} onSubmitCapture={measure} onFocus={onFocus} onBlur={() => setAt(null)} className={styles.form} aria-label="enquiry">
+    <form {...enquiry.formProps} onSubmitCapture={measure} onFocus={onFocus} onBlur={() => setAt(null)} onPointerDownCapture={event => { finger.current = event.pointerType === 'touch'; }} onMouseDown={onMouseDown} className={styles.form} aria-label="enquiry">
       <h1 className={styles.title}>enquiry</h1>
       <div ref={place} className={styles.place} data-live={live} aria-hidden="true" {...drag}>
         <picture>

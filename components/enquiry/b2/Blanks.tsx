@@ -195,7 +195,9 @@ export function PickBlank({ field, value, problem, noted, onAnswer, word, label,
     const away = (event: PointerEvent) => { if (!button.current?.closest('[data-row]')?.contains(event.target as Node)) setDown(false); };
     document.addEventListener('pointerdown', away);
     window.addEventListener('resize', again);
-    return () => { document.removeEventListener('pointerdown', away); window.removeEventListener('resize', again); };
+    // A phone's keyboard going away moves the line, and with it the list, without a resize of the window.
+    window.visualViewport?.addEventListener('resize', again);
+    return () => { document.removeEventListener('pointerdown', away); window.removeEventListener('resize', again); window.visualViewport?.removeEventListener('resize', again); };
   }, [down]);
   // The choice the keys are on is brought into view, in the list and on the page.
   useEffect(() => {

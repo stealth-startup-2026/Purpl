@@ -131,7 +131,8 @@ export function useEnquiry(order: Field[], labels: Partial<Record<Field, string>
     if (event.shiftKey && event.currentTarget instanceof HTMLTextAreaElement) return;
     event.preventDefault();
     const next = order[order.indexOf(event.currentTarget.name as Field) + 1];
-    if (next) controls(next)?.focus();
+    // With a phone's keyboard up the page stays where it is: the form's onFocus moves it if the next blank cannot be seen.
+    if (next) controls(next)?.focus({ preventScroll: !!form.current && 'keys' in form.current.dataset });
     else form.current?.requestSubmit();
   }, [controls, order]);
 

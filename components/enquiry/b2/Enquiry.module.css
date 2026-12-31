@@ -155,6 +155,10 @@ button.control[data-empty] { color: var(--quiet); }
   .sentence:has(.words) .next { margin-bottom: 8px; }
   /* --above is the height of the page's words when they stand over their blank, not beside it. */
   .form :is(input, select, textarea, button) { scroll-margin-top: calc(var(--clear) + var(--above, 0px)); }
+  /* With a phone's keyboard up the page is moved about inside the window, and what is pinned to the top of the window goes out of sight and comes back. So nothing is pinned then: the place stands on the sheet at the height it had, and a blank only has to clear the top of what can be seen. */
+  .form[data-keys] .place { position: relative; top: auto; grid-area: 1 / 1; align-self: end; }
+  .form[data-keys] .cover { display: none; }
+  .form[data-keys] :is(input, select, textarea, button) { scroll-margin-top: 16px; }
   .foot { grid-area: 3 / 1; min-height: 72px; padding: 10px 22px; }
 }
 @media (min-width: 560px) and (max-width: 860px) { .form { --wide: 2.5; } }
