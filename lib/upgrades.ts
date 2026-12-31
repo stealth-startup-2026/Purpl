@@ -23,6 +23,8 @@ export const UPGRADES = {
   camera: ON && true,
   /** A 3D planner: a floor folds out of the slab and a side wall stands up, with one chair to place on it. */
   room: ON && true,
+  /** The planner is a real room: the picture is the cover it folds out of, and its shelves can be moved. Counts only with `room`. */
+  room3d: ON && true,
   /** A website is rolled out, an app is pinched, something else has a thumb's print in it. */
   hands: ON && true,
 };

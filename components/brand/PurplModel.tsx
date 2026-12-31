@@ -95,7 +95,7 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
         className={styles.canvas}
         tabIndex={0}
         role="button"
-        aria-label={isFolder ? `${folderOpen ? 'Close' : 'Open'} project folder. Drag to rotate.` : `Purpl logo${blank?.kind ? `, now ${labelOf(blank.kind)}` : ''}. Scroll or press Enter to form a folder. ${blank ? 'Left and right arrow keys change what it is. ' : ''}${UPGRADES.room && face.movable ? 'Shift and arrow keys move the chair, Shift and Enter turns it. ' : ''}Drag to rotate.`}
+        aria-label={isFolder ? `${folderOpen ? 'Close' : 'Open'} project folder. Drag to rotate.` : `Purpl logo${blank?.kind ? `, now ${labelOf(blank.kind)}` : ''}. Scroll or press Enter to form a folder. ${blank ? 'Left and right arrow keys change what it is. ' : ''}${UPGRADES.room && face.movable ? UPGRADES.room3d ? 'Shift and arrow keys move the shelves, Shift and Enter turns them, Shift and Space takes the next piece. ' : 'Shift and arrow keys move the chair, Shift and Enter turns it. ' : ''}Drag to rotate.`}
         aria-expanded={isFolder ? folderOpen : undefined}
         aria-controls={controls}
         onKeyDown={event => {
