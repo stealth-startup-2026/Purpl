@@ -17,6 +17,8 @@ const ROLL = 0.6, PINCH = 0.45;
 const span = (late: number) => 1 - late;
 /** How far the clay swells where it is on its way. */
 const RIDGE = 0.11, BULGE = 0.08;
+/** Its mark dies away between these, measured as `far` below. The clay's front and back meet a little past that, and one side pushed without the other would open the seam. */
+const FADE = { from: 3.2, to: 5.2 };
 /** How long the thumb takes to go in. */
 const PRESS = 0.3;
 /** One thumb, near the middle: where it goes in, which way it pushes, how it lies, how deep, how wide, and how much longer than wide. Two look like eyes, three like a paw, and one on the edge like a bite. */
@@ -27,6 +29,18 @@ const PRINT = 6.5;
 
 const ROLLED = 1, PINCHED = 2;
 const MOVE: Partial<Record<Kind, number>> = { website: ROLLED, app: PINCHED };
+
+/** The lines of the thumb: loops that turn over a point above its middle, and run out at its foot to one side. In the clay, and on the sheet that comes off it. */
+export const PRINT_GLSL = `
+float printAt(vec2 at) {
+  at.y -= 0.22;
+  float down = max(-at.y, 0.0);
+  at.x += 0.32 * down * down;
+  at.x /= 1.0 + 0.25 * down;
+  at.y = at.y > 0.0 ? at.y / 1.15 : at.y * 0.22;
+  return sin(length(at) * ${(PRINT * Math.PI * 2).toFixed(3)});
+}
+`;
 
 export interface HandUniforms {
   /** How much of each shape there was before the move, and will be after it. The folder, the first, is not among them. */
@@ -136,8 +150,9 @@ if (thumbDeep > 0.0 && objectNormal.z > 0.0) {
   thumbOff -= thumbLies * dot(thumbOff, thumbLies) * ${(1 - 1 / THUMB.long).toFixed(4)};
   float size = ${(1 / THUMB.wide ** 2).toFixed(4)}, far = dot(thumbOff, thumbOff) * size;
   // A hollow, and round it the clay that was pushed out.
-  float dip = (1.0 - far) * exp(-far);
-  vec3 slope = thumbOff * 2.0 * size * (far - 2.0) * exp(-far);
+  float fade = clamp((far - ${FADE.from.toFixed(1)}) / ${(FADE.to - FADE.from).toFixed(1)}, 0.0, 1.0), kept = 1.0 - fade * fade * (3.0 - 2.0 * fade);
+  float dip = (1.0 - far) * exp(-far) * kept;
+  vec3 slope = thumbOff * 2.0 * size * exp(-far) * ((far - 2.0) * kept - (1.0 - far) * 6.0 * fade * (1.0 - fade) / ${(FADE.to - FADE.from).toFixed(1)});
   vec3 by = thumbWay * thumbDeep;
   transformed += by * dip;
   objectNormal = normalize(objectNormal * max(0.3, 1.0 + dot(by, slope)) - slope * dot(by, objectNormal));
@@ -153,17 +168,7 @@ export function withHands(shader: { uniforms: Record<string, THREE.IUniform>; ve
     .replace('#include <morphtarget_vertex>', PLACE_GLSL);
   // This clay is very dark, so what the light does to a mark is helped along a little.
   shader.fragmentShader = `varying float vThumb;
-varying vec2 vPrint;
-// The lines of the thumb: loops that turn over a point above its middle, and run out at its foot to one side.
-float printAt(vec2 at) {
-  at.y -= 0.22;
-  float down = max(-at.y, 0.0);
-  at.x += 0.32 * down * down;
-  at.x /= 1.0 + 0.25 * down;
-  at.y = at.y > 0.0 ? at.y / 1.15 : at.y * 0.22;
-  return sin(length(at) * ${(PRINT * Math.PI * 2).toFixed(3)});
-}
-` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+varying vec2 vPrint;${PRINT_GLSL}` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
     diffuseColor.rgb *= 1.0 - 0.2 * clamp(vThumb, 0.0, 1.0);
     diffuseColor.rgb += vec3(0.014, 0.005, 0.034) * clamp(-vThumb * 7.0 - 0.25, 0.0, 1.0);
     // Each line has a lit side and a dark one. Too small to be seen apart, they are left out.

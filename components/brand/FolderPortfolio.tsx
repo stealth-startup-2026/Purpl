@@ -8,7 +8,7 @@ import { LEAD, orderFor } from '@/lib/kinds';
 import { UPGRADES } from '@/lib/upgrades';
 import { readYours, writeYours } from '@/lib/yours';
 import { cardLink, projects } from '@/components/work/projects';
-import { arriveLast, SHEET_PAGE, sheetOf, tierFor } from '@/components/work/gridLayout';
+import { arriveLast, SHEET_PAGE, sheetOf, THUMBED, tierFor } from '@/components/work/gridLayout';
 import { ImagePreview } from '@/components/work/previews/ImagePreview';
 import { ProjectGrid } from '@/components/work/ProjectGrid';
 import { ProjectLinks } from '@/components/work/ProjectLinks';
@@ -88,6 +88,8 @@ export function FolderPortfolio() {
   const work = UPGRADES.blank ? orderFor(lead, showGrid ? 4 : 2, projects) : projects;
   // The job whose picture is on the sheet in the folder. Its card comes out as that sheet.
   const printed = UPGRADES.carry && UPGRADES.blank && lead ? projects.find(({ id }) => id === LEAD[lead]) : undefined;
+  // "something else": the first card to leave has the print that is on the sheet in the folder.
+  const thumbed = UPGRADES.carry && UPGRADES.hands && lead === 'other' ? work[showGrid ? 1 : 0] : undefined;
   const updateFolderBottom = useCallback((ratio: number) => {
     page.current?.style.setProperty('--folder-bottom-offset', String(ratio - 0.5));
   }, []);
@@ -231,14 +233,14 @@ export function FolderPortfolio() {
       <div className={styles.spill} data-open={open} inert={!open} aria-hidden={!open}>
         <div className={styles.spillClip}>
           <section id="folder-projects" className={styles.projects} aria-label="Our work">
-            {showGrid ? <ProjectGrid projects={work} open={open} art={art} printed={printed?.id} /> : <div ref={list} className={styles.list} data-yours={UPGRADES.yours} style={UPGRADES.yours ? { gridTemplateRows: `repeat(${Math.ceil(work.length / 2)}, 1fr)` } : undefined}>
+            {showGrid ? <ProjectGrid projects={work} open={open} art={art} printed={printed?.id} thumbed={thumbed?.id} /> : <div ref={list} className={styles.list} data-yours={UPGRADES.yours} style={UPGRADES.yours ? { gridTemplateRows: `repeat(${Math.ceil(work.length / 2)}, 1fr)` } : undefined}>
               {work.map((project, index) => (
                 <Link
                   key={project.id}
                   {...cardLink(project)}
                   className={styles.card}
                   data-cell
-                  {...(project === printed && sheetOf(project.id))}
+                  {...(project === printed ? sheetOf(project.id) : project === thumbed && THUMBED)}
                   data-tier={tierFor(index)}
                 >
                   <span className={styles.artwork} data-live-art={tierFor(index) === 3 ? 'tablet' : ''}>

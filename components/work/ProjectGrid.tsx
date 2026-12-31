@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
 import { cardLink, type Project } from "./projects";
 import { ProjectLinks } from "./ProjectLinks";
-import { cellBeforeYours, arriveLast, cellFor, SHEET_PAGE, sheetOf, tierFor, yoursCell } from "./gridLayout";
+import { cellBeforeYours, arriveLast, cellFor, SHEET_PAGE, sheetOf, THUMBED, tierFor, yoursCell } from "./gridLayout";
 import { ImagePreview } from "./previews/ImagePreview";
 import { UPGRADES } from "@/lib/upgrades";
 import styles from "./ProjectGrid.module.css";
@@ -17,7 +17,7 @@ const YourCard = dynamic(() => import("./YourCard").then((module) => module.Your
  * along the top (see `gridLayout.ts`). Every box is identical,
  * a whole picture over a title, in a thin border whose purple fades down the page.
  */
-export function ProjectGrid({ projects, open, art = projects.length, printed }: { projects: Project[]; open: boolean; /** How many cards have their picture. */ art?: number; /** The job whose picture is on the sheet that leaves the folder first. */ printed?: string }) {
+export function ProjectGrid({ projects, open, art = projects.length, printed, thumbed }: { projects: Project[]; open: boolean; /** How many cards have their picture. */ art?: number; /** The job whose picture is on the sheet that leaves the folder first. */ printed?: string; /** The card that leaves with only a thumb's print on it. */ thumbed?: string }) {
   const grid = useRef<HTMLDivElement>(null);
 
   // The second card comes in alone at the top centre as a blank sheet from the
@@ -91,7 +91,7 @@ export function ProjectGrid({ projects, open, art = projects.length, printed }: 
       <ProjectLinks open={open} />
       <div ref={grid} className={styles.grid}>
         {projects.map((item, index) => {
-          const sheet = item.id === printed ? sheetOf(item.id) : undefined;
+          const sheet = item.id === printed ? sheetOf(item.id) : item.id === thumbed ? THUMBED : undefined;
           return (
             <Link
               key={item.id}
@@ -103,7 +103,7 @@ export function ProjectGrid({ projects, open, art = projects.length, printed }: 
               data-tier={tierFor(index)}
             >
               <span className={styles.art}>
-                <span className={styles.artScale}>{index < art && (sheet && SHEET_PAGE[item.id] ? <ImagePreview src={SHEET_PAGE[item.id]} alt="" width={1280} height={800} /> : item.preview)}</span>
+                <span className={styles.artScale}>{index < art && (item.id === printed && SHEET_PAGE[item.id] ? <ImagePreview src={SHEET_PAGE[item.id]} alt="" width={1280} height={800} /> : item.preview)}</span>
               </span>
               <span className={styles.copy}>
                 {/* Some names carry non-breaking spaces, too long for a small cell. */}

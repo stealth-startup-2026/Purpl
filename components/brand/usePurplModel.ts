@@ -24,8 +24,8 @@ export type Finish = keyof typeof finishes;
 export interface ClayEvents {
   /** Pressed, not dragged, while it is not a folder. */
   onTap: () => void;
-  /** What the clay is now, or has begun to turn into, and whether the picture of its job is there for it. */
-  onFace: (kind: Kind | null, pictured: boolean) => void;
+  /** What the clay is now, or has begun to turn into, and whether the picture of its job is there for it. `movable`: there is a small part on it that keys can move. */
+  onFace: (kind: Kind | null, pictured: boolean, movable: boolean) => void;
 }
 
 export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, clayEvents }: { lockOpenMorph?: boolean; onFolderBottomChange?: (ratio: number) => void; clayEvents?: ClayEvents } = {}) {
@@ -77,9 +77,17 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
     // The browser can take the graphics context back and return it later. The
     // still picture stands in meanwhile, and the room light, drawn once on the
     // graphics card, has to be drawn again.
+    /** How much of the words may show: none while the sheet out of the folder is where they are, however quickly the page got back to the top. */
+    let words = 1;
+    const showWords = (to: number) => {
+      if (to === words) return;
+      words = to;
+      container.parentElement?.style.setProperty('--words', to.toFixed(3));
+    };
     const contextLost = () => {
       // Without its context the canvas can turn into a blank sheet over the picture.
       renderer.domElement.style.visibility = 'hidden';
+      showWords(1);
       setLost(true);
       setStatus('Loading the shape…');
     };
@@ -232,7 +240,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       if (!renderer.getContext().isContextLost()) setStatus('Drag to explore the shape');
       void shapes?.then(({ createClay }) => {
         if (disposed || !model || !hitMeshes[0]) return;
-        clay = createClay({ mesh: hitMeshes[0].mesh, model, scene, camera, renderer, dent, hands, onFace: (kind, pictured) => events.current?.onFace(kind, pictured) });
+        clay = createClay({ mesh: hitMeshes[0].mesh, model, scene, camera, renderer, dent, hands, onFace: (kind, pictured, movable) => events.current?.onFace(kind, pictured, movable) });
         clayRef.current = clay;
       }).catch(() => {
         // The words still work without the shapes.
@@ -525,7 +533,9 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
         papers.forEach((paper, i) => {
           // Fanned out, with every bottom edge still down inside the folder.
           paper.position.x = [-0.34, 0.36, 0][i] * displayedOpen;
-          paper.position.y = -0.02 + [0.46, 0.44, 0.6][i] * displayedOpen;
+          paper.position.y = -0.02 + [0.46, 0.44, 0.6][i] * displayedOpen
+            // Lower while the cover leans open for the printed sheet, or their edges would show over it.
+            - 0.12 * (clay?.ajar ?? 0) / 0.35 * (1 - displayedOpen);
           paper.rotation.z = [0.2, -0.2, -0.07][i] * displayedOpen;
         });
         const lift = animate ? Math.sin(time * 0.8) * 0.035 : 0;
@@ -539,6 +549,10 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
         if (clay) {
           model.position.x = clay.pose.side; model.position.z = clay.pose.back;
           model.scale.multiplyScalar(clay.shrink(camera));
+          if (UPGRADES.carry) {
+            model.updateMatrixWorld(true);
+            showWords(clay.covers(camera) ? 0 : motion.matches ? 1 : Math.min(1, words + delta / 0.16));
+          }
         }
       }
       updateHitArea();

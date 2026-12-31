@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { Kind } from '@/components/enquiry/b2/sentence';
 import { LEAD } from '@/lib/kinds';
+import { UPGRADES } from '@/lib/upgrades';
+import { PRINT_GLSL } from './clayHands';
 
 /*
  * The picture on the clay is a sheet of paper once the page is scrolled: it comes
@@ -25,12 +27,22 @@ const FOLDED = 0.92, DROPS = 0.86;
 const ROUND = 0.1, SQUARE = 0.02;
 /** How far the cover leans open for it. */
 const AJAR = 0.35;
+/** A fast scroll waits here for the sheet: on the way down until it is above the folder, and on the way up until it is out of it. */
+const CLEAR = 0.77, OUT = 0.84;
+/** The page is back at the top, and the clay is a slab again: from here the sheet goes home, and by here it is part of the clay. */
+const TOP = 0.005, NEAR = 0.12;
+export const HOME = 0.085;
+
+/** Just under "i'd like", which stands above the pebble: the pebble reaches up to 1. */
+const WORDS = 1.06;
 
 /** The picture as it lies on the clay. */
 export interface OnClay { width: number; height: number; x?: number; y: number; z: number; corner: number }
 export interface CarryFrame {
   delta: number;
   morph: number;
+  /** Where the page is scrolled to, which `morph` follows. */
+  scrolled: number;
   /** What the visitor chose, never what the opening show stopped on. */
   carried: Kind | null;
   /** What the clay is, how its picture lies on it, and how far that is open. Nothing while the small parts are still out. */
@@ -108,7 +120,7 @@ export function createCarry({ model, mesh, pictures, lies, light, land }: {
       uniform vec3 light;
       varying vec2 vPlace;
       varying float vSide;
-      varying vec3 vNormalWorld;
+      varying vec3 vNormalWorld;${UPGRADES.hands ? PRINT_GLSL : ''}
       float speck(vec2 cell) { return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
         const vec3 INK = vec3(0.192, 0.047, 0.365);
@@ -125,6 +137,15 @@ export function createCarry({ model, mesh, pictures, lies, light, land }: {
         float over = vPlace.y - vPlace.x * tuck.y - tuck.x;
         color *= 1.0 - tuck.z * vec3(0.5, 0.58, 0.42) * exp(-max(over, 0.0) * 16.0);
         color = mix(color, INK, smoothstep(-0.5, 0.5, (away + line) / soft) * step(0.0001, line));
+${UPGRADES.hands ? `
+        // "something else" has no picture. The thumb that went into the clay has left its print on the paper.
+        if (blank > 0.5 && vSide > 0.5) {
+          vec2 at = (vPlace - vec2(-0.02, size.y * 0.5 - foot * 0.5 - 0.185)) / 0.2;
+          at = vec2(at.x * 0.94 + at.y * 0.34, at.y * 0.94 - at.x * 0.34);
+          float fine = max(fwidth(at.x), fwidth(at.y)) * 6.0, lines = smoothstep(-0.35 - fine, -0.35 + fine, printAt(at));
+          float pad = 1.0 - smoothstep(0.62, 0.8, length(at * vec2(1.25, 0.9)) + (speck(floor(vPlace * 90.0)) - 0.5) * 0.08);
+          color = mix(color, vec3(0.373, 0.145, 0.6), lines * pad * (0.82 + grain * 0.3));
+        }` : ''}
         if (abs(vSide) < 0.5) color = INK;
         // Its thin side is there along the straight, and stops where the corner turns.
         float edge = abs(vSide) < 0.5 ? 1.0 - smoothstep(0.0, 0.002, away) : 1.0 - smoothstep(-soft, 0.0, away);
@@ -137,7 +158,7 @@ export function createCarry({ model, mesh, pictures, lies, light, land }: {
   // Pressed only where it stands in the folder. On the clay, the clay is pressed.
   sheet.raycast = (raycaster, hits) => { if (held && way > WAIT) THREE.Mesh.prototype.raycast.call(sheet, raycaster, hits); };
   model.add(sheet);
-  const box = new THREE.Box3();
+  const box = new THREE.Box3(), edge = new THREE.Vector3();
 
   /** What is on the sheet, and where it lay on the clay. */
   let held: Kind | null = null, from: OnClay = { width: WIDE, height: WIDE * 0.56, y: 0, z: 0, corner: 0 };
@@ -198,6 +219,12 @@ export function createCarry({ model, mesh, pictures, lies, light, land }: {
   }
 
   return {
+    /** How far the clay may fold in this frame. A sheet that is still in front of it, or still inside the folder, would go through it. */
+    hold(morph: number, before: number) {
+      if (!held) return morph;
+      if (morph > before) return uniforms.blank.value || way >= ABOVE - 0.01 ? morph : Math.min(morph, Math.max(before, CLEAR));
+      return way > WAIT + 0.02 && up > 0 ? Math.max(morph, Math.min(before, uniforms.blank.value ? 0.9 : OUT)) : morph;
+    },
     /** The sheet is out, so the clay has no picture and the folder one paper less. */
     get held() { return held; },
     /** The clay keeps its shape until the sheet is back on it. */
@@ -206,20 +233,30 @@ export function createCarry({ model, mesh, pictures, lies, light, land }: {
     get ajar() { return ajar; },
     /** The folder waits a little lower while the sheet is above it, which also keeps that on the canvas. */
     get down() { return held && !uniforms.blank.value ? 0.2 * smoothstep(way, 0.4, ABOVE) * (1 - smoothstep(way, WAIT, 1)) : 0; },
+    /** Whether the sheet stands as high as the words above the clay, as it is drawn now. */
+    over(camera: THREE.Camera) {
+      if (!held) return false;
+      return [-0.5, 0.5].some(side => {
+        sheet.localToWorld(edge.set(side, 0.5, 0.5));
+        return edge.y * camera.position.z / (camera.position.z - edge.z) > WORDS;
+      });
+    },
     /** Grows the folder's box by what stands out of it. */
     fit(to: THREE.Box3) { if (held && way > WAIT && up > 0.5) to.union(box); },
     update(frame: CarryFrame) {
-      const { delta, morph, carried, on, open, cut } = frame;
+      const { delta, morph, scrolled, carried, on, open, cut } = frame;
+      // The clay follows the page. On the way up the sheet goes by the page, and so has left before the folder has.
+      const page = Math.min(morph, scrolled), back = scrolled <= TOP;
       const ready = carried !== null && (!LEAD[carried] || pictures.has(carried));
       if (cut) {
         held = null;
         if (ready && morph > FOLDED) { take(carried); way = up = opened = 1; }
         ajar = 0;
       } else if (!held) {
-        if (ready && on && on.kind === carried && on.shown > 0 && morph > 0.005 && morph < 0.9) {
+        if (ready && on && on.kind === carried && on.shown > 0 && page > TOP && morph < 0.9) {
           take(carried);
           from = on.at; way = 0; up = 1; opened = on.shown;
-        } else if (ready && morph > FOLDED) {
+        } else if (ready && page > FOLDED) {
           // Chosen, or its picture here, too late to come off the clay: up from behind the cover.
           take(carried);
           way = 1; up = 0; opened = 1;
@@ -228,12 +265,12 @@ export function createCarry({ model, mesh, pictures, lies, light, land }: {
       if (held && !cut) {
         const blank = uniforms.blank.value > 0, right = held === carried;
         // A new choice: home if the clay is still there, down behind the cover, or shut where it is.
-        const home = !right && morph <= 0.12, sink = (!right || (blank && morph < FOLDED)) && way >= 1;
+        const home = !right && morph <= 0.12, sink = (!right || (blank && page < FOLDED)) && way >= 1;
         if (way >= 1 && (sink || up < 1)) {
           up = clamp(up + delta * (sink ? -1 / 0.16 : 1 / 0.35) * (open > 0.02 ? 2 : 1), 0, 1);
           if (up <= 0) held = null;
         } else {
-          let to = home ? 0 : morph > DROPS || open > 0.02 ? 1 : Math.min(WAIT, Math.max(0, morph - 0.005) / (DROPS - 0.025) * WAIT);
+          let to = home || (back && morph <= NEAR) ? 0 : page > DROPS || open > 0.02 ? 1 : Math.min(WAIT, Math.max(0, morph - 0.005) / (DROPS - 0.025) * WAIT);
           // Not down before the cover is open, nor down in front of it while it is.
           if (way <= WAIT && open <= 0.02 && ajar < AJAR * 0.8) to = Math.min(to, WAIT);
           if (way >= ABOVE && ajar > 0.05) to = Math.max(to, ABOVE);
@@ -243,11 +280,13 @@ export function createCarry({ model, mesh, pictures, lies, light, land }: {
           way += clamp(to - way, -fast * delta, fast * delta);
           if (way >= 1 && before < 1) land();
           opened = clamp(opened + (right || home ? delta / 0.6 : -delta / 0.2), 0, 1);
-          if (opened <= 0 || (way <= 0 && (home || morph <= 0.005))) held = null;
+          if (opened <= 0 || (way <= 0 && (home || morph <= (back ? HOME : TOP)))) held = null;
         }
       }
-      const leaning = held && !uniforms.blank.value && !cut && open <= 0.02 && way >= ABOVE && way < 1 && morph > DROPS - 0.06;
-      ajar = cut ? 0 : lerp(ajar, leaning ? AJAR : 0, 1 - Math.exp(-delta * (leaning ? 20 : 14)));
+      // On the way up it shuts as soon as the sheet is out, or it would be a dark patch on the clay that swallows it.
+      const rising = scrolled < morph;
+      const leaning = held && !uniforms.blank.value && !cut && open <= 0.02 && way >= (rising ? CLEAR : ABOVE) && way < 1 && morph > DROPS - 0.06;
+      ajar = cut ? 0 : lerp(ajar, leaning ? AJAR : 0, 1 - Math.exp(-delta * (leaning ? 20 : rising ? 32 : 14)));
       if (held) place(frame);
       else if (!warm) sheet.scale.setScalar(1e-4);
       // Drawn once with nothing showing, so the chip has it ready.
