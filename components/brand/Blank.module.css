@@ -18,8 +18,17 @@
 .word:focus-visible + .twin, .line button:focus-visible ~ .twin { outline: 2px solid #6b3f94; outline-offset: 4px; }
 /* The job on the clay. It keeps its place while empty. */
 .job { display: block; height: 44px; }
-.job a { display: inline-block; padding: 0 14px; color: #77618b; font-size: 15px; letter-spacing: -.02em; line-height: 44px; text-decoration: none; pointer-events: auto; animation: arrive 260ms ease-out; }
-.job a:hover { color: #310c5d; text-decoration: underline from-font; text-underline-position: from-font; }
+.job { color: #77618b; font-size: 15px; letter-spacing: -.02em; line-height: 44px; }
+/* "like" says the name is one example. It keeps its place; the name after it rolls down to the next. */
+.eg { display: inline-flex; animation: arrive 260ms ease-out; }
+.like { padding-right: .3em; }
+.roll { position: relative; display: inline-block; height: 44px; vertical-align: top; text-align: left; white-space: nowrap; clip-path: inset(5px -400px 5px 0); transition: width 340ms cubic-bezier(.2, .8, .2, 1); }
+.roll a, .was { position: absolute; left: 0; top: 0; }
+.job a { color: #310c5d; text-decoration: none; pointer-events: auto; animation: rollIn 340ms cubic-bezier(.2, .8, .2, 1); }
+.was { animation: rollOut 300ms cubic-bezier(.4, 0, .6, 1) forwards; }
+@keyframes rollIn { from { opacity: 0; translate: 0 -62%; } }
+@keyframes rollOut { to { opacity: 0; translate: 0 62%; } }
+.job a:hover { text-decoration: underline from-font; text-underline-position: from-font; }
 .job a:focus-visible { outline: 2px solid #6b3f94; outline-offset: -6px; }
 @keyframes arrive { from { opacity: 0; } }
 
@@ -42,6 +51,8 @@
   .job a { padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .job a { animation: none; }
+  .eg, .job a { animation: none; }
+  .roll { transition: none; }
+  .was { display: none; }
   .twin::after { transition: none; }
 }

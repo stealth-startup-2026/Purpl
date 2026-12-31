@@ -4,12 +4,15 @@ import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { KINDS, isKind, labelOf, type Kind } from '@/components/enquiry/b2/sentence';
-import { cardLink, projects } from '@/components/work/projects';
+import { cardLink, projects, type Project } from '@/components/work/projects';
 import { LEAD } from '@/lib/kinds';
 import { UPGRADES } from '@/lib/upgrades';
 import { readYours } from '@/lib/yours';
 import { WordMenu, useLive } from './WordMenu';
 import styles from './Blank.module.css';
+
+/** The jobs named under the blank, one for each kind that has one. */
+const NAMED = KINDS.map(({ kind }) => projects.find(({ id }) => id === LEAD[kind])).filter((job): job is Project => !!job);
 
 /** What stands still for those who asked for no movement. */
 const FIRST: Kind = 'website';
@@ -137,7 +140,24 @@ export function Blank({ chosen, onChoose, ready, morph, face, hasClay, setShape,
     if (!reducedMotion()) words.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
   }, [word]);
 
-  const job = face.kind && face.pictured && projects.find(project => project.id === LEAD[face.kind!]);
+  const job = (face.kind && face.pictured && NAMED.find(({ id }) => id === LEAD[face.kind!])) || undefined;
+  // "like" stays where it is. Only the name after it rolls down to the next one.
+  const [names, setNames] = useState<{ now?: Project; was?: Project }>({});
+  if (job !== names.now) setNames({ now: job, was: names.now ?? names.was });
+  // No "like" once the word is one that has no job to name.
+  const like = !!job || (!!names.was && !!word && !!LEAD[word]);
+  // The room is as wide as the name in it, so the pair stays in the middle; it eases to the next name's width.
+  const roll = useRef<HTMLSpanElement>(null);
+  const sized = useRef(false);
+  useLayoutEffect(() => {
+    const room = roll.current;
+    const name = room?.querySelector('a');
+    if (!room) { sized.current = false; return; }
+    if (!name) return;
+    room.style.transition = sized.current ? '' : 'none';
+    room.style.width = `${name.offsetWidth}px`;
+    sized.current = true;
+  }, [job, like]);
   return (
     <div
       className={styles.blank}
@@ -184,7 +204,15 @@ export function Blank({ chosen, onChoose, ready, morph, face, hasClay, setShape,
           <span className={styles.twin} aria-hidden="true"><i>{labelOf(word) || NOTHING}</i><ChevronDown strokeWidth={1.8} /></span>
         </div>
         <span className={styles.job}>
-          {job && <Link {...cardLink(job)}>{job.brand}</Link>}
+          {like && (
+            <span className={styles.eg}>
+              <span className={styles.like}>like</span>
+              <span className={styles.roll} ref={roll}>
+                {names.was && names.was !== job && <span key={`was-${names.was.id}`} className={styles.was} aria-hidden="true">{names.was.brand}</span>}
+                {job && <Link key={job.id} {...cardLink(job)}>{job.brand}</Link>}
+              </span>
+            </span>
+          )}
         </span>
       </div>
     </div>
