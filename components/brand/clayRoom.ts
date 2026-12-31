@@ -40,6 +40,8 @@ const SHUT = 0.74, SHUT_SOON = 0.6;
 const HOP = 0.05;
 /** How high a piece is held, and how high it comes to meet a mouse. */
 const HELD = 0.11, MET = 0.016;
+/** How long its squares say no: twice, in this time. */
+const NO = 0.5;
 
 const BAY = { x: [-0.56, -0.14, 0.28], z: LINING.front + 0.002, wide: 0.42 };
 /** Dark, mid and light of each tone, in the order of `TONE`. */
@@ -88,6 +90,23 @@ const nearest = (piece: number, x: number, z: number, turn: number, within = Inf
   }
   return best;
 };
+
+/** Kept inside the grid however it is turned, or a corner would swing through the wall or the bays. */
+const within = (piece: number, x: number, z: number, turn: number) => {
+  const { half: [w, d] } = PIECES[piece], c = Math.abs(Math.cos(turn * QUARTER)), s = Math.abs(Math.sin(turn * QUARTER)), wide = w * c + d * s, long = w * s + d * c;
+  return { x: clamp(x, GRID.x + wide, GRID.x + GRID.across * GRID.size - wide), z: clamp(z, GRID.z + long, GRID.z + GRID.deep * GRID.size - long) };
+};
+/** How high the others are that this piece would stand in, here and turned like this. 0 if none. */
+const inWay = (piece: number, x: number, z: number, turn: number) => layout.reduce((high, other, i) => {
+  if (i === piece || PIECES[i].high <= high) return high;
+  const at = middleOf(i, other), a = turn * QUARTER, b = other.turn * QUARTER, dx = at.x - x, dz = at.z - z, [w, d] = PIECES[piece].half, [w1, d1] = PIECES[i].half;
+  // Two boxes are apart if they are along one of their four sides.
+  const apart = [a, a + QUARTER, b, b + QUARTER].some(way => {
+    const c = Math.cos(way), s = Math.sin(way), reach = (wide: number, long: number, own: number) => wide * Math.abs(Math.cos(way - own)) + long * Math.abs(Math.sin(way - own));
+    return Math.abs(dx * c - dz * s) > reach(w, d, a) + reach(w1, d1, b) + 0.008;
+  });
+  return apart ? high : PIECES[i].high;
+}, 0);
 
 /** Cut blocks, gathered into one geometry. Every facet is flat, and is given its tone in the shader, so that stays right as a piece is turned. */
 class Cut {
@@ -281,6 +300,8 @@ function fixtures() {
   cut.box(0, 0, 0.13, 0.158, 0.125, 0.125, 0.012, true);
   cut.below = 0.158;
   cut.board = [-0.115, 0.115, -0.115, 0.115];
+  // They come up out of the top once it is there, or they would lie on the floor by themselves first.
+  cut.shelf = 1;
   cut.pool(-0.05, -0.035, 0.158, 0.041, 0.041); cut.pool(0.05, 0.045, 0.158, 0.045, 0.036); cut.pool(0.06, -0.058, 0.158, 0.02, 0.02, 0.02);
   cut.tone = TONE.purple;
   cut.box(-0.05, -0.035, 0.158, 0.246, 0.041, 0.041, 0.007);
@@ -360,7 +381,7 @@ float blocked(vec3 from, vec3 way, vec3 middle, vec3 half1) {
   // A ray that only clips a corner is half stopped, which softens the edge.
   return smoothstep(0.0, 0.018, min(min(high.x, high.y), high.z) - max(max(low.x, low.y), max(low.z, 0.006)));
 }
-// On the floor the shelves' own boards are left out, or the edge of their shadow is a row of small steps.
+// On the floor only the shelves' back and the table's top count, or the edge of their shadow is a row of small steps.
 float sunAt(vec3 at, bool fine) {
   if (sunny <= 0.0) return 0.0;
   float far = (${f(WALL.x)} - at.x) / SUN.x;
@@ -382,12 +403,12 @@ float sunAt(vec3 at, bool fine) {
       if (fine) {
         stopped = max(stopped, blocked(from, way, ${v3(0, 0.199, 0)}, ${v3(0.243, 0.01, 0.114)}));
         stopped = max(stopped, blocked(from, way, ${v3(0, 0.339, 0)}, ${v3(0.243, 0.01, 0.114)}));
+        stopped = max(stopped, blocked(from, way, ${v3(0, 0.025, 0)}, ${v3(0.243, 0.025, 0.125)}));
       }
-      stopped = max(stopped, blocked(from, way, ${v3(0, 0.025, 0)}, ${v3(0.243, 0.025, 0.125)}));
     } else if (i == 1) stopped = max(stopped, blocked(from, way, ${v3(0, 0.32, 0)}, ${v3(0.19, 0.13, 0.075)}));
     else {
       stopped = max(stopped, blocked(from, way, ${v3(0, 0.144, 0)}, ${v3(0.125, 0.014, 0.125)}));
-      stopped = max(stopped, blocked(from, way, ${v3(-0.05, 0.2, -0.035)}, ${v3(0.041, 0.044, 0.041)}));
+      if (fine) stopped = max(stopped, blocked(from, way, ${v3(-0.05, 0.2, -0.035)}, ${v3(0.041, 0.044, 0.041)}));
     }
   }
   return light * sunny * (1.0 - 0.88 * stopped);
@@ -413,6 +434,8 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
     /** The squares under the piece that is held, and how far they are filled. */
     under: { value: new THREE.Vector4() },
     held: { value: 0 },
+    /** It cannot go there: the filling goes out, and the edge is thicker. */
+    no: { value: 0 },
     /** That piece itself: its middle, and half its size as it is turned. */
     piece: { value: new THREE.Vector4() },
   };
@@ -429,7 +452,7 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
         vClayPosition = transformed;
         vUp = normal.y;
         vUnder = normalize(mat3(modelMatrix) * vec3(0.0, -1.0, 0.0));`);
-    shader.fragmentShader = `uniform sampler2D picture;\nuniform vec3 pageLight;\nuniform float shown;\nuniform float scored;\nuniform float stood;\nuniform float bays;\nuniform vec4 under;\nuniform float held;\nuniform vec4 piece;\nvarying vec3 vClayPosition;\nvarying float vUp;\nvarying vec3 vUnder;\n${SUN_GLSL}
+    shader.fragmentShader = `uniform sampler2D picture;\nuniform vec3 pageLight;\nuniform float shown;\nuniform float scored;\nuniform float stood;\nuniform float bays;\nuniform vec4 under;\nuniform float held;\nuniform float no;\nuniform vec4 piece;\nvarying vec3 vClayPosition;\nvarying float vUp;\nvarying vec3 vUnder;\n${SUN_GLSL}
       float boxed(vec2 at, vec2 half1) { vec2 off = abs(at) - half1; return length(max(off, 0.0)) + min(max(off.x, off.y), 0.0); }
       float lineTo(vec2 at, vec2 from, vec2 to, float grown1) { vec2 way = to - from; float along = clamp(dot(at - from, way) / dot(way, way), 0.0, grown1); return length(at - from - way * along); }
       ${shader.fragmentShader}`
@@ -450,7 +473,7 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
           pale = mix(pale, vec3(0.78, 0.66, 0.92), max(cut.x, cut.y) * 0.62 * smoothstep(0.0, 0.05, scored - on.y));
           // Filled, under what is held.
           float fill = boxed(on - under.xy, under.zw - 0.03) - 0.03;
-          pale = mix(pale, ${rgb('#5f25d4')}, (1.0 - smoothstep(-dot1, 0.0, fill)) * 0.78 * held);
+          pale = mix(pale, ${rgb('#5f25d4')}, (1.0 - smoothstep(-dot1, 0.0, fill)) * 0.78 * held * (1.0 - no));
           // Shade: under each piece, round it, along the bays and in the corners.
           float shade = 0.0;
           for (int i = 0; i < 3; i++) {
@@ -472,7 +495,7 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
           pale *= 1.0 - shade * vec3(0.78, 0.88, 0.58);
           pale = mix(pale, vec3(1.0, 0.89, 0.86), 0.84 * (1.0 - 0.75 * held * (1.0 - smoothstep(-dot1, 0.0, fill))) * sunAt(vec3(on.x, ${f(F)}, on.y), false));
           // The edge of those squares lies over every shadow, so the place is plain under what hangs above it.
-          float edge1 = max(0.007, dot1);
+          float edge1 = max(0.007, dot1) * (1.0 + 1.2 * no);
           pale = mix(pale, vec3(1.0, 0.97, 1.0), (1.0 - smoothstep(edge1 - dot1 * 0.5, edge1 + dot1 * 0.5, abs(fill + 0.004))) * held * 0.95);
           // A planner's measure lines, from what is held to both walls.
           float reach1 = smoothstep(0.0, 1.0, held), guide = 9.0;
@@ -542,7 +565,9 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
       vec3 placed(vec3 own) {
         int piece = int(mark.x + 0.5), shelf = int(mark.z + 0.5);
         vec4 spot = at[piece], up = grow[piece];
-        if (shelf > 0) own.z *= slid[piece][shelf - 1];
+        if (shelf > 0) {
+          if (piece == 5) own.y = 0.145 + (own.y - 0.145) * slid[5][0]; else own.z *= slid[piece][shelf - 1];
+        }
         own *= vec3(up.y, up.x, up.y);
         float c = cos(spot.w), s = sin(spot.w);
         vec3 on = vec3(own.x * c + own.z * s, own.y, own.z * c - own.x * s);
@@ -631,25 +656,37 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
   floor.matrix = cover; wall.matrix = standing; lining.matrix = lined; studs.matrix = backed;
   group.add(floor, wall, lining, pieces, pools, studs);
 
+  interface Trip { x: number; z: number; turn: number; up: number; to: { x: number; z: number; turn: number }; high: number; end: number; rise: number; wait: number; go: number; time: number }
   const stage: Stage = { posed: 0, pivot: new THREE.Vector3(), dip: 0, lent: false };
   /** Its outermost corners: the back wall, the front of the floor, the side wall's top, and what may stand at the front on the left. */
   const corners = Array.from({ length: 8 }, () => new THREE.Vector3());
 
   /** Each has a little give, on its place, in its turn and as it is lifted. */
-  const loose = PIECES.map(() => ({ x: new Knock(620, 38), z: new Knock(620, 38), turn: new Knock(620, 40), up: new Knock(620, 36), thud: new Knock(900, 26), shake: new Knock(1500, 24), lean: new THREE.Vector2(), aloft: false }));
+  const loose = PIECES.map(() => ({ x: new Knock(620, 38), z: new Knock(620, 38), turn: new Knock(620, 40), up: new Knock(620, 36), thud: new Knock(900, 26), shake: new Knock(700, 13), lean: new THREE.Vector2(), aloft: false,
+    /** It cannot go this way, and has this much room that way and behind it. */
+    way: { x: 1, z: 0, on: 0, back: 0 },
+    /** On its way by itself, picked up and set down. */
+    trip: null as Trip | null,
+    /** Where the hand has been, round the others. */
+    trail: [] as { x: number; z: number }[],
+  }));
   /** The bays give as they land, too. */
   const landed = PIECES.length + BAY.x.length, thuds = BAY.x.map(() => new Knock(900, 26)), down1 = Array.from({ length: landed }, () => false);
   /** The visitor's hand: the piece it has, where it wants that, and where it took it. */
-  let hand: { piece: number; x: number; z: number; dx: number; dz: number; y: number; moved: boolean } | null = null;
-  let over = -1, clock = 0, running = false, asked = 0, lastHeld = 0, hinted = false, soon = false;
+  let hand: { piece: number; x: number; z: number; dx: number; dz: number; y: number; moved: boolean; beside: { ray: THREE.Ray; active: number } | null } | null = null;
+  /** What has the keys, once they have been used on a piece. The piece is held for as long as that has them. */
+  let keys: Element | null = null;
+  /** The piece whose squares are shown, and for how long they still say no. */
+  let lit = 0, last = 0, no = 0;
+  let over = -1, clock = 0, running = false, asked = 0, hinted = false, soon = false;
   const settle = () => {
     loose.forEach((own, i) => {
       const to = middleOf(i, layout[i]);
       own.x.cut(to.x); own.z.cut(to.z); own.turn.cut(layout[i].turn);
-      own.up.cut(); own.thud.cut(); own.shake.cut(); own.lean.set(0, 0); own.aloft = false;
+      own.up.cut(); own.thud.cut(); own.shake.cut(); own.lean.set(0, 0); own.aloft = false; own.trip = null; own.trail.length = 0;
     });
     thuds.forEach(thud => thud.cut()); down1.fill(false);
-    hand = null; over = -1; clock = asked = 0; running = hinted = false;
+    hand = keys = null; over = -1; clock = asked = no = 0; running = hinted = false;
   };
   settle();
 
@@ -680,10 +717,12 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
         ray1.copy(ray);
         ray1.origin.x -= own.x.value; ray1.origin.z -= own.z.value;
         ray1.origin.applyAxisAngle(axis, -angle); ray1.direction.applyAxisAngle(axis, -angle);
-        const far = meets(ray1, -w - more, w + more, F, F + high + more, -d - more, d + more);
+        // Over the table's top there is floor to be seen beside its goods.
+        const top = i === 2 && !more ? 0.16 : high;
+        const far = Math.min(meets(ray1, -w - more, w + more, F, F + top + more, -d - more, d + more), top < high ? meets(ray1, -0.095, 0.1, F + top, F + high, -0.085, 0.085) : Infinity);
         if (far < least) { least = far; first = i; y = hit.y; }
       });
-      if (first >= 0) return { piece: first, y: clamp(y, F, F + PIECES[first].high) };
+      if (first >= 0) return { piece: first, near: more > 0, y: clamp(y, F, F + PIECES[first].high) };
     }
     return null;
   };
@@ -716,12 +755,64 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
     });
     return touching ? null : { x, z };
   };
+  /** Where it is on its way: up, over and down. */
+  const onWay = (piece: number, { x, z, turn, up: from, to, high, end, rise: long, wait, go }: Trip, time: number) => {
+    const s = smoothstep(time, wait, wait + go), all = wait * 2 + go, down = clamp((time - all + long) / long, 0, 1);
+    const angle = turn + (to.turn - turn) * s;
+    return { ...within(piece, x + (to.x - x) * s, z + (to.z - z) * s, angle), turn: angle, up: Math.min(from + (high - from) * smoothstep(time, 0, long), end + (high - end) * (1 - down * down)) };
+  };
+  /** Sends a piece to where the layout has it. It is lifted over whatever stands between; `carried`, it is picked up in any case. */
+  const send = (piece: number, carried = false) => {
+    const own = loose[piece], { turn } = layout[piece], to = { ...middleOf(piece, layout[piece]), turn }, from = { x: own.x.value, z: own.z.value, turn: own.turn.value, up: Math.max(0, own.up.value) }, far = Math.hypot(to.x - from.x, to.z - from.z);
+    const end = keys ? HELD : 0, trip: Trip = { ...from, to, high: 0, end, rise: 0, wait: 0, go: 0.2 + 0.2 * far + 0.08 * Math.abs(turn - from.turn), time: 0 };
+    let over1 = 0;
+    for (let i = 0; i <= 32; i++) { const at = within(piece, from.x + (to.x - from.x) * i / 32, from.z + (to.z - from.z) * i / 32, from.turn + (turn - from.turn) * i / 32); over1 = Math.max(over1, inWay(piece, at.x, at.z, from.turn + (turn - from.turn) * i / 32)); }
+    own.trail.length = 0;
+    lit = piece;
+    if (!over1 && !carried && !own.trip) return;
+    trip.high = Math.max(over1 && over1 + 0.03, HELD, from.up);
+    trip.rise = 0.13 + 0.24 * trip.high;
+    // It sets off as soon as it can without touching anything.
+    for (let part = 0.3; part <= 1.01; part += 0.1) {
+      trip.wait = trip.rise * part;
+      const all = trip.wait * 2 + trip.go;
+      let free = true;
+      for (let i = 1; i < 60 && free; i++) { const at = onWay(piece, trip, all * i / 60), high = inWay(piece, at.x, at.z, at.turn); free = !high || at.up > high + 0.008; }
+      if (free) break;
+    }
+    own.trip = trip;
+  };
+  /** It cannot go that way: it knocks against what is there, no further than there is room, and its squares say no. */
+  const refuse = (piece: number, x = 1, z = 0) => {
+    const own = loose[piece], at = middleOf(piece, layout[piece]), { turn } = layout[piece], room1 = (by: number) => {
+      let far = 0;
+      // Behind the grid are the bays.
+      while (far < 0.056 && !inWay(piece, at.x + x * by * (far + 0.008), at.z + z * by * (far + 0.008), turn) && !(z * by < 0 && layout[piece].row === 0)) far += 0.008;
+      return far;
+    };
+    own.way = { x, z, on: room1(1), back: room1(-1) };
+    own.shake.cut(); own.shake.hit(2.2);
+    lit = piece; no = NO;
+  };
   const up = (piece: number) => clock >= PLAN.loose + PLAN.looseGap * piece + PLAN.rise * 0.8;
+  /** The place on the grid that the ray meets first, if it does. */
+  const floorAt = (ray: THREE.Ray) => {
+    const at = ray.direction.y > -0.03 ? null : level(ray, F);
+    if (!at || Math.hypot(at.x - ray.origin.x, F - ray.origin.y, at.z - ray.origin.z) > stopped(ray) + 0.02) return null;
+    return at.x < GRID.x || at.z < GRID.z || at.x > GRID.x + GRID.across * GRID.size || at.z > GRID.z + GRID.deep * GRID.size ? null : at;
+  };
+  /** What was touched last goes to this place, once it stands. */
+  const sendTo = ({ x, z }: { x: number; z: number }) => {
+    if (!up(active)) return;
+    const spot = nearest(active, x, z, layout[active].turn, GRID.size * 0.95);
+    known = true;
+    keys = null;
+    if (spot) { layout[active] = spot; send(active, true); } else refuse(active);
+  };
   /** A quarter turn, here or a square beside. If there is no room it shakes. */
   const turnIt = (piece: number) => {
     const { x, z } = middleOf(piece, layout[piece]), spot = nearest(piece, x, z, layout[piece].turn + 1, GRID.size * 1.05);
-    if (spot) { layout[piece] = spot; loose[piece].up.hit(1.1); }
-    else loose[piece].shake.hit(1.6);
+    if (spot) { layout[piece] = spot; loose[piece].up.hit(1.1); send(piece); } else refuse(piece);
     return Boolean(spot);
   };
   const FACING = ['front', 'right', 'back', 'left'], ROWS = ['back', 'middle', 'front'];
@@ -749,6 +840,7 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
       if (scrolled > 0.005) soon = true;
       if (chosen && running) asked += delta;
       if (away > 0) hand = null;
+      if (keys !== document.activeElement) keys = null;
 
       // The cover falls, and gives once as it lands.
       const fallen = clamp(clock / PLAN.fall, 0, 1), after = clock - PLAN.fall, shut = smoothstep(away, 0.5, 1);
@@ -809,11 +901,29 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
           const aside = [1, -1].map(by => ({ ...spot, column: spot.column + by })).find(at => fits(0, at));
           if (aside) to = middleOf(0, aside);
         }
+        // A quick hand is ahead of it, and it takes the same way round the others.
+        if (own.trail.length) {
+          const from = { x: own.x.value, z: own.z.value }, open1 = (at: { x: number; z: number }) => {
+            const steps = Math.ceil(Math.hypot(at.x - from.x, at.z - from.z) / 0.03);
+            for (let k = 1; k <= steps; k++) if (inWay(i, from.x + (at.x - from.x) * k / steps, from.z + (at.z - from.z) * k / steps, spot.turn)) return false;
+            return true;
+          };
+          let next = own.trail.length - 1;
+          while (next > 0 && !open1(own.trail[next])) next--;
+          to = own.trail[next];
+          own.trail.splice(0, next);
+          if (own.trail.length === 1 && (mine || Math.hypot(to.x - from.x, to.z - from.z) < 0.01)) own.trail.length = 0;
+        }
+        const kept = keys && i === active;
         const x = own.x.value, z = own.z.value;
-        if (cut) { own.x.cut(to.x); own.z.cut(to.z); own.turn.cut(spot.turn); own.up.cut(hand?.piece === i ? HELD : 0); own.thud.cut(); own.shake.cut(); }
-        else {
+        if (cut) { own.x.cut(to.x); own.z.cut(to.z); own.turn.cut(spot.turn); own.up.cut(hand?.piece === i || kept ? HELD : 0); own.thud.cut(); own.shake.cut(); own.trip = null; own.trail.length = 0; }
+        else if (own.trip) {
+          const { trip } = own, at = onWay(i, trip, trip.time += delta);
+          own.x.cut(at.x); own.z.cut(at.z); own.turn.cut(at.turn); own.up.cut(at.up); own.thud.step(delta); own.shake.step(delta);
+          if (trip.time >= trip.wait * 2 + trip.go) { own.trip = null; own.aloft = false; if (!trip.end) own.thud.hit(1.9); }
+        } else {
           own.x.step(delta, to.x); own.z.step(delta, to.z); own.turn.step(delta, spot.turn); own.thud.step(delta); own.shake.step(delta);
-          own.up.step(delta, hand?.piece === i ? HELD : over === i ? MET : 0);
+          own.up.step(delta, hand?.piece === i || kept ? HELD : over === i ? MET : 0);
           // Let go from high enough, it lands.
           if (own.up.value > MET * 1.5) own.aloft = true;
           else if (own.aloft && own.up.value <= 0.003 && hand?.piece !== i) { own.aloft = false; own.thud.hit(1.9); }
@@ -822,22 +932,28 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
         const lag = 1 - Math.exp(-delta * 16), pull = (now: number, was: number) => cut || !delta ? 0 : clamp((was - now) / delta * 0.07, -0.13, 0.13);
         own.lean.x += (pull(own.x.value, x) - own.lean.x) * lag; own.lean.y += (pull(own.z.value, z) - own.lean.y) * lag;
         const r = lift(3 + i, PLAN.loose + i * PLAN.looseGap, PIECES[i].high, 0.16 - i * 0.08, own.thud), high = Math.max(0, own.up.value), angle1 = own.turn.value * QUARTER;
-        place[3 + i].set(own.x.value + own.shake.value, place[3 + i].y + high, own.z.value, angle1);
+        const at = within(i, own.x.value, own.z.value, own.turn.value), shake = clamp(own.shake.value, -own.way.back, own.way.on);
+        place[3 + i].set(at.x + shake * own.way.x, place[3 + i].y + high, at.z + shake * own.way.z, angle1);
         const g = grow[3 + i];
         g.z = own.lean.x; g.w = own.lean.y;
-        for (let shelf = 0; shelf < 4; shelf++) { const s = clamp((clock - PLAN.loose - i * PLAN.looseGap - 0.2 - shelf * PLAN.shelfGap) / PLAN.slide, 0, 1) - 1; out[3 + i].setComponent(shelf, 1 + s * s * s); }
-        spots.value[i].set(own.x.value + own.shake.value, place[3 + i].y, own.z.value, clamp(r, 0, 1));
-        turns.value[i].set(Math.cos(angle1), Math.sin(angle1), high + Math.max(0, r - 1) * 0.4, PIECES[i].dark);
+        for (let shelf = 0; shelf < 4; shelf++) { const s = clamp((clock - PLAN.loose - i * PLAN.looseGap - 0.2 - shelf * PLAN.shelfGap) / PLAN.slide, 0, 1) - 1; out[3 + i].setComponent(shelf, (1 + s * s * s) * (i === 2 ? 1 - smoothstep(away, 0, 0.12) : 1)); }
+        spots.value[i].set(place[3 + i].x, place[3 + i].y, place[3 + i].z, clamp(r, 0, 1));
+        turns.value[i].set(Math.cos(angle1), Math.sin(angle1), Math.min(high, 0.2) + Math.max(0, r - 1) * 0.4, PIECES[i].dark);
       });
 
       // The squares it would go to, and the lines from it to the walls.
-      const shows = hand && hand.moved ? 1 : 0, held = cut ? shows : clamp(onFloor.held.value + (shows ? delta / 0.12 : -delta / 0.15), 0, 1);
-      if (hand) lastHeld = hand.piece;
+      if (hand) lit = hand.piece; else if (keys) lit = active;
+      no = Math.max(0, no - delta);
+      onFloor.no.value = !no ? 0 : cut ? 1 : Math.sin(no / NO * Math.PI * 2) ** 2;
+      // Those of another piece come up in their own place.
+      const other = lit !== last;
+      last = lit;
+      const shows = hand?.moved || keys || no || loose[lit].trip ? 1 : 0, held = cut ? shows : clamp((other ? 0 : onFloor.held.value) + (shows ? delta / 0.12 : -delta / 0.15), 0, 1);
       onFloor.held.value = held * (1 - away);
-      const spot = layout[lastHeld], [across, deep] = cellsOf(lastHeld, spot.turn), centre = middleOf(lastHeld, spot), own = loose[lastHeld], [w, d] = PIECES[lastHeld].half, side = Math.abs(Math.cos(own.turn.value * QUARTER));
-      const sized = onFloor.under.value, keep = held <= 0 || cut ? 1 : 1 - Math.exp(-delta * 26);
+      const spot = layout[lit], [across, deep] = cellsOf(lit, spot.turn), centre = middleOf(lit, spot), own = loose[lit], [w, d] = PIECES[lit].half, side = Math.abs(Math.cos(own.turn.value * QUARTER));
+      const sized = onFloor.under.value, keep = held <= 0 || other || cut ? 1 : 1 - Math.exp(-delta * 26);
       sized.x += (centre.x - sized.x) * keep; sized.y += (centre.z - sized.y) * keep;
-      sized.z = across * GRID.size / 2 - 0.008; sized.w = deep * GRID.size / 2 - 0.008;
+      sized.z += (across * GRID.size / 2 - 0.008 - sized.z) * keep; sized.w += (deep * GRID.size / 2 - 0.008 - sized.w) * keep;
       onFloor.piece.value.set(own.x.value, own.z.value, w * side + d * (1 - side), d * side + w * (1 - side));
 
       for (const part of [floor, wall, lining, studs]) part.matrixWorldNeedsUpdate = true;
@@ -852,10 +968,12 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
       const found = running && find(ray, window.matchMedia('(pointer: coarse)').matches);
       if (!found) return false;
       // Still coming up: a finger there is meant for the room, and not for the next word.
-      if (!up(found.piece)) return true;
+      if (!up(found.piece) || loose[found.piece].trip) return true;
       const own = loose[found.piece], at = level(ray, found.y);
-      hand = { ...found, x: own.x.value, z: own.z.value, dx: own.x.value - (at?.x ?? own.x.value), dz: own.z.value - (at?.z ?? own.z.value), moved: false };
+      hand = { ...found, x: own.x.value, z: own.z.value, dx: own.x.value - (at?.x ?? own.x.value), dz: own.z.value - (at?.z ?? own.z.value), moved: false, beside: found.near ? { ray: ray.clone(), active } : null };
+      own.trail.length = 0;
       active = found.piece;
+      keys = null;
       known = true;
       return true;
     },
@@ -870,27 +988,31 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
         const next = clear(hand.piece, hand.x + (toX - fromX) / steps, hand.z + (toZ - fromZ) / steps, turn);
         if (!next) continue;
         hand.x = next.x; hand.z = next.z;
+        loose[hand.piece].trail.push(next);
       }
       layout[hand.piece] = nearest(hand.piece, hand.x, hand.z, turn) ?? layout[hand.piece];
     },
     drop(tap) {
       if (!hand) return;
-      const { piece } = hand;
+      const { piece, moved, beside } = hand;
       hand = null;
       // Dragged, it lands by itself.
-      if (tap) turnIt(piece);
+      if (moved) loose[piece].trail.push(middleOf(piece, layout[piece]));
+      if (!tap) return;
+      // Only close to it, on a square with nothing on it: that is a tap on the floor.
+      const at = beside && floorAt(beside.ray), free = at && layout.every((other, i) => {
+        const [wide, long] = cellsOf(i, other.turn), middle = middleOf(i, other);
+        return Math.abs(at.x - middle.x) > wide * GRID.size / 2 || Math.abs(at.z - middle.z) > long * GRID.size / 2;
+      });
+      if (free) { active = beside!.active; sendTo(at); } else turnIt(piece);
     },
     tap(ray) {
       // On an empty square: what was touched last goes there.
-      if (!running || clock < PLAN.fall * 0.6 || ray.direction.y > -0.03) return false;
-      const at = level(ray, F);
-      if (!at || Math.hypot(at.x - ray.origin.x, F - ray.origin.y, at.z - ray.origin.z) > stopped(ray) + 0.02) return false;
-      if (at.x < GRID.x || at.z < GRID.z || at.x > GRID.x + GRID.across * GRID.size || at.z > GRID.z + GRID.deep * GRID.size) return false;
-      // Still building: meant for the room, as on a piece, and not for the next word.
-      if (!up(active)) return true;
-      const spot = nearest(active, at.x, at.z, layout[active].turn, GRID.size * 0.95);
-      known = true;
-      if (spot) { layout[active] = spot; loose[active].up.hit(1.3); } else loose[active].shake.hit(1.6);
+      // While the cover falls, a tap on the lower part of it, where the floor comes, is meant for the room, and not for the next word.
+      if (running && clock < PLAN.fall && ray.origin.y - ray.origin.z * ray.direction.y / ray.direction.z < 0.12) return true;
+      const at = running && floorAt(ray);
+      if (!at) return false;
+      sendTo(at);
       return true;
     },
     hover(ray) { over = ray && running && up(PIECES.length - 1) ? find(ray, false)?.piece ?? -1 : -1; },
@@ -898,10 +1020,11 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
       const by = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[name];
       if (!by && name !== 'Enter' && name !== ' ') return null;
       known = true;
-      if (name === ' ') { active = (active + 1) % PIECES.length; loose[active].up.hit(1.5); return where(active); }
+      keys = document.activeElement;
+      if (name === ' ') { active = (active + 1) % PIECES.length; return where(active); }
       if (!by) { turnIt(active); return `${PIECES[active].name}, facing ${FACING[euclideanModulo(layout[active].turn, 4)]}`; }
       const spot = { ...layout[active], column: layout[active].column + by[0], row: layout[active].row + by[1] };
-      if (fits(active, spot)) { layout[active] = spot; loose[active].up.hit(1.1); } else loose[active].shake.hit(1.6);
+      if (fits(active, spot)) { layout[active] = spot; loose[active].up.hit(1.1); send(active); } else refuse(active, by[0], by[1]);
       return where(active);
     },
     dispose() {

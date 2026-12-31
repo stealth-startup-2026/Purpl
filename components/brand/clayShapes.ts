@@ -679,7 +679,9 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
       const stage = props?.stage, posed = stage?.posed ?? 0;
       face.visible = (visible > 0 && !stage?.lent && !(taken && folding >= 1)) || !warm;
       warm = true;
+      // A room takes longer to fold, so the next word comes while it does.
       if (hurry) tell(false, kind);
+      else if (ROOM3D && current === 'planner' && kind !== current && (props?.away ?? 0) > 0.35) tell(Boolean(kind && pictures.has(kind)), kind);
       else tell(Boolean(name && picture) && folding < 0.5);
 
       squeezeFor = Math.max(0, squeezeFor - delta);
