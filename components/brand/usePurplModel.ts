@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { readHeroScrollRange } from './heroScroll';
-import { modelCoastDuration, modelFlickVelocity, modelReleaseVelocity, modelReturnStrength, modelScrollMoved, stepModelRotation, type RotationSample } from './modelRotation';
+import { modelCoastDuration, modelFlickVelocity, modelReleaseVelocity, modelReturnStrength, modelScrollMoved, modelSwipeIntent, stepModelRotation, type RotationSample } from './modelRotation';
 
 export const finishes = {
   clay: { label: 'Matte clay', color: '#310c5d', roughness: 1, metalness: 0, transmission: 0, clearcoat: 0, specularIntensity: 0.08 },
@@ -236,11 +236,15 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
     let drag = false, lastX = 0, lastY = 0, downX = 0, downY = 0;
     let pointer: number | null = null;
     let moved = false;
+    // A mouse always spins. Touch waits for the swipe's direction, then keeps it
+    // until the finger lifts: near-vertical scrolls the page, the rest spins.
+    let intent: 'scroll' | 'spin' | undefined;
     const raycaster = new THREE.Raycaster();
     const down = (event: PointerEvent) => {
       if (!event.isPrimary || event.button !== 0 || pointer !== null) return;
       pointer = event.pointerId;
       moved = false;
+      intent = event.pointerType === 'mouse' ? 'spin' : undefined;
       drag = true; lastX = event.clientX; lastY = event.clientY;
       scrollOrigin = window.scrollY;
       scrollReturning = false;
@@ -254,11 +258,25 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
     const move = (event: PointerEvent) => {
       if (!drag || event.pointerId !== pointer) return;
       moved ||= Math.hypot(event.clientX - downX, event.clientY - downY) >= 7;
+      if (intent !== 'spin') {
+        intent ??= modelSwipeIntent(event.clientX - downX, event.clientY - downY);
+        // Start the spin from here so the shape doesn't jump to catch up.
+        lastX = event.clientX; lastY = event.clientY;
+        return;
+      }
       targetYaw += (event.clientX - lastX) * 0.014;
       targetPitch += (event.clientY - lastY) * 0.014;
       dragSamples.push({ x: event.clientX, y: event.clientY, time: event.timeStamp });
       while (dragSamples.length > 2 && dragSamples[1].time < event.timeStamp - 100) dragSamples.shift();
       lastX = event.clientX; lastY = event.clientY;
+    };
+    // touch-action allows vertical panning, and browsers count anything up to about
+    // 45 degrees as vertical. Claim spins here so our narrower angle wins.
+    const claimSpin = (event: TouchEvent) => {
+      if (!drag || event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      intent ??= modelSwipeIntent(touch.clientX - downX, touch.clientY - downY);
+      if (intent === 'spin' && event.cancelable) event.preventDefault();
     };
     const up = (event: PointerEvent) => {
       if (event.pointerId !== pointer) return;
@@ -268,7 +286,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
       pointer = null;
       drag = false;
       if (container.hasPointerCapture(event.pointerId)) container.releasePointerCapture(event.pointerId);
-      const releasedDrag = event.type === 'pointerup' && !isClick;
+      const releasedDrag = event.type === 'pointerup' && !isClick && intent === 'spin';
       const flick = releasedDrag
         ? modelFlickVelocity(dragSamples, event.timeStamp) : { yaw: 0, pitch: 0 };
       // A stale hand sample must never erase momentum the mesh still has.
@@ -298,6 +316,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
     };
     container.addEventListener('pointerdown', down);
     container.addEventListener('pointermove', move);
+    container.addEventListener('touchmove', claimSpin, { passive: false });
     container.addEventListener('pointerup', up);
     container.addEventListener('pointercancel', up);
     container.addEventListener('lostpointercapture', up);
@@ -444,6 +463,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange }: {
       renderer.domElement.removeEventListener('webglcontextrestored', contextRestored);
       container.removeEventListener('pointerdown', down);
       container.removeEventListener('pointermove', move);
+      container.removeEventListener('touchmove', claimSpin);
       container.removeEventListener('pointerup', up);
       container.removeEventListener('pointercancel', up);
       container.removeEventListener('lostpointercapture', up);
