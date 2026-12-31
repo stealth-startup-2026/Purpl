@@ -664,10 +664,10 @@ const projectsUnordered: Project[] = [
   {
     // Temporary, added 29 Dec 2026. To take it down, set `archived: true`.
     id: "portfolio-examples",
-    brand: "Portfolio Website Design",
-    subtitle: "Personal websites for any creative idea you can dream up",
+    brand: "More Portfolio Websites",
+    subtitle: "There's more of our work in here. Come browse the designs",
     category: "in-house",
-    description: "Portfolio and personal websites for artists, designers, musicians, writers, makers and anyone with something to show. Open a few designs and try them, then bring your own idea: anything creative can be done.",
+    description: "More of our work, all in one place: portfolio and personal websites for artists, designers, musicians, writers, makers and anyone with something to show. Browse the designs, open a few and try them, then bring your own idea.",
     preview: portfolioExamplesPreview,
     liveUrl: "https://portfolio.purpl.solutions",
     liveLabel: "portfolio.purpl.solutions",
