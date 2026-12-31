@@ -69,9 +69,10 @@ const LOOK: Record<Kind, Look> = {
 /** The planner as a real room: seen from its open corner once it has unfolded, and held like any slab until then. */
 const ROOM3D = UPGRADES.room && UPGRADES.room3d;
 const ROOM_LOOK: Look = { zoom: 1.14, yaw: 0.62, pitch: 0.42, up: 0.07, side: 0, under: 0.07 };
-const ROOM_BESIDE: Look = { ...ROOM_LOOK, zoom: 0.92, side: -0.1 };
+/** On a phone on its side: lower, out of the page's faded top. */
+const ROOM_BESIDE: Look = { ...ROOM_LOOK, zoom: 0.92, side: -0.1, up: -0.1 };
 /** How far such a room may be tipped by hand, in all, and how high and low it may come on the canvas: the words are there. */
-const TILT = { min: -0.45, max: 1 }, SPAN = { high: 1, low: 1.13 };
+const TILT = { min: -0.45, max: 1 }, SPAN = { high: 1, low: 1.13 }, SPAN_BESIDE = { high: 0.72, low: 1.22 };
 /** On a phone on its side the words begin right beside the clay, so what is wide is smaller there. The same query is in Blank.module.css. */
 const SIDEWAYS = '(max-height: 500px) and (min-width: 640px)';
 const BESIDE: Partial<Record<Kind, Partial<Look>>> = {
@@ -540,7 +541,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
         const { min, max } = boxes[NAMES.indexOf(SHAPE_OF[current]!)], formed = weights[NAMES.indexOf(SHAPE_OF[current]!)].value * left;
         for (let i = 0; i < 8; i++) points.push(new THREE.Vector3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).multiplyScalar(formed));
       }
-      const posed = props?.stage?.posed ?? 0;
+      const posed = props?.stage?.posed ?? 0, span = sideways.matches ? SPAN_BESIDE : SPAN;
       for (const point of points) {
         corner.copy(point).sub(pivot).multiply(model.scale).applyEuler(model.rotation);
         // Each edge of the canvas is a slanted plane, and the corner may come up to it along its line from the middle.
@@ -549,7 +550,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
           if (past > 0) size = Math.min(size, (edge * far - at) / past);
         }
         // A room keeps clear of the words above and below it, too. These two edges come in with its pose.
-        if (posed > 0) for (const [out, at, limit] of [[corner.y, y, SPAN.high], [-corner.y, -y, SPAN.low]]) {
+        if (posed > 0) for (const [out, at, limit] of [[corner.y, y, span.high], [-corner.y, -y, span.low]]) {
           const edge = limit / view.position.z, past = out + edge * corner.z;
           if (past > 0) size = Math.min(size, THREE.MathUtils.lerp(1, Math.min(1, (edge * far - at) / past), posed));
         }
