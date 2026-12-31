@@ -12,7 +12,7 @@ import styles from './PurplModel.module.css';
 const Blank = dynamic(() => import('./Blank').then(module => module.Blank));
 
 /** Self-contained model and interactions. The parent provides the scroll space. */
-export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockOpenMorph = false, showHint = false, openRequest = 0, blank }: { blank?: { kind: Kind | null; choose: (kind: Kind) => void }; onOpenChange?: (open: boolean) => void; onFolderBottomChange?: (ratio: number) => void; controls?: string; lockOpenMorph?: boolean; showHint?: boolean; openRequest?: number }) {
+export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockOpenMorph = false, showHint = false, openRequest = 0, blank }: { blank?: { kind: Kind | null; choose: (kind: Kind) => void; /** The job that leaves the folder first, by name. */ first?: string }; onOpenChange?: (open: boolean) => void; onFolderBottomChange?: (ratio: number) => void; controls?: string; lockOpenMorph?: boolean; showHint?: boolean; openRequest?: number }) {
   // With `blank`, the clay is one of the six things purpl makes, and a press or an arrow key goes to the next.
   const [face, setFace] = useState<{ kind: Kind | null; pictured: boolean }>({ kind: null, pictured: false });
   /** Said aloud by a screen reader after a press or an arrow key, since nothing else tells it the clay has changed. */
@@ -27,7 +27,11 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
   };
   const { host, settings, clay, status, morph, setMorph, folderOpen, setFolderOpen } = usePurplModel({ lockOpenMorph, onFolderBottomChange, clayEvents: blank && { onTap: () => step(1), onFace: (kind, pictured) => setFace({ kind, pictured }) } });
   const setShape = useCallback((kind: Kind | null) => { settings.current.shape = kind; }, [settings]);
+  // What the opening show stopped on is not a choice, and does not go into the folder.
+  const chosen = blank?.kind ?? null;
+  useEffect(() => { settings.current.carried = chosen; }, [chosen, settings]);
   const preload = useCallback((kind: Kind) => { clay.current?.load(kind); }, [clay]);
+  const wake = useCallback(() => { clay.current?.wake(); }, [clay]);
   const hasClay = useCallback(() => Boolean(clay.current), [clay]);
   const isFolder = morph > 0.9;
   const ready = status === 'Drag to explore the shape';
@@ -91,10 +95,17 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
         className={styles.canvas}
         tabIndex={0}
         role="button"
-        aria-label={isFolder ? `${folderOpen ? 'Close' : 'Open'} project folder. Drag to rotate.` : `Purpl logo${blank?.kind ? `, now ${labelOf(blank.kind)}` : ''}. Scroll or press Enter to form a folder. ${blank ? 'Left and right arrow keys change what it is. ' : ''}Drag to rotate.`}
+        aria-label={isFolder ? `${folderOpen ? 'Close' : 'Open'} project folder. Drag to rotate.` : `Purpl logo${blank?.kind ? `, now ${labelOf(blank.kind)}` : ''}. Scroll or press Enter to form a folder. ${blank ? 'Left and right arrow keys change what it is. ' : ''}${UPGRADES.room && face.kind === 'planner' ? 'Shift and arrow keys move the chair, Shift and Enter turns it. ' : ''}Drag to rotate.`}
         aria-expanded={isFolder ? folderOpen : undefined}
         aria-controls={controls}
         onKeyDown={event => {
+          // On the planner, shift makes a key the chair's.
+          const told = UPGRADES.room && blank && event.shiftKey && morph < 0.1 ? clay.current?.key(event.key) ?? null : null;
+          if (told !== null) {
+            event.preventDefault();
+            setSaid(told);
+            return;
+          }
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
             settings.current.manualMorph = true;
@@ -122,7 +133,7 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
         {!blank && <span ref={dragHint} className={styles.dragHint} aria-hidden="true">drag me</span>}
       </div>
       {blank && <span role="status" className={styles.unseen}>{said}</span>}
-      {blank && <Blank chosen={blank.kind} onChoose={blank.choose} ready={ready} morph={morph} face={face} hasClay={hasClay} setShape={setShape} preload={preload} />}
+      {blank && <Blank chosen={blank.kind} onChoose={blank.choose} ready={ready} morph={morph} face={face} hasClay={hasClay} setShape={setShape} preload={preload} onList={wake} />}
       {showHint && (
         <button
           type="button"
@@ -132,7 +143,7 @@ export function PurplModel({ onOpenChange, onFolderBottomChange, controls, lockO
           data-shadow={UPGRADES.blank && Boolean(blank)}
           data-still={!ready}
           aria-hidden={!hintVisible}
-          aria-label="Open folder to view our work"
+          aria-label={`Open folder to view our work${UPGRADES.carry && blank?.first ? `, ${blank.first} first` : ''}`}
           aria-controls={controls}
           disabled={!hintVisible}
           tabIndex={hintVisible ? 0 : -1}

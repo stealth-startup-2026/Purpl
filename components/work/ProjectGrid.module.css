@@ -18,6 +18,9 @@
 /* A blank sheet, the colour of the ones in the folder. Only the opening shows
    it, over the first card. */
 .card::after { content: ''; position: absolute; inset: .5px; background: #f1eff2; opacity: 0; pointer-events: none; }
+/* With a choice made, it is the printed sheet from the folder: the picture lies
+   where the card's own comes up. */
+.card[data-sheet]::after { padding: inherit; background: #f1eff2 var(--sheet) top / 100% auto no-repeat content-box border-box; }
 /* Pictures stay inside their cell. Edge to edge, two dark ones side by side
    read as one card. */
 .art { position: relative; flex: none; display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; }

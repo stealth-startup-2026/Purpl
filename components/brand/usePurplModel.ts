@@ -9,6 +9,7 @@ import { readHeroScrollRange } from './heroScroll';
 import { pebbleHeld } from './holdPebble';
 import { UPGRADES } from '@/lib/upgrades';
 import type { Kind } from '@/components/enquiry/b2/sentence';
+import type { HandUniforms } from './clayHands';
 import type { Clay } from './clayShapes';
 import { modelCoastDuration, modelFlickVelocity, modelReleaseVelocity, modelReturnStrength, modelScrollMoved, stepModelRotation, type RotationSample } from './modelRotation';
 
@@ -33,7 +34,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
   folderBottomCallback.current = onFolderBottomChange;
   const events = useRef(clayEvents);
   events.current = clayEvents;
-  const settings = useRef({ finish: 'clay' as Finish, paused: false, reset: 0, morph: 0, folderOpen: false, manualMorph: false, shape: null as Kind | null });
+  const settings = useRef({ finish: 'clay' as Finish, paused: false, reset: 0, morph: 0, folderOpen: false, manualMorph: false, shape: null as Kind | null, carried: null as Kind | null });
   const clayRef = useRef<Clay | null>(null);
   const [finish, setFinish] = useState<Finish>('clay');
   const [paused, setPaused] = useState(false);
@@ -130,9 +131,11 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
     // Fetched beside the much larger model, so it is here before the pebble is.
     const shapes = UPGRADES.blank && events.current ? import('./clayShapes') : null;
     // Here before the model is, so the clay's shader is built once, with the dent in it.
-    void shapes?.then(({ withDent }) => {
+    let hands: HandUniforms | undefined;
+    void shapes?.then(({ withDent, handsOn }) => {
+      hands = handsOn();
       const grain = withGrain(bodyGrainLift);
-      material.onBeforeCompile = shader => { grain(shader); withDent(shader, dent); };
+      material.onBeforeCompile = shader => { grain(shader); withDent(shader, dent, hands); };
       material.customProgramCacheKey = () => 'clay-with-a-dent';
       material.needsUpdate = true;
     }, () => {});
@@ -229,7 +232,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       if (!renderer.getContext().isContextLost()) setStatus('Drag to explore the shape');
       void shapes?.then(({ createClay }) => {
         if (disposed || !model || !hitMeshes[0]) return;
-        clay = createClay({ mesh: hitMeshes[0].mesh, model, scene, renderer, dent, onFace: (kind, pictured) => events.current?.onFace(kind, pictured) });
+        clay = createClay({ mesh: hitMeshes[0].mesh, model, scene, camera, renderer, dent, hands, onFace: (kind, pictured) => events.current?.onFace(kind, pictured) });
         clayRef.current = clay;
       }).catch(() => {
         // The words still work without the shapes.
@@ -272,7 +275,14 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
     let drag = false, lastX = 0, lastY = 0, downX = 0, downY = 0;
     let pointer: number | null = null;
     let moved = false;
+    /** The hand has something on the clay, and not the clay. */
+    let holding = false;
     const raycaster = new THREE.Raycaster();
+    const aim = (event: PointerEvent) => {
+      const whole = container.getBoundingClientRect();
+      raycaster.setFromCamera(new THREE.Vector2((event.clientX - whole.left) / whole.width * 2 - 1, -(event.clientY - whole.top) / whole.height * 2 + 1), camera);
+      return raycaster.ray;
+    };
     const onModel = (event: PointerEvent) => {
       if (!model) return false;
       const rect = container.getBoundingClientRect();
@@ -294,14 +304,23 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       dragSamples.push({ x: event.clientX, y: event.clientY, time: event.timeStamp });
       downX = event.clientX; downY = event.clientY;
       if (clay && displayedMorph < 0.1) {
-        const whole = container.getBoundingClientRect(), rect = (hitArea ?? container).getBoundingClientRect();
-        raycaster.setFromCamera(new THREE.Vector2((event.clientX - whole.left) / whole.width * 2 - 1, -(event.clientY - whole.top) / whole.height * 2 + 1), camera);
-        landed = clay.hit(raycaster.ray);
-        clay.press((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1, landed);
+        const rect = (hitArea ?? container).getBoundingClientRect(), ray = aim(event);
+        holding = clay.grab(ray);
+        if (holding) drag = false;
+        else {
+          landed = clay.hit(ray);
+          clay.press((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1, landed);
+        }
       }
       container.setPointerCapture(event.pointerId);
     };
     const move = (event: PointerEvent) => {
+      if (holding && event.pointerId === pointer) {
+        moved ||= Math.hypot(event.clientX - downX, event.clientY - downY) >= 7;
+        if (moved) clay?.slide(aim(event));
+        return;
+      }
+      if (UPGRADES.room && pointer === null && event.pointerType === 'mouse') clay?.hover(aim(event));
       if (!drag || event.pointerId !== pointer) return;
       moved ||= Math.hypot(event.clientX - downX, event.clientY - downY) >= 7;
       if (moved) clay?.release();
@@ -315,6 +334,13 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       if (event.pointerId !== pointer) return;
       if (event.type === 'lostpointercapture'
         && (event.target !== container || container.hasPointerCapture(event.pointerId))) return;
+      if (holding) {
+        holding = false;
+        pointer = null;
+        if (container.hasPointerCapture(event.pointerId)) container.releasePointerCapture(event.pointerId);
+        clay?.drop(event.type === 'pointerup' && !moved);
+        return;
+      }
       const isClick = drag && !moved && Math.hypot(event.clientX - downX, event.clientY - downY) < 7;
       pointer = null;
       drag = false;
@@ -353,6 +379,8 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
     container.addEventListener('pointerdown', down);
     container.addEventListener('pointermove', move);
     container.addEventListener('pointerup', up);
+    const left = () => { clay?.hover(null); };
+    container.addEventListener('pointerleave', left);
     container.addEventListener('pointercancel', up);
     container.addEventListener('lostpointercapture', up);
     const returnOnScroll = () => {
@@ -463,9 +491,11 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       fill.position.set(1 - Math.sin(time * 0.28) * 1.5, -2, 3);
       if (model) {
         const ease = motion.matches ? 1 : 1 - Math.exp(-delta * 9);
-        const folded = THREE.MathUtils.lerp(displayedMorph, THREE.MathUtils.smoothstep(settings.current.morph, 0, 1), ease);
+        const scrolled = THREE.MathUtils.smoothstep(settings.current.morph, 0, 1), before = displayedMorph;
+        const folded = THREE.MathUtils.lerp(displayedMorph, scrolled, ease);
         // With a shape to lose on the way, a quick scroll would skip the steps. So it never goes faster than they can be seen.
         displayedMorph = clay && !motion.matches ? THREE.MathUtils.clamp(folded, displayedMorph - delta * 1.7, displayedMorph + delta * 1.7) : folded;
+        if (clay && !motion.matches) displayedMorph = clay.hold(displayedMorph, before);
         const openTarget = settings.current.morph > 0.8 ? Number(settings.current.folderOpen) : 0;
         displayedOpen = THREE.MathUtils.lerp(displayedOpen, openTarget, ease);
         const folder = clay?.folder(displayedMorph) ?? displayedMorph;
@@ -490,7 +520,8 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
           paperMaterials.forEach(paper => { paper.opacity = paperOpacity; });
           coverMaterial.opacity = THREE.MathUtils.smoothstep(displayedMorph, 0.75, 1);
         }
-        coverHinge.rotation.x = displayedOpen * 0.65;
+        coverHinge.rotation.x = Math.max(displayedOpen * 0.65, clay?.ajar ?? 0);
+        papers[2].visible = !clay?.carrying;
         papers.forEach((paper, i) => {
           // Fanned out, with every bottom edge still down inside the folder.
           paper.position.x = [-0.34, 0.36, 0][i] * displayedOpen;
@@ -498,14 +529,17 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
           paper.rotation.z = [0.2, -0.2, -0.07][i] * displayedOpen;
         });
         const lift = animate ? Math.sin(time * 0.8) * 0.035 : 0;
-        clay?.update({ delta, morph: displayedMorph, kind: settings.current.shape, lift, light: key.position, cut: motion.matches, open: displayedOpen });
+        clay?.update({ delta, morph: displayedMorph, scrolled, kind: settings.current.shape, carried: settings.current.carried, lift, light: key.position, cut: motion.matches, open: displayedOpen });
         model.rotation.set(
           (clay?.pose.pitch ?? 0) + pitch + displayedMorph * (folderPitch + (animate ? Math.sin(time * 0.5) * 0.045 : 0)),
           (clay?.pose.yaw ?? 0) + yaw + displayedMorph * folderYaw,
           0,
         );
         model.position.y = lift + (clay?.pose.up ?? 0);
-        if (clay) model.position.z = clay.pose.back;
+        if (clay) {
+          model.position.x = clay.pose.side; model.position.z = clay.pose.back;
+          model.scale.multiplyScalar(clay.shrink(camera));
+        }
       }
       updateHitArea();
       renderer.render(scene, camera);
@@ -520,6 +554,7 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       container.removeEventListener('pointerdown', down);
       container.removeEventListener('pointermove', move);
       container.removeEventListener('pointerup', up);
+      container.removeEventListener('pointerleave', left);
       container.removeEventListener('pointercancel', up);
       container.removeEventListener('lostpointercapture', up);
       window.removeEventListener('scroll', returnOnScroll);

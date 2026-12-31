@@ -32,6 +32,9 @@
 .spill [data-tier='3'] { --line: #e4dbec; z-index: 0; }
 /* The blank folder sheet, seen only over the first card as the folder opens. */
 .card::after { content: ''; position: absolute; inset: .5px; background: #f1eff2; opacity: 0; pointer-events: none; }
+/* With a choice made, it is the printed sheet from the folder: the picture lies
+   where the card's own comes up. */
+.card[data-sheet]::after { padding: inherit; background: #f1eff2 var(--sheet) top / 100% auto no-repeat content-box border-box; }
 .artwork { position: relative; display: block; grid-column: 1 / -1; aspect-ratio: 16 / 10; overflow: hidden; }
 /* A faint edge, for pictures on a white ground. */
 .artwork::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px #310c5d12; pointer-events: none; }

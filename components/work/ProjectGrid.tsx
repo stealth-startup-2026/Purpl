@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
 import { cardLink, type Project } from "./projects";
 import { ProjectLinks } from "./ProjectLinks";
-import { cellBeforeYours, arriveLast, cellFor, tierFor, yoursCell } from "./gridLayout";
+import { cellBeforeYours, arriveLast, cellFor, SHEET_PAGE, sheetOf, tierFor, yoursCell } from "./gridLayout";
+import { ImagePreview } from "./previews/ImagePreview";
 import { UPGRADES } from "@/lib/upgrades";
 import styles from "./ProjectGrid.module.css";
 
@@ -16,7 +17,7 @@ const YourCard = dynamic(() => import("./YourCard").then((module) => module.Your
  * along the top (see `gridLayout.ts`). Every box is identical,
  * a whole picture over a title, in a thin border whose purple fades down the page.
  */
-export function ProjectGrid({ projects, open, art = projects.length }: { projects: Project[]; open: boolean; /** How many cards have their picture. */ art?: number }) {
+export function ProjectGrid({ projects, open, art = projects.length, printed }: { projects: Project[]; open: boolean; /** How many cards have their picture. */ art?: number; /** The job whose picture is on the sheet that leaves the folder first. */ printed?: string }) {
   const grid = useRef<HTMLDivElement>(null);
 
   // The second card comes in alone at the top centre as a blank sheet from the
@@ -90,17 +91,19 @@ export function ProjectGrid({ projects, open, art = projects.length }: { project
       <ProjectLinks open={open} />
       <div ref={grid} className={styles.grid}>
         {projects.map((item, index) => {
+          const sheet = item.id === printed ? sheetOf(item.id) : undefined;
           return (
             <Link
               key={item.id}
               {...cardLink(item)}
               className={styles.card}
-              style={UPGRADES.yours ? cellBeforeYours(index, projects.length) : cellFor(index)}
+              {...sheet}
+              style={{ ...(UPGRADES.yours ? cellBeforeYours(index, projects.length) : cellFor(index)), ...sheet?.style }}
               data-card={item.id}
               data-tier={tierFor(index)}
             >
               <span className={styles.art}>
-                <span className={styles.artScale}>{index < art && item.preview}</span>
+                <span className={styles.artScale}>{index < art && (sheet && SHEET_PAGE[item.id] ? <ImagePreview src={SHEET_PAGE[item.id]} alt="" width={1280} height={800} /> : item.preview)}</span>
               </span>
               <span className={styles.copy}>
                 {/* Some names carry non-breaking spaces, too long for a small cell. */}

@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 /**
  * Where each project goes on the desktop grid, and how purple its border is on
  * the grid and in the list. The order of WORK_ORDER in `projects.tsx` is the only
@@ -35,6 +37,19 @@ export function yoursCell(count: number): Cell {
 export function tierFor(place: number): 1 | 2 | 3 {
   if (place < 4) return 1;
   return place < 9 ? 2 : 3;
+}
+
+/** While its picture is on the sheet, a card keeps what the clay had, so nothing turns into something else. The app's phone stays where it is and gets two more beside it. */
+export const SHEET_PAGE: Record<string, string> = {
+  prosporter: '/projects/prosporter/jerseys-page.webp',
+  provolley: '/projects/provolley/back.webp',
+  volleytube: '/projects/volleytube/screens-page.webp',
+};
+
+/** The card that leaves the folder first is the sheet that was sticking out of it, with the picture the clay had. */
+export function sheetOf(job: string) {
+  const picture = job === 'volleytube' ? '/projects/volleytube/sheet.webp' : SHEET_PAGE[job] ?? `/projects/faces/${job}.webp`;
+  return { 'data-sheet': '', style: { '--sheet': `url(${picture})` } as CSSProperties };
 }
 
 /** As the folder opens, the visitor's own sheet stays out of sight until the others have landed (`after`, in ms), and then comes up last. */

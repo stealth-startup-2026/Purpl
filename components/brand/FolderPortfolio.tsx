@@ -4,11 +4,12 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Kind } from '@/components/enquiry/b2/sentence';
-import { orderFor } from '@/lib/kinds';
+import { LEAD, orderFor } from '@/lib/kinds';
 import { UPGRADES } from '@/lib/upgrades';
 import { readYours, writeYours } from '@/lib/yours';
 import { cardLink, projects } from '@/components/work/projects';
-import { arriveLast, tierFor } from '@/components/work/gridLayout';
+import { arriveLast, SHEET_PAGE, sheetOf, tierFor } from '@/components/work/gridLayout';
+import { ImagePreview } from '@/components/work/previews/ImagePreview';
 import { ProjectGrid } from '@/components/work/ProjectGrid';
 import { ProjectLinks } from '@/components/work/ProjectLinks';
 import { PurplModel } from './PurplModel';
@@ -85,6 +86,8 @@ export function FolderPortfolio() {
   // Out of sight until the folder opens, so the clay's answer to a press never waits for it.
   const lead = useDeferredValue(kind);
   const work = UPGRADES.blank ? orderFor(lead, showGrid ? 4 : 2, projects) : projects;
+  // The job whose picture is on the sheet in the folder. Its card comes out as that sheet.
+  const printed = UPGRADES.carry && UPGRADES.blank && lead ? projects.find(({ id }) => id === LEAD[lead]) : undefined;
   const updateFolderBottom = useCallback((ratio: number) => {
     page.current?.style.setProperty('--folder-bottom-offset', String(ratio - 0.5));
   }, []);
@@ -220,7 +223,7 @@ export function FolderPortfolio() {
       <div ref={intro} className={styles.intro} data-hero-intro>
         <div className={styles.viewport} data-hero-viewport>
           <div className={styles.modelPosition} data-model-position>
-            <PurplModel key={heroReset} onOpenChange={changeOpen} onFolderBottomChange={updateFolderBottom} controls="folder-projects" lockOpenMorph showHint openRequest={openRequest} blank={UPGRADES.blank ? { kind, choose } : undefined} />
+            <PurplModel key={heroReset} onOpenChange={changeOpen} onFolderBottomChange={updateFolderBottom} controls="folder-projects" lockOpenMorph showHint openRequest={openRequest} blank={UPGRADES.blank ? { kind, choose, first: printed?.brand.replace(/\u00a0/g, ' ') } : undefined} />
           </div>
         </div>
       </div>
@@ -228,17 +231,18 @@ export function FolderPortfolio() {
       <div className={styles.spill} data-open={open} inert={!open} aria-hidden={!open}>
         <div className={styles.spillClip}>
           <section id="folder-projects" className={styles.projects} aria-label="Our work">
-            {showGrid ? <ProjectGrid projects={work} open={open} art={art} /> : <div ref={list} className={styles.list} data-yours={UPGRADES.yours} style={UPGRADES.yours ? { gridTemplateRows: `repeat(${Math.ceil(work.length / 2)}, 1fr)` } : undefined}>
+            {showGrid ? <ProjectGrid projects={work} open={open} art={art} printed={printed?.id} /> : <div ref={list} className={styles.list} data-yours={UPGRADES.yours} style={UPGRADES.yours ? { gridTemplateRows: `repeat(${Math.ceil(work.length / 2)}, 1fr)` } : undefined}>
               {work.map((project, index) => (
                 <Link
                   key={project.id}
                   {...cardLink(project)}
                   className={styles.card}
                   data-cell
+                  {...(project === printed && sheetOf(project.id))}
                   data-tier={tierFor(index)}
                 >
                   <span className={styles.artwork} data-live-art={tierFor(index) === 3 ? 'tablet' : ''}>
-                    <span className={styles.artScale}>{index < art && project.preview}</span>
+                    <span className={styles.artScale}>{index < art && (project === printed && SHEET_PAGE[project.id] ? <ImagePreview src={SHEET_PAGE[project.id]} alt="" width={1280} height={800} /> : project.preview)}</span>
                   </span>
                   <span className={styles.copy}>
                     {/* Some names carry non-breaking spaces, too long for a small cell. */}

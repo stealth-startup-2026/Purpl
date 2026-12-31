@@ -15,4 +15,14 @@ export const UPGRADES = {
   light: ON && true,
   /** The other side of a project's picture. */
   turn: ON && true,
+  /** An online store has a striped awning, and its real jerseys stand off the page. */
+  shopfront: ON && true,
+  /** The picture on the clay goes into the folder and is the first sheet out. */
+  carry: ON && true,
+  /** 3D renders: a camera, whose blades open on the render. */
+  camera: ON && true,
+  /** A 3D planner: a floor folds out of the slab and a side wall stands up, with one chair to place on it. */
+  room: ON && true,
+  /** A website is rolled out, an app is pinched, something else has a thumb's print in it. */
+  hands: ON && true,
 };
