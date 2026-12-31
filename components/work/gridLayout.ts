@@ -44,6 +44,9 @@ export function sheetOf(job: string) {
   return { 'data-sheet': job === 'volleytube' ? 'tall' : 'wide', style: { '--sheet': `url(/projects/faces/${job}.webp)` } as CSSProperties };
 }
 
+/** Where the clay had another page than the job's own card, the card that comes out as the sheet keeps the clay's page. */
+export const SHEET_PAGE: Record<string, string> = { prosporter: '/projects/prosporter/jerseys-page.webp' };
+
 /** As the folder opens, the visitor's own sheet stays out of sight until the others have landed (`after`, in ms), and then comes up last. */
 export function arriveLast(card: Element, after: number): Animation[] {
   return [card.animate(

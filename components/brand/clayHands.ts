@@ -3,7 +3,7 @@ import type { Kind } from '@/components/enquiry/b2/sentence';
 
 /*
  * The clay is worked by hand. A website is rolled out from left to right, an app
- * is pinched at the waist, and "something else" is pressed by three thumbs. For
+ * is pinched at the waist, and "something else" is pressed by three fingers. For
  * the first two every point goes from the old shape to the new in its own time,
  * so the change runs across the clay as a ridge.
  */
@@ -17,16 +17,13 @@ const ROLL = 0.6, PINCH = 0.45;
 const span = (late: number) => 1 - late;
 /** How far the clay swells where it is on its way. */
 const RIDGE = 0.11, BULGE = 0.08;
-/** How wide a thumb is, and how much longer than wide. */
-const THUMB = { wide: 0.21, long: 1.75 };
 /** One after the other, and how long each takes to go in. */
 const APART = 0.12, PRESS = 0.18;
-/** Where each thumb goes in, on or near the pebble; which way it pushes; how it lies; how deep. */
+/** Three fingers of one hand, spread: where each goes in, which way it pushes, how it lies, how deep, how wide, and how much longer than wide. Two alike would look like eyes, and one on the edge like a bite. */
 const THUMBS = [
-  // Over the edge, so that it is seen in the outline too.
-  { at: [-0.7, 0.66, 0.12], way: [0.74, -0.64, -0.2], lies: [0.3, -0.2, 0.9], deep: 0.19 },
-  { at: [-0.2, 0.14, 0.6], way: [0.1, -0.1, -1], lies: [0.68, 0.73, 0], deep: 0.14 },
-  { at: [0.32, -0.12, 0.6], way: [0.1, -0.05, -1], lies: [0.6, 0.8, 0], deep: 0.11 },
+  { at: [-0.46, 0.1, 0.6], way: [0.1, -0.05, -1], lies: [-0.25, 1, 0], deep: 0.11, wide: 0.15, long: 2.1 },
+  { at: [-0.1, 0.26, 0.6], way: [0.05, -0.05, -1], lies: [0.05, 1, 0], deep: 0.125, wide: 0.16, long: 2.3 },
+  { at: [0.28, 0.24, 0.6], way: [0, -0.05, -1], lies: [0.35, 1, 0], deep: 0.09, wide: 0.14, long: 2 },
 ] as const;
 
 const ROLLED = 1, PINCHED = 2;
@@ -44,6 +41,8 @@ export interface HandUniforms {
   thumbs: { value: THREE.Vector4[] };
   thumbWay: { value: THREE.Vector3[] };
   thumbLies: { value: THREE.Vector3[] };
+  /** One over its width squared, and how much of its length is taken out. */
+  thumbSize: { value: THREE.Vector2[] };
 }
 const SHAPES_AT_MOST = 8;
 export const handUniforms = (): HandUniforms => ({
@@ -57,6 +56,7 @@ export const handUniforms = (): HandUniforms => ({
     const into = new THREE.Vector3(...way).normalize(), along = new THREE.Vector3(...lies);
     return along.addScaledVector(into, -along.dot(into)).normalize();
   }) },
+  thumbSize: { value: THUMBS.map(({ wide, long }) => new THREE.Vector2(1 / (wide * wide), 1 - 1 / long)) },
 });
 
 const PARS_GLSL = `
@@ -67,6 +67,7 @@ uniform vec2 handHalf;
 uniform vec4 thumbs[3];
 uniform vec3 thumbWay[3];
 uniform vec3 thumbLies[3];
+uniform vec2 thumbSize[3];
 varying float vThumb;
 // How far this point has come, and how fast that changes along the clay.
 float handAt = 1.0, handWide = 1.0, handSlope = 0.0;
@@ -138,12 +139,12 @@ for (int i = 0; i < 3; i++) {
   float deep = thumbs[i].w * (hand.x > 0.5 ? 1.0 - handAt : 1.0);
   if (deep <= 0.0) continue;
   vec3 off = transformed - thumbs[i].xyz;
-  off -= thumbLies[i] * dot(off, thumbLies[i]) * ${(1 - 1 / THUMB.long).toFixed(4)};
-  float far = dot(off, off) / ${(THUMB.wide * THUMB.wide).toFixed(5)};
+  off -= thumbLies[i] * dot(off, thumbLies[i]) * thumbSize[i].y;
+  float far = dot(off, off) * thumbSize[i].x;
   if (far > 9.0) continue;
   // A hollow, and round it the clay that was pushed out.
   float dip = (1.0 - far) * exp(-far);
-  vec3 slope = off * ${(2 / (THUMB.wide * THUMB.wide)).toFixed(4)} * (far - 2.0) * exp(-far);
+  vec3 slope = off * 2.0 * thumbSize[i].x * (far - 2.0) * exp(-far);
   vec3 by = thumbWay[i] * deep;
   transformed += by * dip;
   objectNormal = normalize(objectNormal * max(0.3, 1.0 + dot(by, slope)) - slope * dot(by, objectNormal));

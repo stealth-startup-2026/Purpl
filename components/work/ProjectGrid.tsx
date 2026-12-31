@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
 import { cardLink, type Project } from "./projects";
 import { ProjectLinks } from "./ProjectLinks";
-import { cellBeforeYours, arriveLast, cellFor, sheetOf, tierFor, yoursCell } from "./gridLayout";
+import { cellBeforeYours, arriveLast, cellFor, SHEET_PAGE, sheetOf, tierFor, yoursCell } from "./gridLayout";
+import { ImagePreview } from "./previews/ImagePreview";
 import { UPGRADES } from "@/lib/upgrades";
 import styles from "./ProjectGrid.module.css";
 
@@ -102,7 +103,7 @@ export function ProjectGrid({ projects, open, art = projects.length, printed }: 
               data-tier={tierFor(index)}
             >
               <span className={styles.art}>
-                <span className={styles.artScale}>{index < art && item.preview}</span>
+                <span className={styles.artScale}>{index < art && (sheet && SHEET_PAGE[item.id] ? <ImagePreview src={SHEET_PAGE[item.id]} alt="" width={1280} height={800} /> : item.preview)}</span>
               </span>
               <span className={styles.copy}>
                 {/* Some names carry non-breaking spaces, too long for a small cell. */}

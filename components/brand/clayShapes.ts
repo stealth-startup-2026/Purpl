@@ -24,7 +24,7 @@ interface Shape {
   /** Half the thickness. */
   depth: number;
   /** The picture on its face, measured from the middle of the slab. */
-  picture: { width: number; height: number; y: number; corner: number };
+  picture: { width: number; height: number; /** To the right of the middle. */ x?: number; y: number; corner: number };
   /** The three buttons of a browser window, pressed into its top edge. */
   buttons: boolean;
   /** Drawn this much larger, so the work on it can be read. A slab is thin where the pebble is round. */
@@ -36,7 +36,8 @@ export const SHAPES: Record<ShapeName, Shape> = {
   window: { width: 1.9, height: 1.2, corner: 0.085, depth: 0.06, picture: { width: 1.8, height: 0.99, y: -0.055, corner: 0.035 }, buttons: true, zoom: 1.36 },
   phone: { width: 0.72, height: 1.5, corner: 0.125, depth: 0.06, picture: { width: 0.654, height: 1.431, y: 0, corner: 0.093 }, buttons: false, zoom: 1.26 },
   slab: { width: 1.9, height: 1.1, corner: 0.05, depth: 0.06, picture: { width: 1.82, height: 1.02, y: 0, corner: 0.02 }, buttons: false, zoom: 1.36 },
-  camera: { width: 1.9, height: 1.1, corner: 0.1, depth: 0.11, picture: { width: 1.82, height: 1.02, y: 0, corner: 0.062 }, buttons: false, zoom: 1.36, blades: true },
+  // A border all round, and more of it on the right, where the hand goes.
+  camera: { width: 1.9, height: 1.1, corner: 0.1, depth: 0.11, picture: { width: 1.54, height: 0.863, x: -0.08, y: 0, corner: 0.055 }, buttons: false, zoom: 1.36, blades: true },
 };
 const SHAPE_OF: Record<Kind, ShapeName | null> = {
   website: 'window', store: 'window', app: 'phone', planner: 'slab', renders: UPGRADES.camera ? 'camera' : 'slab', other: null,
@@ -47,22 +48,22 @@ const NAMES = (Object.keys(SHAPES) as ShapeName[]).filter(name => Object.values(
 const BEVEL = 0.045;
 /** Seen a little from the side, like the folder. */
 const POSE = { yaw: 0.2, pitch: 0.07 };
-/** How each kind is held: how large, turned and tipped, how far up, and how much lower its shadow falls. */
-interface Look { zoom: number; yaw: number; pitch: number; up: number; under: number }
+/** How each kind is held: how large, turned and tipped, how far up and to the side, and how much lower its shadow falls. */
+interface Look { zoom: number; yaw: number; pitch: number; up: number; side: number; under: number }
 const lookOf = (kind: Kind): Look => {
   const shape = SHAPE_OF[kind];
-  return shape ? { zoom: SHAPES[shape].zoom, ...POSE, up: 0, under: 0 } : { zoom: 1, yaw: 0, pitch: 0, up: 0, under: 0 };
+  return shape ? { zoom: SHAPES[shape].zoom, ...POSE, up: 0, side: 0, under: 0 } : { zoom: 1, yaw: 0, pitch: 0, up: 0, side: 0, under: 0 };
 };
 /** A kind whose own upgrade is on can be held in its own way. The others keep the values of their shape. */
 const LOOK: Record<Kind, Look> = {
   website: lookOf('website'),
   // An awning stands out from it, and has to stay on the canvas.
-  store: UPGRADES.shopfront ? { zoom: 1.28, yaw: 0.2, pitch: 0.07, up: -0.06, under: 0 } : lookOf('store'),
+  store: UPGRADES.shopfront ? { zoom: 1.28, yaw: 0.2, pitch: 0.07, up: -0.06, side: 0, under: 0 } : lookOf('store'),
   app: lookOf('app'),
-  // From a little above, so the floor that folds out of it is seen. Smaller, for the same reason.
-  planner: UPGRADES.room ? { zoom: 1.16, yaw: 0.3, pitch: 0.3, up: 0.1, under: 0.03 } : lookOf('planner'),
+  // From a little above, so the floor that folds out of it is seen. Smaller and to the left, for its side wall.
+  planner: UPGRADES.room ? { zoom: 1.12, yaw: 0.32, pitch: 0.3, up: 0.13, side: -0.09, under: 0.07 } : lookOf('planner'),
   // Lower, for the finder on top.
-  renders: UPGRADES.camera ? { zoom: 1.32, yaw: 0.2, pitch: 0.07, up: -0.12, under: 0 } : lookOf('renders'),
+  renders: UPGRADES.camera ? { zoom: 1.32, yaw: 0.2, pitch: 0.07, up: -0.12, side: 0, under: 0 } : lookOf('renders'),
   other: lookOf('other'),
 };
 /** Whether any kind has small parts to put on. Their code is not fetched otherwise. */
@@ -98,7 +99,7 @@ const TRAYS_GLSL = `
  */
 export const SHUTTER = { from: 0.12, there: 0.22, press: 0.33, seconds: 0.75 };
 /** How wide the shut blades are, from the middle to a side, and how wide open clears the picture's corners. */
-const IRIS = { shut: 0.4, clear: 1.07, turn: THREE.MathUtils.degToRad(50) };
+const IRIS = { shut: 0.36, clear: 0.93, turn: THREE.MathUtils.degToRad(50) };
 /** How far the blades are open. */
 const parted = (shown: number) => {
   const left = 1 - THREE.MathUtils.clamp((shown - SHUTTER.press) / (1 - SHUTTER.press), 0, 1);
@@ -301,7 +302,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
     picture: { value: blank as THREE.Texture },
     slabHalf: { value: new THREE.Vector2() },
     pictureHalf: { value: new THREE.Vector2() },
-    pictureY: { value: 0 },
+    pictureAt: { value: new THREE.Vector2() },
     corner: { value: 0 },
     buttons: { value: 0 },
     shown: { value: 0 },
@@ -328,7 +329,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
       uniform sampler2D picture;
       uniform vec2 slabHalf;
       uniform vec2 pictureHalf;
-      uniform float pictureY;
+      uniform vec2 pictureAt;
       uniform float corner;
       uniform float buttons;
       uniform float shown;
@@ -338,7 +339,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
       varying vec3 vNormalWorld;
       float speck(vec2 cell) { return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
-        vec2 place = vPlace - vec2(0.0, pictureY);
+        vec2 place = vPlace - pictureAt;
         // The clay is pressed in from the middle, and the screen lies under it.
         vec2 open = pictureHalf * shown;
         float round = min(min(open.x, open.y), mix(0.22, corner, shown));
@@ -435,7 +436,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
     light: faceUniforms.light, land: () => landing.hit(-1.7),
   }) : null;
   /** How this kind is held beyond what its shape already does. */
-  const held = { zoom: new Settle(11), yaw: new Settle(11), pitch: new Settle(11), up: new Settle(11), under: new Settle(11) };
+  const held = { zoom: new Settle(11), yaw: new Settle(11), pitch: new Settle(11), up: new Settle(11), side: new Settle(11), under: new Settle(11) };
 
   /** What the clay is, or is on its way to. The old picture sinks in before it moves. */
   let current: Kind | null = null, told: Kind | null = null, toldPictured = false;
@@ -453,7 +454,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
   let flying = false;
   let pressed = false, pressedFor = Infinity;
   const pressAt = new THREE.Vector2();
-  const pose = { pitch: 0, yaw: 0, back: 0, up: 0 };
+  const pose = { pitch: 0, yaw: 0, back: 0, up: 0, side: 0 };
   /** The words change on this, so they change with the clay. */
   const tell = (pictured: boolean, kind = current) => {
     if (told === kind && toldPictured === pictured) return;
@@ -578,7 +579,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
         faceUniforms.picture.value = picture;
         faceUniforms.slabHalf.value.set(shape.width / 2, shape.height / 2);
         faceUniforms.pictureHalf.value.set(shape.picture.width / 2, shape.picture.height / 2);
-        faceUniforms.pictureY.value = shape.picture.y;
+        faceUniforms.pictureAt.value.set(shape.picture.x ?? 0, shape.picture.y);
         faceUniforms.corner.value = shape.picture.corner;
         faceUniforms.buttons.value = shape.buttons && !dressed ? 1 : 0;
         // The last of the pebble's bulge is still sinking as the picture comes up.
@@ -636,6 +637,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
       pose.yaw = POSE.yaw * total + more('yaw') + pressAt.x * 0.07 * give;
       pose.pitch = POSE.pitch * total + more('pitch') - pressAt.y * 0.07 * give - kick.value * 0.6 * leaving(morph);
 
+      pose.side = more('side');
       // Pushed away as it spreads, or it would seem to grow.
       pose.back = -0.22 * give - kick.value * leaving(morph);
       // Down as it gathers itself, up as it lands.

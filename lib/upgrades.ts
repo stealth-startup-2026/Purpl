@@ -21,8 +21,8 @@ export const UPGRADES = {
   carry: ON && true,
   /** 3D renders: a camera, whose blades open on the render. */
   camera: ON && true,
-  /** A 3D planner: a floor folds out of the slab, with one chair to place on it. */
+  /** A 3D planner: a floor folds out of the slab and a side wall stands up, with one chair to place on it. */
   room: ON && true,
-  /** A website is rolled out, an app is pinched, something else is pressed by thumbs. */
+  /** A website is rolled out, an app is pinched, something else is pressed by three fingers. */
   hands: ON && true,
 };

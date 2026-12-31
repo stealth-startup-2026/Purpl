@@ -19,13 +19,15 @@ const FANNED = 1.11, FOOT = 0.3;
 const THICK = 0.018, OUTLINE = 0.018;
 /** Along the way, from 0 on the clay to 1 in the folder: above the folder from here, and waiting there at `WAIT`. */
 const ABOVE = 0.66, WAIT = 0.75;
-/** The folder is there from this point of the scroll. */
-const FOLDED = 0.92;
+/** The folder is there from this point of the scroll. The sheet drops a little before that, or it would hang about above it. */
+const FOLDED = 0.92, DROPS = 0.86;
+/** Its corners: round like the clay as it comes off, and as good as square among the papers. */
+const ROUND = 0.1, SQUARE = 0.02;
 /** How far the cover leans open for it. */
 const AJAR = 0.35;
 
 /** The picture as it lies on the clay. */
-export interface OnClay { width: number; height: number; y: number; z: number; corner: number }
+export interface OnClay { width: number; height: number; x?: number; y: number; z: number; corner: number }
 export interface CarryFrame {
   delta: number;
   morph: number;
@@ -124,7 +126,9 @@ export function createCarry({ model, mesh, pictures, lies, light, land }: {
         color *= 1.0 - tuck.z * vec3(0.5, 0.58, 0.42) * exp(-max(over, 0.0) * 16.0);
         color = mix(color, INK, smoothstep(-0.5, 0.5, (away + line) / soft) * step(0.0001, line));
         if (abs(vSide) < 0.5) color = INK;
-        gl_FragColor = vec4(color, corner > 0.0 ? 1.0 - smoothstep(-soft, 0.0, away) : 1.0);
+        // Its thin side is there along the straight, and stops where the corner turns.
+        float edge = abs(vSide) < 0.5 ? 1.0 - smoothstep(0.0, 0.002, away) : 1.0 - smoothstep(-soft, 0.0, away);
+        gl_FragColor = vec4(color, corner > 0.0 ? edge : 1.0);
       }`,
   });
   const sheet = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material);
@@ -164,14 +168,17 @@ export function createCarry({ model, mesh, pictures, lies, light, land }: {
     const over = LIP + 0.005 + (w / 2) * -LEAN + h / 2 - 0.05 * (ajar / AJAR), rest = lerp(LIP + STANDS, FANNED, open) - h / 2;
     let y = lerp(lerp(from.y, 0, shrink), over, rise);
     y = lerp(y, rest, fall) - 0.45 * (1 - up) * (1 - up);
-    const x = ASIDE * rise * (1 - open), lean = LEAN * rise;
+    const x = (from.x ?? 0) * (1 - shrink) + ASIDE * rise * (1 - open), lean = LEAN * rise;
 
     // Ahead of the clay under it, which is round in between, and of the cover until it is above that.
     const base = y - h / 2, clay = pebbleFront(base) * Math.max(0, 1 - folder - slab) + folderFront(base) * folder + thick * slab;
     const cover = morph > 0.75 ? 0.19 + (smoothstep(morph, 0.75, 1) - 1) * 0.14 : 0;
     const ahead = Math.max(from.z + 0.1 * off, Math.max(clay, cover * (1 - smoothstep(way, ABOVE - 0.02, WAIT))) + 0.03 * off);
     const free = smoothstep(way, 0.4, WAIT);
-    const z = lerp(lerp(ahead, Math.max(clay + 0.03, INSIDE), free * smoothstep(way, ABOVE - 0.02, WAIT)), INSIDE, smoothstep(drop, 0, 0.15));
+    // Between the clay and the cover, which is still on its way forward when the sheet drops.
+    const behind = pebbleFront(LIP) * Math.max(0, 1 - folder - slab) + folderFront(LIP) * folder;
+    const inside = Math.min(INSIDE, Math.max(behind + 0.012, INSIDE + (smoothstep(morph, 0.75, 1) - 1) * 0.14));
+    const z = lerp(lerp(ahead, Math.max(clay + 0.03, inside), free * smoothstep(way, ABOVE - 0.02, WAIT)), inside, smoothstep(drop, 0, 0.15));
 
     sheet.scale.set(Math.max(w * cutTo, 1e-4), Math.max(h * cutTo + foot, 1e-4), Math.max(THICK * off, 1e-3));
     sheet.rotation.set(-0.1 * smoothstep(way, 0.08, 0.3) * (1 - rise), 0, lean);
@@ -180,9 +187,11 @@ export function createCarry({ model, mesh, pictures, lies, light, land }: {
     uniforms.size.value.set(sheet.scale.x, sheet.scale.y);
     uniforms.whole.value.set(w, h);
     uniforms.foot.value = foot;
-    // Cut square once it is paper.
-    uniforms.corner.value = Math.min(Math.min(w, h) * cutTo / 2, lerp(0.22, from.corner, cutTo)) * (1 - off);
-    uniforms.line.value = OUTLINE * off;
+    const line = OUTLINE * off;
+    // Rounder at once, so it stays inside the clay it leaves. A phone's screen keeps its own round corners, with the line outside them.
+    const paper = tall ? from.corner * w / from.width + line : lerp(lerp(from.corner, ROUND, off), SQUARE, smoothstep(way, 0.3, ABOVE));
+    uniforms.corner.value = blank ? 0 : Math.min(Math.min(w, h) * cutTo / 2, lerp(0.22, paper, cutTo));
+    uniforms.line.value = line;
     uniforms.tuck.value.set(LIP - y, -lean, 0.55 * smoothstep(drop, 0.5, 1) * (1 - open));
     box.min.set(x - w / 2, y - h / 2, z - THICK);
     box.max.set(x + w / 2, y + h / 2 + 0.04, z + THICK);
@@ -224,12 +233,12 @@ export function createCarry({ model, mesh, pictures, lies, light, land }: {
           up = clamp(up + delta * (sink ? -1 / 0.16 : 1 / 0.35) * (open > 0.02 ? 2 : 1), 0, 1);
           if (up <= 0) held = null;
         } else {
-          let to = home ? 0 : morph > FOLDED || open > 0.02 ? 1 : Math.min(WAIT, Math.max(0, morph - 0.005) / 0.745 * WAIT);
+          let to = home ? 0 : morph > DROPS || open > 0.02 ? 1 : Math.min(WAIT, Math.max(0, morph - 0.005) / (DROPS - 0.025) * WAIT);
           // Not down before the cover is open, nor down in front of it while it is.
           if (way <= WAIT && open <= 0.02 && ajar < AJAR * 0.8) to = Math.min(to, WAIT);
           if (way >= ABOVE && ajar > 0.05) to = Math.max(to, ABOVE);
           // Never faster than it can be seen, but at once if the folder is already being opened.
-          const fast = open > 0.02 ? 6 : to < way ? 2.5 : way >= WAIT ? (1 - WAIT) / 0.35 : 1.25;
+          const fast = open > 0.02 ? 6 : to < way ? 2.5 : way >= WAIT ? (1 - WAIT) / 0.25 : 1.25;
           const before = way;
           way += clamp(to - way, -fast * delta, fast * delta);
           if (way >= 1 && before < 1) land();
@@ -237,7 +246,7 @@ export function createCarry({ model, mesh, pictures, lies, light, land }: {
           if (opened <= 0 || (way <= 0 && (home || morph <= 0.005))) held = null;
         }
       }
-      const leaning = held && !uniforms.blank.value && !cut && open <= 0.02 && way >= ABOVE && way < 1 && morph > 0.86;
+      const leaning = held && !uniforms.blank.value && !cut && open <= 0.02 && way >= ABOVE && way < 1 && morph > DROPS - 0.06;
       ajar = cut ? 0 : lerp(ajar, leaning ? AJAR : 0, 1 - Math.exp(-delta * (leaning ? 20 : 14)));
       if (held) place(frame);
       else if (!warm) sheet.scale.setScalar(1e-4);

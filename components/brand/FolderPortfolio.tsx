@@ -8,7 +8,8 @@ import { LEAD, orderFor } from '@/lib/kinds';
 import { UPGRADES } from '@/lib/upgrades';
 import { readYours, writeYours } from '@/lib/yours';
 import { cardLink, projects } from '@/components/work/projects';
-import { arriveLast, sheetOf, tierFor } from '@/components/work/gridLayout';
+import { arriveLast, SHEET_PAGE, sheetOf, tierFor } from '@/components/work/gridLayout';
+import { ImagePreview } from '@/components/work/previews/ImagePreview';
 import { ProjectGrid } from '@/components/work/ProjectGrid';
 import { ProjectLinks } from '@/components/work/ProjectLinks';
 import { PurplModel } from './PurplModel';
@@ -241,7 +242,7 @@ export function FolderPortfolio() {
                   data-tier={tierFor(index)}
                 >
                   <span className={styles.artwork} data-live-art={tierFor(index) === 3 ? 'tablet' : ''}>
-                    <span className={styles.artScale}>{index < art && project.preview}</span>
+                    <span className={styles.artScale}>{index < art && (project === printed && SHEET_PAGE[project.id] ? <ImagePreview src={SHEET_PAGE[project.id]} alt="" width={1280} height={800} /> : project.preview)}</span>
                   </span>
                   <span className={styles.copy}>
                     {/* Some names carry non-breaking spaces, too long for a small cell. */}
