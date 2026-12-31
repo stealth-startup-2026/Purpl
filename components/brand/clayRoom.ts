@@ -35,7 +35,7 @@ const PLAN = {
   whole: 1.5, hint: 1.95, back: 2.35,
 };
 /** How long it takes to fold shut from there: for another word, and quicker in the show and under a scroll, which waits for it. */
-const SHUT = 0.74, SHUT_SOON = 0.52;
+const SHUT = 0.74, SHUT_SOON = 0.6;
 /** How much of its way up a piece goes too far, before it drops onto its feet. */
 const HOP = 0.05;
 /** How high a piece is held, and how high it comes to meet a mouse. */
