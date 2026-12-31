@@ -609,11 +609,15 @@ export function createProps(scenery: Scenery) {
   /** What was out was put away by the scroll, and not by another word; and so it is only back. */
   let scrolledOff = false, again = false;
   /** Its code is asked for once, and again only if it did not come. */
-  let fetching = false;
+  let fetching = false, waits = 0, retry = 0;
   const fetchRoom = () => {
     if (!ROOM3D || builtRoom || fetching) return;
     fetching = true;
-    import('./clayRoom').then(({ room3d }) => { builtRoom = room3d; }).catch(() => {});
+    import('./clayRoom').then(({ room3d }) => { builtRoom = room3d; }).catch(() => {
+      // Not at once, or it would be asked for in every frame.
+      waits = Math.min(waits + 1, 6);
+      retry = window.setTimeout(() => { fetching = false; }, 1000 * waits);
+    });
   };
   const make = (kind: Kind) => {
     if (kind === 'planner') fetchRoom();
@@ -684,6 +688,7 @@ export function createProps(scenery: Scenery) {
     dispose() {
       gone = true;
       window.clearTimeout(quiet);
+      window.clearTimeout(retry);
       made.forEach(part => { part.dispose(); model.remove(part.group); });
       made.clear();
     },

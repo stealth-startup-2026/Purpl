@@ -22,7 +22,8 @@ const NOTHING = 'something';
 const SHOW: { at: number; kind: Kind | null }[] = [
   { at: 900, kind: 'app' },
   { at: 2700, kind: 'planner' },
-  { at: 4700, kind: 'website' },
+  // The planner's room takes longer to stand up, and has to be seen when it does. The show is no longer for it.
+  { at: UPGRADES.room && UPGRADES.room3d ? 5400 : 4700, kind: 'website' },
   { at: 8600, kind: null },
 ];
 /** The words never wait longer than this for the clay. */

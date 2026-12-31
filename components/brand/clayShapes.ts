@@ -71,6 +71,8 @@ const ROOM3D = UPGRADES.room && UPGRADES.room3d;
 const ROOM_LOOK: Look = { zoom: 1.14, yaw: 0.62, pitch: 0.42, up: 0.07, side: 0, under: 0.07 };
 /** On a phone on its side: lower, out of the page's faded top. */
 const ROOM_BESIDE: Look = { ...ROOM_LOOK, zoom: 0.92, side: -0.1, up: -0.1 };
+/** Shut, and there: as small as the other slabs are beside the words. */
+const COVER_BESIDE: Partial<Look> = { zoom: 1.18, side: 0.012 };
 /** How far such a room may be tipped by hand, in all, and how high and low it may come on the canvas: the words are there. */
 const TILT = { min: -0.45, max: 1 }, SPAN = { high: 1, low: 1.13 }, SPAN_BESIDE = { high: 0.72, low: 1.22 };
 /** On a phone on its side the words begin right beside the clay, so what is wide is smaller there. The same query is in Blank.module.css. */
@@ -696,9 +698,9 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
         const own = current && lookOf(current)[key];
         // A room is held in its own way only as far as it has unfolded, and at the same pace.
         const whole = ROOM3D && current === 'planner';
-        const by = whole ? 0 : current ? ((sideways.matches ? BESIDE[current]?.[key] : undefined) ?? (dressed ? LOOK[current][key] : own!)) - own! : 0;
+        const by = whole ? (sideways.matches ? (COVER_BESIDE[key] ?? own!) - own! : 0) : current ? ((sideways.matches ? BESIDE[current]?.[key] : undefined) ?? (dressed ? LOOK[current][key] : own!)) - own! : 0;
         if (cut) held[key].cut(by); else held[key].step(by, delta);
-        return (held[key].value + (whole ? ((sideways.matches ? ROOM_BESIDE : ROOM_LOOK)[key] - own!) * posed : 0)) * leaving(morph);
+        return (held[key].value + (whole ? ((sideways.matches ? ROOM_BESIDE : ROOM_LOOK)[key] - own! - by) * posed : 0)) * leaving(morph);
       };
       pivot.copy(stage?.pivot ?? NOWHERE).multiplyScalar(leaving(morph));
       const zoom = 1 + more('zoom') + weights.reduce((sum, { value }, i) => sum + (SHAPES[NAMES[i]].zoom - 1) * value, 0) * leaving(morph);
