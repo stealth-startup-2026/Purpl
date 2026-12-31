@@ -44,6 +44,8 @@ export const SHEET_PAGE: Record<string, string> = {
   prosporter: '/projects/prosporter/jerseys-page.webp',
   provolley: '/projects/provolley/back.webp',
   volleytube: '/projects/volleytube/screens-page.webp',
+  'maxe-visualiser': '/projects/maxe-visualiser/store-page.webp',
+  '3d-rendering': '/projects/3d-rendering/shop-page.webp',
 };
 
 /** The card that leaves the folder first is the sheet that was sticking out of it, with the picture the clay had. */

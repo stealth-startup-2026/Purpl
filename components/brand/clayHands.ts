@@ -28,6 +28,18 @@ const PRINT = 6.5;
 const ROLLED = 1, PINCHED = 2;
 const MOVE: Partial<Record<Kind, number>> = { website: ROLLED, app: PINCHED };
 
+/** The lines of the thumb: loops that turn over a point above its middle, and run out at its foot to one side. In the clay, and on the sheet that comes off it. */
+export const PRINT_GLSL = `
+float printAt(vec2 at) {
+  at.y -= 0.22;
+  float down = max(-at.y, 0.0);
+  at.x += 0.32 * down * down;
+  at.x /= 1.0 + 0.25 * down;
+  at.y = at.y > 0.0 ? at.y / 1.15 : at.y * 0.22;
+  return sin(length(at) * ${(PRINT * Math.PI * 2).toFixed(3)});
+}
+`;
+
 export interface HandUniforms {
   /** How much of each shape there was before the move, and will be after it. The folder, the first, is not among them. */
   handWas: { value: number[] };
@@ -153,17 +165,7 @@ export function withHands(shader: { uniforms: Record<string, THREE.IUniform>; ve
     .replace('#include <morphtarget_vertex>', PLACE_GLSL);
   // This clay is very dark, so what the light does to a mark is helped along a little.
   shader.fragmentShader = `varying float vThumb;
-varying vec2 vPrint;
-// The lines of the thumb: loops that turn over a point above its middle, and run out at its foot to one side.
-float printAt(vec2 at) {
-  at.y -= 0.22;
-  float down = max(-at.y, 0.0);
-  at.x += 0.32 * down * down;
-  at.x /= 1.0 + 0.25 * down;
-  at.y = at.y > 0.0 ? at.y / 1.15 : at.y * 0.22;
-  return sin(length(at) * ${(PRINT * Math.PI * 2).toFixed(3)});
-}
-` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+varying vec2 vPrint;${PRINT_GLSL}` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
     diffuseColor.rgb *= 1.0 - 0.2 * clamp(vThumb, 0.0, 1.0);
     diffuseColor.rgb += vec3(0.014, 0.005, 0.034) * clamp(-vThumb * 7.0 - 0.25, 0.0, 1.0);
     // Each line has a lit side and a dark one. Too small to be seen apart, they are left out.
