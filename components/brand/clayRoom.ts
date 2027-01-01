@@ -44,6 +44,8 @@ const HOP = 0.05;
 const HELD = 0.11, MET = 0.016;
 /** How long its squares say no: twice, in this time. */
 const NO = 0.5;
+/** Until something has been moved the pieces take turns to hop to the next square and back, as the armchair did: the shelves first, then the table, then the rail. */
+const IDLE = { every: 3.2, aside: 0.8, order: [0, 2, 1] };
 
 const BAY = { x: [-0.56, -0.14, 0.28], z: LINING.front + 0.002, wide: 0.42 };
 /** Dark, mid and light of each tone, in the order of `TONE`. */
@@ -691,7 +693,7 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
   let keys: Element | null = null;
   /** The piece whose squares are shown, and for how long they still say no. */
   let lit = 0, last = 0, no = 0;
-  let over = -1, clock = 0, running = false, asked = 0, hinted = false, soon = false;
+  let over = -1, clock = 0, running = false, asked = 0, hinted = false, soon = false, hopper = 0;
   const settle = () => {
     loose.forEach((own, i) => {
       const to = middleOf(i, layout[i]);
@@ -918,15 +920,17 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
       });
       onFloor.bays.value = bays1;
 
-      // Until something has been moved, the shelves slide through the light and back.
-      const hint = !known && !cut && !again && !hand && chosen && away <= 0 && Math.min(clock, asked) > PLAN.hint && Math.min(clock, asked) < PLAN.back;
-      if (hint !== hinted) { hinted = hint; if (!known && away <= 0) loose[0].up.hit(1.3); }
+      // Until something has been moved, the shelves slide through the light and back. Left alone after that, each piece in turn hops to the next square and back.
+      const beat = Math.min(clock, asked) - PLAN.hint, round = Math.max(0, Math.floor(beat / IDLE.every));
+      const hint = !known && !cut && !again && !hand && chosen && away <= 0 && beat > 0 && beat - round * IDLE.every < (round ? IDLE.aside : PLAN.back - PLAN.hint);
+      if (hint && !hinted) hopper = IDLE.order[round % IDLE.order.length];
+      if (hint !== hinted) { hinted = hint; if (!known && away <= 0) loose[hopper].up.hit(1.3); }
       PIECES.forEach((_, i) => {
         const own = loose[i], spot = layout[i], mine = hand?.piece === i && hand.moved ? hand : null;
         let to: { x: number; z: number } = mine ?? middleOf(i, spot);
-        if (hint && i === 0) {
-          const aside = [1, -1].map(by => ({ ...spot, column: spot.column + by })).find(at => fits(0, at));
-          if (aside) to = middleOf(0, aside);
+        if (hint && i === hopper) {
+          const aside = [[1, 0], [-1, 0], [0, -1], [0, 1]].map(([across, deep]) => ({ ...spot, column: spot.column + across, row: spot.row + deep })).find(at => fits(i, at));
+          if (aside) to = middleOf(i, aside);
         }
         // A quick hand is ahead of it, and it takes the same way round the others.
         if (own.trail.length) {
