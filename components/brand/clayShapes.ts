@@ -479,6 +479,10 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
   let plain = false;
   /** The store after the planner: one flat slab becomes another, so its page need not wait for the last of it. */
   let alike = false;
+  /** And the camera after the planner: the same flat slab, so nothing would be seen of it taking its shape. It does that quicker. */
+  let hasty = 1;
+  /** How far the slab's own front gives under a finger. Not at all while it is the back of a room, where it would come through the wall in front of it. */
+  let gives = 1;
   /** On its way to a new shape, and so still to land. */
   let flying = false;
   let pressed = false, pressedFor = Infinity;
@@ -606,6 +610,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
         if (current && SHAPES[SHAPE_OF[current] ?? 'slab'].blades) shown = 0;
         hands?.begin(cut ? null : kind, weights.map(({ value }) => value), { was: halfOf(current), now: halfOf(kind) });
         alike = ROOM3D && !cut && current === 'planner' && kind === 'store';
+        hasty = ROOM3D && !cut && UPGRADES.camera && current === 'planner' && kind === 'renders' ? 2 : 1;
         // Between two windows only the picture changes, but the clay still gives.
         current = kind;
         squeezeFor = 0.13;
@@ -618,7 +623,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
         const target = NAMES[i] === name ? 1 : 0;
         if (cut) weight.cut(target);
         else if (hands?.busy) weight.cut(hands.weight(i, target));
-        else weight.step(target, delta);
+        else weight.step(target, delta * hasty);
         mesh.morphTargetInfluences![first + i] = weight.value * leaving(morph);
       });
       hands?.draw(weights, i => NAMES[i] === name ? 1 : 0, leaving(morph));
@@ -672,7 +677,7 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
       const visible = lets || taken ? shown : Math.min(shown, 1 - folding);
       faceUniforms.taken.value = taken ? 1 : 0;
       // The clay's own kind now, or nothing when it is about to be another.
-      props?.update({ delta, kind: !taken && kind === current && wish === current ? current : null, formed, shown: visible, front: face.position.z, morph, scrolled, chosen: current === carried, near: lets ? HOME : 0.06, cut });
+      props?.update({ delta, pushed: Math.max(0, push.value), kind: !taken && kind === current && wish === current ? current : null, formed, shown: visible, front: face.position.z, morph, scrolled, chosen: current === carried, near: lets ? HOME : 0.06, cut });
       if (blades) {
         // The picture lies whole behind them.
         const wide = parted(visible), well = THREE.MathUtils.smoothstep(visible, SHUTTER.from, SHUTTER.there);
@@ -699,7 +704,13 @@ export function createClay({ mesh, model, scene, camera, renderer, dent, hands: 
       const slabbed = Math.min(1, weights.reduce((sum, { value }) => sum + value, 0));
       if (cut) push.cut(); else push.step(delta, sinking || (pressed && pressedFor < Infinity) ? 1 : 0);
       if (!pressed && pressedFor > 2) pressedFor = Infinity;
-      dent.value.z = push.value * THREE.MathUtils.lerp(DENT.pebble, DENT.slab, slabbed) * leaving(morph);
+      if (stage?.lent) gives = 0;
+      else {
+        // Flat by the time the floor is laid over it, and not all at once when that is gone again.
+        const most = folds ? 1 - THREE.MathUtils.smoothstep(shown, 0.3, 0.95) : 1;
+        gives = cut ? most : Math.min(most, gives + delta / 0.15);
+      }
+      dent.value.z = gives * push.value * THREE.MathUtils.lerp(DENT.pebble, DENT.slab, slabbed) * leaving(morph);
       const squash = cut ? 0 : squeeze.step(squeezeFor > 0 ? 1.6 : 0, delta) * (1 - morph);
       if (cut) knock.cut(); else knock.step(delta);
       const over = knock.value * leaving(morph);

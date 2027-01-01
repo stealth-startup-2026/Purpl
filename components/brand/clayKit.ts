@@ -5,6 +5,8 @@ import type { Kind } from '@/components/enquiry/b2/sentence';
 
 export interface PropsFrame {
   delta: number;
+  /** How far a finger is pushed in, from 0 to about 1. */
+  pushed: number;
   /** What the clay is, or null when it is about to be something else. */
   kind: Kind | null;
   /** How far the clay has its shape, and how far the picture is open. */

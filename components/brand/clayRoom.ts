@@ -25,6 +25,8 @@ const PANES = { z0: 0.3, z1: 0.82, y0: -0.06, y1: 0.42, bar: 0.03 };
 const LINING = { half: 0.935, tall: 0.51, thick: 0.012, front: 0.068 };
 /** The way to the sun, through the window. */
 const SUN = new THREE.Vector3(0.8, 0.5, -0.13).normalize();
+/** The hollow a finger makes in a wall: how wide, and how deep it looks. */
+const HOLLOW = { wide: 0.17, deep: 0.1 };
 /** It turns about the middle of the room. */
 const MIDDLE = new THREE.Vector3(0, -0.02, 0.5);
 
@@ -520,15 +522,24 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
   };
   floorClay.customProgramCacheKey = () => 'room3d-floor';
 
+  /** Where a finger is on a wall and how deep it is in, and the way that wall faces. */
+  const finger = { value: new THREE.Vector4() }, fingered = { value: new THREE.Vector3(0, 0, 1) };
   /** Both walls, in the folder's lighter clay. `inRoom` takes a point of it to where it stands. */
   const wallClay = (inRoom: THREE.Matrix4) => {
     const clay = base.clone();
     clay.color.set('#582b85');
     clay.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms, { inRoom: { value: inRoom }, stood: onFloor.stood, bays: onFloor.bays });
+      Object.assign(shader.uniforms, { inRoom: { value: inRoom }, finger, fingered, stood: onFloor.stood, bays: onFloor.bays });
       shader.vertexShader = `uniform mat4 inRoom;\nvarying vec3 vClayPosition;\nvarying vec3 vRoom;\nvarying vec3 vFaces;\n${shader.vertexShader}`
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvClayPosition = position;\nvRoom = (inRoom * vec4(position, 1.0)).xyz;\nvFaces = mat3(inRoom) * normal;');
-      shader.fragmentShader = `uniform float stood;\nuniform float bays;\nvarying vec3 vClayPosition;\nvarying vec3 vRoom;\nvarying vec3 vFaces;\n${shader.fragmentShader}`
+      shader.fragmentShader = `uniform float stood;\nuniform float bays;\nuniform mat4 inRoom;\nuniform mat3 normalMatrix;\nuniform vec4 finger;\nuniform vec3 fingered;\nvarying vec3 vClayPosition;\nvarying vec3 vRoom;\nvarying vec3 vFaces;\n${shader.fragmentShader}`
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          // The hollow under a finger is only in how the light falls on it. Nothing moves, so nothing can come through the wall.
+          if (finger.w > 0.0 && dot(vFaces, fingered) > 0.9) {
+            vec3 from1 = vRoom - finger.xyz;
+            from1 -= fingered * dot(from1, fingered);
+            normal = normalize(normal - normalize(normalMatrix * (transpose(mat3(inRoom)) * from1) + 1e-6) * length(from1) * finger.w * exp(-dot(from1, from1) / ${f(HOLLOW.wide ** 2)}) * ${f(2 / HOLLOW.wide ** 2)});
+          }`)
         .replace('#include <color_fragment>', `#include <color_fragment>\n${GRAIN_GLSL.replace('0.44', '0.25').replace('0.05 *', '0.028 *')}`)
         .replace('#include <colorspace_fragment>', `
           // Dark where the walls meet the floor and each other, and round the bays. Not on their outside.
@@ -709,6 +720,19 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
   const stopped = (ray: THREE.Ray) => Math.min(
     meets(ray, -0.95, 0.95, -0.55, 0.55, -0.06, LINING.front), meets(ray, WALL.x, 0.95, F, F + WALL.high, 0, WALL.to),
     meets(ray, -0.77, 0.49, F, F + 0.82, BAY.z, BAY.z + 0.16), meets(ray, -FLOOR.half, FLOOR.half, F - FLOOR.thick, F, 0, FLOOR.long));
+  /** A finger that comes down on the inside of a wall that stands leaves its mark there, for as long as it pushes. */
+  let marked = 0;
+  const mark = (ray: THREE.Ray) => {
+    marked = 0;
+    if (!running || clock < PLAN.stood) return;
+    const first = stopped(ray) + 0.001, back = meets(ray, -LINING.half, WALL.x, F, LINING.tall + 0.02, 0, LINING.front);
+    if (back <= first) { if (hit.z < LINING.front - 0.001) return; fingered.value.set(0, 0, 1); }
+    else if (ray.direction.x > 0 && meets(ray, WALL.x, 0.95, F, F + WALL.high, LINING.front, WALL.to) <= first && hit.x < WALL.x + 0.001) fingered.value.set(-1, 0, 0);
+    else return;
+    finger.value.set(hit.x, hit.y, hit.z, 0);
+    // The side wall turns from the light, and a hollow as deep would be a dark spot there.
+    marked = fingered.value.x ? 0.5 : 1;
+  };
   /** The piece under the ray, and how high it was met. A finger is let off by a few hundredths. */
   const find = (ray: THREE.Ray, thumb: boolean) => {
     const wall1 = stopped(ray);
@@ -826,7 +850,8 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
     stage,
     reach: new THREE.Box3(new THREE.Vector3(-FLOOR.half, F - FLOOR.thick, 0), new THREE.Vector3(FLOOR.half, F + WALL.high, FLOOR.long)),
     get leave() { return running ? Math.max(0.12, (soon ? SHUT_SOON : SHUT) * Math.min(1, clock / PLAN.whole)) : 0.01; },
-    update({ delta, cut, chosen, shown, front, scrolled }, time, away, again) {
+    update({ delta, pushed, cut, chosen, shown, front, scrolled }, time, away, again) {
+      finger.value.w = pushed * HOLLOW.deep * marked;
       if (away >= 1) {
         settle();
         stage.posed = stage.dip = 0; stage.lent = false; stage.pivot.set(0, 0, 0);
@@ -968,7 +993,7 @@ export function room3d({ mesh, faceTexture, light }: Scenery): Part {
     },
     grab(ray) {
       const found = running && find(ray, window.matchMedia('(pointer: coarse)').matches);
-      if (!found) return false;
+      if (!found) { mark(ray); return false; }
       // Still coming up: a finger there is meant for the room, and not for the next word.
       if (!up(found.piece) || loose[found.piece].trip) return true;
       const own = loose[found.piece], at = level(ray, found.y);
