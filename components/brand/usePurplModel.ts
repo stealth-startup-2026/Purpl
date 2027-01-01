@@ -343,7 +343,10 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
         return;
       }
       targetYaw += (event.clientX - lastX) * 0.014;
-      targetPitch += (event.clientY - lastY) * 0.014;
+      // Past the end of its tilt, a room follows the hand by a third.
+      const tilt = clay?.tilt, tip = (event.clientY - lastY) * 0.014;
+      targetPitch += tilt && (tip > 0 ? targetPitch > tilt.max : targetPitch < tilt.min) ? tip / 3 : tip;
+      if (tilt) targetPitch = THREE.MathUtils.clamp(targetPitch, tilt.min - 0.25, tilt.max + 0.25);
       dragSamples.push({ x: event.clientX, y: event.clientY, time: event.timeStamp });
       while (dragSamples.length > 2 && dragSamples[1].time < event.timeStamp - 100) dragSamples.shift();
       lastX = event.clientX; lastY = event.clientY;
@@ -387,6 +390,8 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
       returnAligned = false;
       scrollOrigin = window.scrollY;
       if (!isClick || event.type !== 'pointerup') return;
+      // An empty square of the planner's floor.
+      if (UPGRADES.room3d && displayedMorph < 0.1 && clay?.tap(aim(event))) return;
       if (!model) {
         // The still picture stands in for the folder until the model arrives.
         if (settings.current.morph < 0.9) return;
@@ -509,6 +514,9 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
         const nextPitch = stepModelRotation(pitch, pitchVelocity, drag ? targetPitch : restingPitch, delta, drag, returnStrength);
         yaw = nextYaw.angle; yawVelocity = nextYaw.velocity;
         pitch = nextPitch.angle; pitchVelocity = nextPitch.velocity;
+        // Thrown past the end of its tilt, a room is caught there, softly.
+        const tilt = drag ? null : clay?.tilt, past = tilt ? pitch - THREE.MathUtils.clamp(pitch, tilt.min, tilt.max) : 0;
+        if (past) { pitch -= past * (1 - Math.exp(-delta * 10)); if (past * pitchVelocity > 0) pitchVelocity *= Math.exp(-delta * 24); }
       }
       const animate = !motion.matches && !settings.current.paused;
       if (animate) time += delta;
@@ -570,6 +578,8 @@ export function usePurplModel({ lockOpenMorph = false, onFolderBottomChange, cla
         if (clay) {
           model.position.x = clay.pose.side; model.position.z = clay.pose.back;
           model.scale.multiplyScalar(clay.shrink(camera));
+          // A room turns about its own middle, which is in front of the wall.
+          if (clay.pivot.z) model.position.sub(point.copy(clay.pivot).multiply(model.scale).applyEuler(model.rotation));
           if (UPGRADES.carry) {
             model.updateMatrixWorld(true);
             showWords(clay.covers(camera) ? 0 : motion.matches ? 1 : Math.min(1, words + delta / 0.16));
